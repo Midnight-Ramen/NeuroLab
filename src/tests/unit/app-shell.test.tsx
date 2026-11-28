@@ -1,0 +1,59 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { AppProviders } from '@/app/providers/AppProviders'
+import { AppRouter } from '@/app/router/AppRouter'
+import { safetyManager } from '@/services/safety/SafetyManager'
+import { projectStorage } from '@/services/project/ProjectStorage'
+
+function renderApp(initialRoute = '/') {
+  return render(
+    <MemoryRouter initialEntries={[initialRoute]}>
+      <AppProviders>
+        <AppRouter />
+      </AppProviders>
+    </MemoryRouter>,
+  )
+}
+
+describe('NeuroLab Application Shell', () => {
+  beforeEach(() => {
+    safetyManager.resetForTests()
+    projectStorage.clear()
+  })
+
+  it('renders Home landing page without requiring hardware', async () => {
+    renderApp('/')
+    expect(
+      await screen.findByText('Turn signals into possibilities.', {}, { timeout: 5000 }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Emergency stop/i })).toBeInTheDocument()
+  })
+
+  it('engages STOP latch and displays safety alert banner when STOP is clicked', async () => {
+    renderApp('/')
+    const stopBtn = await screen.findByRole('button', { name: /Emergency stop/i }, { timeout: 5000 })
+    fireEvent.click(stopBtn)
+    expect(screen.getByRole('alert')).toHaveTextContent(/Emergency STOP active/i)
+    expect(screen.getByRole('button', { name: /Safety stopped/i })).toBeInTheDocument()
+
+    // Explicit reset restores safe inactive state
+    fireEvent.click(screen.getByRole('button', { name: /Safety stopped/i }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('labels synthetic preview data clearly in Signal Lab', async () => {
+    renderApp('/signal-lab')
+    expect(
+      await screen.findByText(/Synthetic preview data only/i, {}, { timeout: 5000 }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders Devices page without any Neurosity Crown workflow', async () => {
+    renderApp('/devices')
+    expect(
+      await screen.findByText('BrainBit Headband Pro', {}, { timeout: 5000 }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Neurosity/i)).not.toBeInTheDocument()
+  })
+})

@@ -1,0 +1,65 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-full);
+  font-weight: var(--font-medium);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.size-sm {
+  font-size: var(--text-xs);
+  padding: 1px 6px;
+}
+
+.size-md {
+  font-size: var(--text-sm);
+  padding: 2px 8px;
+}
+
+.default {
+  background: var(--color-surface-active);
+  color: var(--color-text-secondary);
+}
+
+.eeg {
+  background: rgba(118, 86, 216, 0.12);
+  color: var(--color-brand-violet);
+}
+
+.emg {
+  background: rgba(17, 157, 145, 0.12);
+  color: var(--color-brand-teal);
+}
+
+.safety {
+  background: var(--color-status-error-bg);
+  color: var(--color-status-error);
+}
+
+.simulated {
+  background: var(--color-status-simulated-bg);
+  color: #B45309;
+}
+
+.planned {
+  background: var(--color-status-planned-bg);
+  color: var(--color-status-planned);
+  border: 1px solid var(--color-border);
+}
+
+.connected {
+  background: var(--color-status-connected-bg);
+  color: var(--color-status-connected);
+}
+
+.disconnected {
+  background: var(--color-status-disconnected-bg);
+  color: var(--color-status-disconnected);
+}
+
+.error {
+  background: var(--color-status-error-bg);
+  color: var(--color-status-error);
+}

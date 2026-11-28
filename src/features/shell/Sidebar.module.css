@@ -1,0 +1,136 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--color-brand-indigo);
+  border-right: 1px solid rgba(255,255,255,0.08);
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Logo area */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4);
+  height: var(--header-height);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  flex-shrink: 0;
+}
+
+.logoMark {
+  width: 36px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.logoText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.logoName {
+  font-size: var(--text-md);
+  font-weight: var(--font-bold);
+  color: white;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.logoTagline {
+  font-size: var(--text-xs);
+  color: rgba(255,255,255,0.45);
+  white-space: nowrap;
+}
+
+/* Nav */
+.navList {
+  list-style: none;
+  padding: var(--space-3) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 7px var(--space-3);
+  border-radius: var(--radius-md);
+  color: rgba(255,255,255,0.65);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+  transition: background var(--transition-fast), color var(--transition-fast);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.navItem:hover {
+  background: rgba(255,255,255,0.08);
+  color: white;
+}
+
+.navItem.active {
+  background: rgba(118, 86, 216, 0.3);
+  color: white;
+}
+
+.navItem.secondary {
+  color: rgba(255,255,255,0.45);
+  font-size: var(--text-xs);
+}
+
+.navItem.secondary:hover {
+  color: rgba(255,255,255,0.75);
+}
+
+.navIcon {
+  flex-shrink: 0;
+}
+
+.navLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* Collapse toggle */
+.toggleBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: var(--space-3) var(--space-2);
+  height: 28px;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: rgba(255,255,255,0.4);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.toggleBtn:hover {
+  background: rgba(255,255,255,0.08);
+  color: white;
+}
+
+/* Collapsed state */
+.collapsed .logo {
+  justify-content: center;
+  padding: var(--space-4) var(--space-2);
+}
+
+.collapsed .navItem {
+  justify-content: center;
+  padding: 7px;
+}
