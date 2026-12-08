@@ -4,7 +4,7 @@ Last updated: 2026-12-07. Authorized phase: **Phase 2 remediation A01–A15, WIP
 
 ## Current checkpoint
 
-Groups A and B implemented and self-verified. Group A checkpoint: `15a1ee9`; obtain this checkpoint SHA via `git rev-parse HEAD` / `git ls-remote origin refs/heads/fix/phase-02-acceptance`. See [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md) for the finding matrix.
+Groups A–C implemented and self-verified. Group A checkpoint: `15a1ee9`; Group B: `ecfba96`; obtain this checkpoint SHA via `git rev-parse HEAD` / `git ls-remote origin refs/heads/fix/phase-02-acceptance`. See [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md) for the finding matrix.
 
 - Application-lifetime providers and recorder, single-owner acquisition connections, per-stream freshness watchdog and authorization-time gate. Missing/invalid/paused/poor contact fail closed; recovery never rearms.
 - STOP marker survives reload when local storage is available; no armed state persists.
@@ -14,7 +14,9 @@ Groups A and B implemented and self-verified. Group A checkpoint: `15a1ee9`; obt
 
 ## Exact next action
 
-Implement Group C (A06–A11): common recording timeline, immutable metadata/calibration snapshots, strict JSON validation/provenance, timestamp-driven playback/seek, immediate import playback and Stop & Save during dropout. Then Group D (A13–A15), all 42 original assertions, complete baseline regression at three viewports, sustained performance/lifecycle, security audit and clean Linux CI. Commit/push after each group and open a draft PR targeting `feat/phase-02-signal-lab`.
+Group C now implements the common epoch timeline, immutable metadata/start calibration, strict validated synthetic imports, timestamp/rate/gap-driven playback, seek invalidation, direct import playback and stoppable recording during dropout. All 42 original audit cases pass; five added recording integrity checks pass. An added gap test initially sampled exactly at an exclusive endpoint; corrected that new fixture's clock to observe the sample before the loop boundary. No original assertion changed.
+
+Exact next action: Group D (A13 effective TypeScript script, A14 compatible security upgrades, A15 docs/attribution), then full final regression/42 cases/three viewports/sustained performance/Linux CI. Commit/push and create draft PR into `feat/phase-02-signal-lab`.
 
 ## Boundaries and historical evidence
 

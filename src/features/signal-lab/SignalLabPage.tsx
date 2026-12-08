@@ -69,6 +69,7 @@ export default function SignalLabPage() {
   const [calibrationOpen, setCalibrationOpen] = useState(false)
   const [calibrationTarget, setCalibrationTarget] = useState<'eeg' | 'emg'>('eeg')
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [unsavedRecording, setUnsavedRecording] = useState<SignalRecording | null>(null)
   const [isRecording, setIsRecording] = useState(signalRuntime.recorder.isRecording())
   const [recordingElapsedMs, setRecordingElapsedMs] = useState(0)
   const [recordingFramesCount, setRecordingFramesCount] = useState(0)
@@ -232,23 +233,26 @@ export default function SignalLabPage() {
       setToastMessage('Recording synthetic EEG/EMG stream locally in browser memory…')
       diagnosticsService.log('signal', 'Recording started', 'Local synthetic session capture started', 'info')
     } else {
-      const rec = recorderRef.current.stop(undefined, {
-        eeg: calibration.eeg,
-        emg: calibration.emg,
-      })
+      const rec = recorderRef.current.stop()
       setIsRecording(false)
+      setUnsavedRecording(rec)
+      try {
       const updated = recordingStorage.save(rec)
+      setUnsavedRecording(null)
       setSavedRecordings(updated)
       setSelectedRecordingId(rec.metadata.id)
       setToastMessage(
         `Saved "${rec.metadata.name}" (${rec.metadata.eegFrameCount} EEG · ${rec.metadata.emgFrameCount} EMG frames) locally.`,
       )
       diagnosticsService.log('signal', 'Recording saved', `Saved ${rec.metadata.name} to localStorage`, 'good')
+      } catch (error) {
+        setToastMessage(error instanceof Error ? error.message : 'Unable to save locally. Export JSON to preserve this session.')
+      }
     }
   }
 
-  function handlePlayRecording(id: string) {
-    const rec = savedRecordings.find(r => r.metadata.id === id)
+  function handlePlayRecording(id: string, imported?: SignalRecording) {
+    const rec = imported ?? savedRecordings.find(r => r.metadata.id === id)
     if (!rec) return
     if (isRecording) handleToggleRecording()
     playbackProviderRef.current = signalRuntime.play(rec)
@@ -274,16 +278,19 @@ export default function SignalLabPage() {
   }
 
   function handleDeleteRecording(id: string) {
+    try {
     const next = recordingStorage.remove(id)
     setSavedRecordings(next)
     if (selectedRecordingId === id) {
       setSelectedRecordingId(next[0]?.metadata.id ?? '')
     }
     setToastMessage('Deleted local recording.')
+    } catch { setToastMessage('Local storage unavailable; the recording was not deleted.') }
   }
 
   function handleExportRecording() {
     const targetRec =
+      unsavedRecording ??
       savedRecordings.find(r => r.metadata.id === selectedRecordingId) ??
       {
         version: 1 as const,
@@ -325,11 +332,17 @@ export default function SignalLabPage() {
       setToastMessage(error ?? 'Unable to import recording JSON.')
       return
     }
+    try {
     const next = recordingStorage.save(recording)
     setSavedRecordings(next)
     setSelectedRecordingId(recording.metadata.id)
     setToastMessage(`Imported "${recording.metadata.name}" cleanly.`)
-    handlePlayRecording(recording.metadata.id)
+    handlePlayRecording(recording.metadata.id, next.find(r => r.metadata.id === recording.metadata.id) ?? recording)
+    } catch {
+      setUnsavedRecording(recording)
+      handlePlayRecording(recording.metadata.id, recording)
+      setToastMessage('Imported for memory playback. Local storage unavailable; Export JSON preserves this session.')
+    }
   }
 
   const readCurrentCalibrationMetric = useCallback(

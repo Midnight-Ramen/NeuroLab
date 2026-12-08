@@ -255,7 +255,7 @@ export function SignalQualityPanel({
             size="sm"
             fullWidth
             onClick={onToggleRecording}
-            disabled={isPlayback || qualityReport.dropoutActive}
+            disabled={!isRecording && (isPlayback || !qualityReport.isFresh)}
           >
             {isRecording ? <Square size={14} /> : <CircleDot size={14} />}
             {isRecording

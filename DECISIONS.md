@@ -50,3 +50,7 @@ Records significant technical and coordination decisions and their rationale. De
 ## ADR-010 — Calibration and Threshold Integrity
 - **Status:** Implemented, self-verified (Group B)
 - **Decision:** Reject invalid/bounded/non-separated calibration rather than fabricate activation. Capture current metrics for one target/source and invalidate on loss/unmount. Configure rising/release thresholds through provider/profile contracts; identify each rising edge by session ID and count, and clear transient edge flags on non-signal notifications.
+
+## ADR-011 — Shared Recording Clock and Strict Local Imports
+- **Status:** Implemented, self-verified (Group C)
+- **Decision:** Share epoch milliseconds and an exclusive end across streams; preserve gaps, derive duration/counts, compact using one cutoff. Snapshot calibration at capture start and clone input. Reject invalid samples/rates/provenance as a complete file; v1 advisory counts/duration normalize to sample truth. Playback remaps delivery timestamps while retaining original epochs, honors rates/elapsed time and clears seek history. Local storage failure is visible and memory export remains available.
