@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased] — Phase 2 (`feat/phase-02-signal-lab`)
 
+### Fixed (Authorized Remediation — WIP)
+- Group A: app-lifetime headless acquisition, single-owner provider connections, independent per-stream freshness deadlines and authorization-time validity checks. Pause/idle/missing/poor contact fail closed and recovery requires manual rearm.
+- Persist only STOP across reloads; explicit reset releases it. No armed state is stored. Added lifecycle regressions; see `PHASE2_REMEDIATION.md` for executed checks and remaining groups. Independent review remains pending.
+
 ### Changed (Independent Acceptance Audit — 2026-12-07)
 - Recorded **RED** independent acceptance in `PHASE2_AUDIT.md` and updated coordination/roadmap status. Both PRs' original checks reproduced, but isolated probes found freshness, headless lifecycle, calibration, event and recording defects. Preserved reproductions and results as audit artifacts under `docs/audits/phase-02/`.
 - No implementation fixes, accepted test changes, dependency updates, merges or deployments. Phase 2 remediation and Phase 2A remain separate authorization gates; GAME-01 is authorized only in its own private repository.

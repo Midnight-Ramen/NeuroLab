@@ -2,6 +2,10 @@
 
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.
 
+## Authorized Remediation — WIP
+
+Codex has explicit authorization for A01–A15 on `fix/phase-02-acceptance`, based on `93376a0`. Group A is self-verified: 33 baseline unit tests, four runtime regressions, original S/H cases 8/8 and B01–B03 3/3 pass; lint, effective `tsc -b` and production build pass. Groups B–D and final verification remain pending. The historical RED verdict remains below. See [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md); another reviewer must independently accept the remediation.
+
 ## Current Independent Verdict — RED (2026-12-07)
 
 Codex independently audited tip `ab5b6fb4365f6b78b46f9babfddf7023ae5b9d23` (code `84110547b934835eb8ac417c77a58b4ce8887446`) and PR #1 at `30a52a9`. Full findings, severity, reproductions and recommendations are in [PHASE2_AUDIT.md](PHASE2_AUDIT.md), with versioned evidence in [docs/audits/phase-02/](docs/audits/phase-02/).

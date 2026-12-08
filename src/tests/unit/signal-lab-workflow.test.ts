@@ -66,6 +66,10 @@ describe('Phase 2 Providers, Calibration, Recording, and Safety Integration', ()
     expect(evaluateSignalFreshness(1000, 1000 + SIGNAL_MAX_AGE_MS - 1, false).isFresh).toBe(true)
     expect(evaluateSignalFreshness(1000, 1000 + SIGNAL_MAX_AGE_MS + 1, false).isFresh).toBe(false)
 
+    signalSessionService.publishTelemetry({ sourceKind: 'synthetic', isSimulated: true,
+      quality: { overall: 'good', channels: [], artifactMode: 'none', artifactScore: 0, dropoutActive: false, lastSampleTimestamp: Date.now() },
+      eeg: { timestamp: Date.now(), channels: [0,0,0,0,0,0,0,0] },
+    })
     expect(safetyManager.arm()).toBe(true)
     expect(safetyManager.isOutputPermitted()).toBe(true)
 
@@ -87,15 +91,17 @@ describe('Phase 2 Providers, Calibration, Recording, and Safety Integration', ()
     expect(safetyManager.arm()).toBe(false)
 
     // Recovery restores freshness only; outputs remain safely disarmed until manual arm()
-    signalSessionService.updateReport(
-      {
+    signalSessionService.publishTelemetry(
+      { sourceKind: 'synthetic', isSimulated: true,
+        eeg: { timestamp: 5000, channels: [0,0,0,0,0,0,0,0] },
+        quality: {
         overall: 'good',
         channels: [],
         artifactMode: 'none',
         artifactScore: 0.05,
         dropoutActive: false,
         lastSampleTimestamp: 5000,
-      },
+      } },
       5020,
     )
     expect(safetyManager.getSnapshot().signalFresh).toBe(true)
@@ -170,7 +176,7 @@ describe('Phase 2 Providers, Calibration, Recording, and Safety Integration', ()
           dropoutActive: false,
           lastSampleTimestamp: 2000,
         },
-        eeg: playback.getLatestEEG(),
+        eeg: { ...playback.getLatestEEG()!, timestamp: 2000 },
         bands: playback.getLatestBandResult().bands,
         peakFreqHz: playback.getLatestBandResult().peakFreqHz,
         emg: {

@@ -7,6 +7,7 @@ import type {
   SignalRecording,
 } from '@/common/types/signal.types'
 import { Float64RingBuffer } from './RingBuffer'
+import { providerRegistry } from './ProviderRegistry'
 import {
   WelchBandPowerAnalyzer,
   calibrationStore,
@@ -107,6 +108,7 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
 
   async start(): Promise<void> {
     if (this.playing) return
+    providerRegistry.connect(this)
     this.playing = true
     this.lastSampleTimestampMs = Date.now()
     this.timerId = globalThis.setInterval(() => {
@@ -116,6 +118,7 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
 
   async stop(): Promise<void> {
     this.playing = false
+    providerRegistry.disconnect(this)
     if (this.timerId !== null) {
       globalThis.clearInterval(this.timerId)
       this.timerId = null

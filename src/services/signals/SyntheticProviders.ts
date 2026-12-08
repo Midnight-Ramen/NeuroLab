@@ -9,6 +9,7 @@ import type {
   SignalQuality,
 } from '@/common/types/signal.types'
 import { Float64RingBuffer } from './RingBuffer'
+import { providerRegistry } from './ProviderRegistry'
 import {
   BiquadNotchFilter,
   WelchBandPowerAnalyzer,
@@ -145,6 +146,7 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
 
   async start(): Promise<void> {
     if (this.running) return
+    providerRegistry.connect(this)
     this.running = true
     this.lastSampleTimestampMs = Date.now()
     this.timerId = globalThis.setInterval(() => {
@@ -155,6 +157,7 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
 
   async stop(): Promise<void> {
     this.running = false
+    providerRegistry.disconnect(this)
     if (this.timerId !== null) {
       globalThis.clearInterval(this.timerId)
       this.timerId = null
@@ -254,6 +257,7 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
       }
       if (notifyListeners) {
         this.latestBandResult = this.psdAnalyzer.analyzeChannel(new Float64Array(256), false)
+        for (const listener of this.listeners) listener({ timestamp: nowMs, isSimulated: true, quality: 'no-contact', artifactMode: 'dropout' })
       }
       return []
     }
@@ -334,6 +338,10 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
         timestamp: nowMs,
         isSimulated: true,
         eeg: this.latestSample,
+        eegSamples: generated,
+        bandResult: this.latestBandResult,
+        artifactMode: this.config.artifactMode,
+        artifactScore: this.getArtifactScore(),
         bands: this.latestBandResult.bands,
         quality: this.getOverallQuality(),
       }
@@ -436,6 +444,7 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
 
   async start(): Promise<void> {
     if (this.running) return
+    providerRegistry.connect(this)
     this.running = true
     this.lastSampleTimestampMs = Date.now()
     this.timerId = globalThis.setInterval(() => {
@@ -446,6 +455,7 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
 
   async stop(): Promise<void> {
     this.running = false
+    providerRegistry.disconnect(this)
     if (this.timerId !== null) {
       globalThis.clearInterval(this.timerId)
       this.timerId = null
@@ -509,6 +519,9 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
         normalizedActivation: 0,
         thresholdActive: false,
         rms: 0,
+      }
+      if (notifyListeners) {
+        for (const listener of this.listeners) listener({ timestamp: nowMs, isSimulated: true, quality: 'no-contact', artifactMode: 'dropout' })
       }
       return []
     }
@@ -595,6 +608,8 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
         timestamp: nowMs,
         isSimulated: true,
         emg: this.latestSample,
+        emgSamples: generated,
+        artifactMode: this.config.artifactMode,
         quality: chQ,
       }
       for (const listener of this.listeners) {

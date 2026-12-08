@@ -16,13 +16,8 @@ import { useProject } from '@/app/providers/ProjectContext'
 import { useSafety } from '@/app/providers/SafetyContext'
 import { EEG_CHANNEL_LABELS } from '@/services/signals/SignalProvider'
 import { calibrationStore } from '@/services/signals/SignalProcessing'
-import { PlaybackSignalProvider } from '@/services/signals/PlaybackProvider'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
 import {
-  SyntheticEEGProvider,
-  SyntheticEMGProvider,
-} from '@/services/signals/SyntheticProviders'
-import {
-  SignalSessionRecorder,
   recordingStorage,
   validateRecordingJson,
 } from '@/services/signals/SignalRecorder'
@@ -60,31 +55,31 @@ export default function SignalLabPage() {
   const telemetry = useSyncExternalStore(subscribeTelemetry, getTelemetrySnapshot)
 
   // Live synthetic generator configuration
-  const [streaming, setStreaming] = useState(true)
-  const [eegPreset, setEegPreset] = useState<EEGWavePreset>('alpha-relaxed')
-  const [alphaGain, setAlphaGain] = useState(1.0)
-  const [emgPreset, setEmgPreset] = useState<EMGBurstPreset>('moderate')
-  const [emgContraction, setEmgContraction] = useState(0.65)
-  const [emgThreshold, setEmgThreshold] = useState(0.35)
-  const [noiseLevel, setNoiseLevel] = useState(0.2)
-  const [artifactMode, setArtifactMode] = useState<ArtifactSimulationMode>('none')
-  const [notch60Hz, setNotch60Hz] = useState(false)
+  const [streaming, setStreaming] = useState(signalRuntime.streaming)
+  const [eegPreset, setEegPreset] = useState<EEGWavePreset>(signalRuntime.eeg.getConfig().preset)
+  const [alphaGain, setAlphaGain] = useState(signalRuntime.eeg.getConfig().alphaGain)
+  const [emgPreset, setEmgPreset] = useState<EMGBurstPreset>(signalRuntime.emg.getConfig().preset)
+  const [emgContraction, setEmgContraction] = useState(signalRuntime.emg.getConfig().contractionLevel)
+  const [emgThreshold, setEmgThreshold] = useState(signalRuntime.emg.getConfig().thresholdNormalized)
+  const [noiseLevel, setNoiseLevel] = useState(signalRuntime.eeg.getConfig().noiseLevel)
+  const [artifactMode, setArtifactMode] = useState<ArtifactSimulationMode>(signalRuntime.eeg.getConfig().artifactMode)
+  const [notch60Hz, setNotch60Hz] = useState(signalRuntime.eeg.getConfig().notch60Hz)
 
   // Calibration, recording & playback UI state
   const [calibrationOpen, setCalibrationOpen] = useState(false)
   const [calibrationTarget, setCalibrationTarget] = useState<'eeg' | 'emg'>('eeg')
   const [toastMessage, setToastMessage] = useState<string | null>(null)
-  const [isRecording, setIsRecording] = useState(false)
+  const [isRecording, setIsRecording] = useState(signalRuntime.recorder.isRecording())
   const [recordingElapsedMs, setRecordingElapsedMs] = useState(0)
   const [recordingFramesCount, setRecordingFramesCount] = useState(0)
   const [savedRecordings, setSavedRecordings] = useState<SignalRecording[]>(() => recordingStorage.list())
   const [selectedRecordingId, setSelectedRecordingId] = useState<string>(
     () => recordingStorage.list()[0]?.metadata.id ?? '',
   )
-  const [activePlayback, setActivePlayback] = useState<SignalRecording | null>(null)
-  const [playbackPlaying, setPlaybackPlaying] = useState(false)
+  const [activePlayback, setActivePlayback] = useState<SignalRecording | null>(signalRuntime.playback?.getRecording() ?? null)
+  const [playbackPlaying, setPlaybackPlaying] = useState(signalRuntime.playback?.isRunning() ?? false)
   const [playbackProgress, setPlaybackProgress] = useState(0)
-  const [playbackSpeed, setPlaybackSpeed] = useState<0.5 | 1 | 2>(1)
+  const [playbackSpeed, setPlaybackSpeed] = useState<0.5 | 1 | 2>(signalRuntime.playback?.getSpeed() ?? 1)
 
   // Render telemetry state
   const [frameRevision, setFrameRevision] = useState(0)
@@ -112,21 +107,15 @@ export default function SignalLabPage() {
   }))
 
   // Zero-GC ring buffers & pre-allocated typed display windows
-  const eegProviderRef = useRef<SyntheticEEGProvider | null>(null)
-  const emgProviderRef = useRef<SyntheticEMGProvider | null>(null)
-  if (!eegProviderRef.current) {
-    eegProviderRef.current = new SyntheticEEGProvider({ preset: 'alpha-relaxed' })
-  }
-  if (!emgProviderRef.current) {
-    emgProviderRef.current = new SyntheticEMGProvider({ preset: 'moderate' })
-  }
+  const eegProviderRef = useRef(signalRuntime.eeg)
+  const emgProviderRef = useRef(signalRuntime.emg)
 
   const eegWindowsRef = useRef<Float64Array[]>(
     Array.from({ length: 8 }, () => new Float64Array(EEG_DISPLAY_SAMPLES)),
   )
   const emgWindowRef = useRef<Float64Array>(new Float64Array(EMG_DISPLAY_SAMPLES))
-  const playbackProviderRef = useRef<PlaybackSignalProvider | null>(null)
-  const recorderRef = useRef(new SignalSessionRecorder())
+  const playbackProviderRef = useRef(signalRuntime.playback)
+  const recorderRef = useRef(signalRuntime.recorder)
 
   useEffect(() => {
     const paramMode = searchParams.get('mode')
@@ -187,171 +176,38 @@ export default function SignalLabPage() {
     setFrameRevision(r => (r + 1) % 1_000_000)
   }, [])
 
-  // Initial copy & clean teardown when unmounting Signal Lab
+  // Rendering subscribes to the application session; navigation never stops acquisition.
   useEffect(() => {
-    copyLiveWindowsToDisplay()
-    const eegProv = eegProviderRef.current
-    const emgProv = emgProviderRef.current
-    return () => {
-      void eegProv?.stop()
-      void emgProv?.stop()
-      void playbackProviderRef.current?.stop()
-      signalSessionService.resetToIdle()
+    const updateDisplay = () => {
+      const provider = signalRuntime.playback
+      if (provider) {
+        for (let c = 0; c < 8; c += 1) {
+          const target = eegWindowsRef.current[c]
+          if (target) { target.fill(0); provider.getEEGChannelBuffer(c)?.copyLatestInto(target) }
+        }
+        emgWindowRef.current.fill(0)
+        provider.getEMGRawBuffer().copyLatestInto(emgWindowRef.current)
+        setLatestEegValues(provider.getLatestEEG()?.channels ?? Array(8).fill(0))
+        setBandResult(provider.getLatestBandResult())
+        const sample = signalSessionService.getTelemetry().emg.sample
+        if (sample) setLatestEmgSample(sample)
+        setPlaybackProgress(provider.getProgress())
+        setFrameRevision(r => (r + 1) % 1_000_000)
+      } else copyLiveWindowsToDisplay()
+      const stats = recorderRef.current.getStats()
+      setRecordingElapsedMs(stats.durationMs)
+      setRecordingFramesCount(stats.eegCount + stats.emgCount)
     }
+    updateDisplay()
+    return signalSessionService.subscribeTelemetry(updateDisplay)
   }, [copyLiveWindowsToDisplay])
 
-  // Live 250 Hz EEG / 500 Hz EMG acquisition loop + freshness watchdog
+  useEffect(() => { signalRuntime.setMode(mode) }, [mode])
+  useEffect(() => { signalRuntime.setStreaming(streaming) }, [streaming])
   useEffect(() => {
-    if (activePlayback) return
-
-    const eegProv = eegProviderRef.current
-    const emgProv = emgProviderRef.current
-    if (!eegProv || !emgProv) return
-
-    if (!streaming) {
-      signalSessionService.publishTelemetry(
-        {
-          sourceKind: 'idle',
-          isSimulated: true,
-          quality: {
-            overall: eegProv.getOverallQuality(),
-            channels: eegProv.getChannelQuality(),
-            artifactMode,
-            artifactScore: eegProv.getArtifactScore(),
-            dropoutActive: artifactMode === 'dropout',
-            lastSampleTimestamp: null,
-          },
-          eeg: eegProv.getLatestEEG(),
-          bands: eegProv.getLatestBandResult().bands,
-          peakFreqHz: eegProv.getLatestBandResult().peakFreqHz,
-          emg: emgProv.getLatestEMG(),
-        },
-        Date.now(),
-      )
-      return
-    }
-
-    const stepId = window.setInterval(() => {
-      const now = Date.now()
-      const eegFrames = eegProv.stepSamples(10, now, true)
-      const emgFrames = emgProv.stepSamples(20, now, true)
-
-      if (recorderRef.current.isRecording()) {
-        recorderRef.current.appendEEG(eegFrames)
-        recorderRef.current.appendEMG(emgFrames)
-        const stats = recorderRef.current.getStats(now)
-        setRecordingElapsedMs(stats.durationMs)
-        setRecordingFramesCount(stats.eegCount + stats.emgCount)
-      }
-
-      copyLiveWindowsToDisplay()
-
-      const lastTs = mode === 'emg'
-        ? emgProv.getLastSampleTimestamp()
-        : eegProv.getLastSampleTimestamp()
-      const currentBands = eegProv.getLatestBandResult()
-
-      signalSessionService.publishTelemetry(
-        {
-          sourceKind: 'synthetic',
-          isSimulated: true,
-          quality: {
-            overall: eegProv.getOverallQuality(),
-            channels: eegProv.getChannelQuality(),
-            artifactMode,
-            artifactScore: eegProv.getArtifactScore(),
-            dropoutActive: artifactMode === 'dropout',
-            lastSampleTimestamp: lastTs,
-          },
-          eeg: eegProv.getLatestEEG(),
-          bands: currentBands.bands,
-          peakFreqHz: currentBands.peakFreqHz,
-          emg: emgProv.getLatestEMG(),
-        },
-        now,
-      )
-    }, 40)
-
-    return () => window.clearInterval(stepId)
-  }, [activePlayback, artifactMode, copyLiveWindowsToDisplay, mode, streaming])
-
-  // Playback loop delegated cleanly to PlaybackSignalProvider
-  useEffect(() => {
-    const provider = playbackProviderRef.current
-    if (!activePlayback || !provider) return
-
-    if (!playbackPlaying) {
-      signalSessionService.publishTelemetry(
-        {
-          sourceKind: 'playback',
-          isSimulated: true,
-          quality: {
-            overall: 'good',
-            channels: provider.getChannelQuality(),
-            artifactMode: 'none',
-            artifactScore: provider.getArtifactScore(),
-            dropoutActive: false,
-            lastSampleTimestamp: null,
-          },
-          eeg: provider.getLatestEEG(),
-          bands: provider.getLatestBandResult().bands,
-          peakFreqHz: provider.getLatestBandResult().peakFreqHz,
-          emg: provider.getLatestEMG(),
-        },
-        Date.now(),
-      )
-      return
-    }
-
-    provider.setSpeed(playbackSpeed)
-
-    const id = window.setInterval(() => {
-      const now = Date.now()
-      provider.stepPlayback(now, true)
-
-      for (let c = 0; c < 8; c += 1) {
-        const target = eegWindowsRef.current[c]
-        const buf = provider.getEEGChannelBuffer(c)
-        if (target && buf) buf.copyLatestInto(target)
-      }
-      provider.getEMGRawBuffer().copyLatestInto(emgWindowRef.current)
-
-      const eegLatest = provider.getLatestEEG()
-      if (eegLatest) setLatestEegValues([...eegLatest.channels])
-
-      const nextBandResult = provider.getLatestBandResult()
-      if (nextBandResult.sampleCount > 0) {
-        setBandResult(nextBandResult)
-      }
-
-      const emgLatest = provider.getLatestEMG()
-      if (emgLatest) setLatestEmgSample(emgLatest)
-
-      setPlaybackProgress(provider.getProgress())
-      setFrameRevision(r => (r + 1) % 1_000_000)
-
-      signalSessionService.publishTelemetry(
-        {
-          sourceKind: 'playback',
-          isSimulated: true,
-          quality: {
-            overall: 'good',
-            channels: provider.getChannelQuality(),
-            artifactMode: 'none',
-            artifactScore: provider.getArtifactScore(),
-            dropoutActive: false,
-            lastSampleTimestamp: now,
-          },
-          eeg: eegLatest,
-          bands: nextBandResult.bands,
-          peakFreqHz: nextBandResult.peakFreqHz,
-          emg: emgLatest,
-        },
-        now,
-      )
-    }, 40)
-
-    return () => window.clearInterval(id)
+    if (!activePlayback) return
+    signalRuntime.playback?.setSpeed(playbackSpeed)
+    signalRuntime.setPlaying(playbackPlaying)
   }, [activePlayback, playbackPlaying, playbackSpeed])
 
   function handleModeSelect(nextMode: SignalMode) {
@@ -395,7 +251,7 @@ export default function SignalLabPage() {
     const rec = savedRecordings.find(r => r.metadata.id === id)
     if (!rec) return
     if (isRecording) handleToggleRecording()
-    playbackProviderRef.current = new PlaybackSignalProvider(rec)
+    playbackProviderRef.current = signalRuntime.play(rec)
     setActivePlayback(rec)
     setPlaybackPlaying(true)
     setPlaybackProgress(0)
@@ -403,6 +259,7 @@ export default function SignalLabPage() {
   }
 
   function handleExitPlayback() {
+    signalRuntime.exitPlayback()
     playbackProviderRef.current = null
     setActivePlayback(null)
     setPlaybackPlaying(false)

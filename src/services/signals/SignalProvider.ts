@@ -20,6 +20,10 @@ export interface SignalStreamFrame {
   bands?: FrequencyBandPower[]
   bandResult?: BandPowerResult
   quality: SignalQuality
+  eegSamples?: EEGSample[]
+  emgSamples?: EMGSample[]
+  artifactMode?: import('@/common/types/signal.types').ArtifactSimulationMode
+  artifactScore?: number
 }
 
 /**

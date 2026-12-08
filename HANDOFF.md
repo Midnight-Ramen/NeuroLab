@@ -1,15 +1,17 @@
 # NeuroLab Handoff Document
 
 **Last updated:** 2026-12-07  
-**Active Phase:** Phase 2 — Independent audit complete, **RED** (remediation not authorized)
-**Active Branch:** `feat/phase-02-signal-lab` (branched from `feat/phase-01-foundation` @ `30a52a9b2e17c9ed9864b1ec0cb1c2d010c9218d`)  
-**Implementation Ownership Status:** **Released (`None`)** — safe for handoff to next reviewer or authorized implementation agent (Google Antigravity or OpenAI Codex)  
+**Active Phase:** Phase 2 remediation A01–A15 — explicitly authorized, WIP. Historical audit RED; independent acceptance remains pending after remediation.
+**Active Branch:** `fix/phase-02-acceptance`, based on audited checkpoint `93376a0458a92486d0d9d15c4aa519eca7024240`.
+**Implementation Ownership Status:** **Codex — exclusive implementation owner** for this remediation milestone.
 **Verified Code Commit SHA:** `84110547b934835eb8ac417c77a58b4ce8887446` *(protocol/coordination docs commit stacked cleanly at branch tip; confirm tip via `git rev-parse HEAD`)*  
 **PR #1 (`feat/phase-01-foundation` -> `main`):** https://github.com/Midnight-Ramen/NeuroLab/pull/1 (Open — held for Vercel guard check)  
 **PR #2 (`feat/phase-02-signal-lab` -> `feat/phase-01-foundation`):** https://github.com/Midnight-Ramen/NeuroLab/pull/2 (Open; independent audit RED)
 **Base Prototype Commit:** `171a5c528c723089584ca3f4e36487b7572aa7ed` (untouched on `main`, tagged `v0-prototype`)  
 
 ## Codex Independent Audit Checkpoint (2026-12-07)
+
+**Subsequent authorization:** The user authorized all 15 fixes on the dedicated remediation branch, in Groups A (A01/A02/A12), B (A03–A05), C (A06–A11), D (A13–A15). GAME-01 ownership was released at private checkpoint `ee97fc0`; its implementation/assets must remain separate. This section below records the historical audit, not the current authorization boundary. Exact next action is Group A implementation and focused regression checks; see [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md).
 
 - Audited incoming remote tip: `ab5b6fb4365f6b78b46f9babfddf7023ae5b9d23`; code SHA above remains unchanged. This documentation-only checkpoint is a descendant; obtain its exact SHA with `git rev-parse HEAD` / `git ls-remote origin`.
 - **Verdict: RED.** [PHASE2_AUDIT.md](PHASE2_AUDIT.md) records A01–A15 with severity, affected files, reproductions, verified results and recommended fixes. Versioned probe sources/results are in `docs/audits/phase-02/`.

@@ -2,8 +2,8 @@
 
 **Last Updated:** 2026-12-07  
 **Authoritative Remote:** `https://github.com/Midnight-Ramen/NeuroLab`  
-**Active Implementation Owner:** `None` *(Released; Codex independent audit complete, no implementation edits authorized)*
-**Current Authorized Phase:** Phase 2 (`feat/phase-02-signal-lab`) — **independent acceptance RED**; see [PHASE2_AUDIT.md](PHASE2_AUDIT.md).
+**Active Implementation Owner:** **Codex — exclusive**, `fix/phase-02-acceptance` (explicit user authorization, 2026-12-07).
+**Current Authorized Phase:** Phase 2 remediation of A01–A15. Historical independent verdict remains RED; remediation self-verification cannot replace a subsequent independent review.
 
 ---
 
@@ -14,6 +14,7 @@
 | `main` | Prototype (`v0-prototype` @ `171a5c5`) | Protected | 🔒 Frozen pending Vercel guard confirmation | https://neuro-lab-chi.vercel.app (Aug 7 build) |
 | `feat/phase-01-foundation` | Phase 0 & 1 | Released | ✅ PR #1 open (`30a52a9`) | https://github.com/Midnight-Ramen/NeuroLab/pull/1 |
 | `feat/phase-02-signal-lab` | Phase 2 | Released (`None`) | 🔴 Audit RED; remediation requires authorization (PR #2 open) | https://github.com/Midnight-Ramen/NeuroLab/pull/2 |
+| `fix/phase-02-acceptance` | Phase 2 remediation | **Codex** | **Exclusive implementation lock; WIP** | Base audit checkpoint `93376a0` |
 | `feat/phase-02a-game-studio` | Phase 2A | Unassigned | ⏸️ Not yet authorized (depends on Phase 2 acceptance) | — |
 
 ---
@@ -33,6 +34,10 @@
 | `T-09` | Independent review of PR #1 and PR #2 | Review | `T-08` | Codex | ✅ Audit complete; 🔴 Phase 2 acceptance RED (A01–A15) |
 | `T-10` | Game Studio & **NeuroJump** integration (TypeScript/Phaser + external JS controller + universal game adapter) | 2A | `T-09` + Phase 2A authorization | Unassigned | 📅 Planned |
 | `T-11` | Google Blockly visual runtime (`BlocklyBridge`, `RuleEngine`, `ActionEngine`) + Virtual Servo | 3 | Phase 2A complete + auth | Unassigned | 📅 Planned |
-| `T-12` | Remediate independently reproduced Phase 2 defects, beginning with A01 freshness and A02 headless lifecycle | 2 | Explicit remediation authorization | Unassigned | ⏸️ Not authorized; no fixes applied |
+| `T-12` | Group A: A01 per-stream freshness, A02 headless lifecycle, A12 persistent STOP | 2 | Explicit authorization received | Codex | Self-verified; independent review pending |
+| `T-13` | Group B: A03–A05 calibration validation, capture lifecycle and threshold events | 2 | `T-12` | Codex | WIP |
+| `T-14` | Group C: A06–A11 recording, playback and workflow integrity | 2 | `T-12` | Codex | Pending |
+| `T-15` | Group D: A13–A15 type checking, dependency security, attribution/docs | 2 | `T-12..14` | Codex | Pending |
+| `T-16` | All 42 audit cases, full regression/CI/performance, independent review handoff | 2 | `T-12..15` | Codex / future independent reviewer | Pending |
 
 GAME-01 is separately authorized in private `Midnight-Ramen/NeuroLab-Games` after this audit checkpoint. It does not authorize changes to NeuroLab or Phase 2A integration here.
