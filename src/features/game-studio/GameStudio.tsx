@@ -55,7 +55,7 @@ export default function GameStudio() {
       <label>Input source<select value={source} onChange={e => configure({source:e.target.value as Source})}>
         <option value="emg">EMG activation</option><option value="eeg">EEG band power</option><option value="keyboard">Keyboard</option></select></label>
       {source === 'eeg' && <label>Band<select value={mapping.band} onChange={e => configure({band:e.target.value})}>{['delta','theta','alpha','beta','gamma'].map(b => <option key={b}>{b}</option>)}</select></label>}
-      <label>Action<select value={mapping.action} onChange={e => configure({action:e.target.value as Mapping['action']})}>
+      <label>Action<select aria-label="Action" value={mapping.action} onChange={e => configure({action:e.target.value as Mapping['action']})}>
         <option value="speed">Proportional speed</option>{game.capabilities.some(c => c === 'jump') && <option value="jump">Threshold pulse</option>}</select></label>
       {mapping.action === 'jump' && (['low','high'] as const).map(k => <label key={k}>{k === 'low' ? 'Release' : 'Activation'} threshold
         <input type="number" min="0" max="1" step=".05" value={Number.isFinite(mapping[k]) ? mapping[k] : ''} onChange={e => configure({[k]:e.target.valueAsNumber})}/></label>)}
@@ -64,6 +64,6 @@ export default function GameStudio() {
         onLostPointerCapture={() => { if (active) active.key = false }} onBlur={() => { if (active) active.key = false }}>Hold for activation</button>}
       <label>Live activation<meter min="0" max="1" value={active?.value ?? 0}/></label>
     </div>
-    <footer>{source === 'keyboard' ? 'Keyboard' : (t.isSimulated ? 'Simulated' : 'Hardware')+' · '+t.streamQuality[source]} · {available ? 'Available' : 'Unavailable'} · {source === 'keyboard' ? 'No calibration required' : t.calibration[source] ? 'Calibrated' : 'Default calibration'} · Contract v1 · Release {game.release}</footer>
+    <footer>{source === 'keyboard' ? 'Keyboard' : (t.isSimulated ? 'Simulated' : 'Hardware')+' · '+t.streamQuality[source]} · {available ? 'Available' : 'Unavailable'} · {source === 'keyboard' ? 'No calibration required' : t.calibration[source] && (source === 'emg' || mapping.band === 'alpha') ? 'Calibrated' : 'Default scaling'} · Contract v1 · Release {game.release}</footer>
   </section>
 }
