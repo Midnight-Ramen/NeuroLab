@@ -55,15 +55,16 @@ This file establishes permanent rules for all AI agents (Codex, Antigravity, and
 27. **Preserve the prototype backup tag:** Keep commit `171a5c5` preserved on Git history with the `v0-prototype` tag. Never force-push or perform destructive history rewrites.
 28. **Permanent milestone workflow for every subsequent milestone:**
     1. Fetch the latest repository updates.
-    2. Read `AGENTS.md` and `HANDOFF.md`.
-    3. Create or continue the appropriate `feat/phase-NN-name` branch.
-    4. Implement the authorized milestone (strictly respecting phase boundaries).
-    5. Run all required tests (`type-check`, `lint`, `vitest`, `vite build`, Playwright E2E) and independent code review.
-    6. Update permanent documentation and `HANDOFF.md`.
-    7. Review staged files for credentials, private Sight2Motion code, student biosignals, or sensitive information.
-    8. Commit and push the feature branch to GitHub — never leave completed milestones exclusively local.
-    9. Open a pull request for integration into `main`.
-    10. Report the branch URL, commit SHA, test results, and integration status.
+    2. Read `AGENTS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `SAFETY.md`, and `HANDOFF.md` (along with `TASKS.md`, `DECISIONS.md`, and `ACCEPTANCE.md`).
+    3. Verify current branch, remote commit, working tree status, and authorized phase.
+    4. Claim single-agent branch ownership in `TASKS.md` / `HANDOFF.md` and create or continue the authorized `feat/phase-NN-name` branch.
+    5. Implement the authorized milestone (strictly respecting phase boundaries).
+    6. Run all required tests (`type-check`, `lint`, `vitest`, `vite build`, Playwright E2E) and independent code review.
+    7. Update permanent documentation, `TASKS.md`, `DECISIONS.md`, `ACCEPTANCE.md`, and `HANDOFF.md`, then release implementation ownership.
+    8. Review staged files for credentials, private Sight2Motion code, student biosignals, secrets, or sensitive information.
+    9. Commit and push the feature branch to GitHub — never leave completed or checkpointed work exclusively local.
+    10. Open or update a pull request and verify Clean Linux CI.
+    11. Report the branch URL, commit SHA, test results, and integration status.
 29. **Never merge to `main` or deploy to Vercel without explicit approval.** Before updating `main`, check whether Vercel Git integration will automatically deploy and guard/report before proceeding.
 30. **Update `HANDOFF.md` at the end of every session.**
 
@@ -83,3 +84,29 @@ This file establishes permanent rules for all AI agents (Codex, Antigravity, and
 35. **Distinguish clearly** between: implemented, simulated/synthetic, planned (future phase), and unavailable due to disconnected hardware.
 36. **No authentication required** for initial classroom use.
 37. **Prioritize accessibility:** visible keyboard focus, ARIA labels on all interactive elements, sufficient color contrast.
+
+---
+
+## 🤝 Multi-Agent Continuous Development Protocol (Antigravity & Codex)
+
+NeuroLab is developed collaboratively using **Google Antigravity** and **OpenAI Codex**, alternating cleanly when usage limits or sessions transition. GitHub (`https://github.com/Midnight-Ramen/NeuroLab`) is the absolute source of truth.
+
+38. **Pre-implementation verification:** Before starting implementation, every agent must read `AGENTS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `SAFETY.md`, and `HANDOFF.md`, and inspect the current branch, remote commit SHA, working tree status, and authorized phase.
+39. **Continue, do not recreate:** Always continue cleanly from existing repository implementation rather than recreating completed modules. Never expand the authorized scope without explicit user approval.
+40. **Single active owner per branch:** Maintain one active implementation owner per `feat/phase-*` branch. Record active ownership in `TASKS.md` and `HANDOFF.md`, and explicitly release ownership on handoff. Independent reviews must not modify the active implementation branch without coordination.
+41. **Non-destructive Git discipline:** Never force-push (`git push --force`), discard another agent's commits, or overwrite uncommitted work without explicit inspection and preservation.
+42. **Strict merge & deploy gate:** Never merge into `main` or initiate/trigger a Vercel production deployment without explicit authorization. All existing safety, privacy, hardware, licensing, and deployment restrictions remain permanently in force.
+43. **Coordination document suite (non-duplicative):** Maintain four concise coordination documents alongside existing permanent docs:
+    - `TASKS.md` — Active tasks, single-branch ownership, dependencies, and completion status.
+    - `DECISIONS.md` — Architectural decision log and rationale (referencing `ARCHITECTURE.md`, `SAFETY.md`, and `HARDWARE.md` without duplicating prose).
+    - `ACCEPTANCE.md` — Phase-specific acceptance criteria, verified results, and open blockers.
+    - `HANDOFF.md` — Current implementation state, commit SHA, open issues, and exact continuation steps.
+44. **Periodic recoverable checkpoints (milestones & every 30–45 minutes):** Create recoverable Git checkpoints after major implementation milestones and roughly every 30–45 minutes during extended sessions. Each checkpoint must:
+    - Update `TASKS.md`, `DECISIONS.md`, `ACCEPTANCE.md`, and `HANDOFF.md`.
+    - Identify completed vs. incomplete functionality explicitly (label incomplete checkpoints **`WIP`** — never mark incomplete work accepted or production-ready).
+    - Record tests actually executed and their exact results, plus any failing, interrupted, or unexecuted checks.
+    - Record known defects, blockers, and any dependency/configuration changes.
+    - Verify no credentials, personal biometric recordings, secrets, private Sight2Motion code, or unauthorized third-party assets are staged.
+    - Commit and push recoverable work to the authorized feature branch and record the exact next development action.
+45. **Agent handoff protocol:** Before transferring ownership to another agent, record active phase and branch, latest remote commit SHA, any uncommitted changes, and unfinished processes/tests; update `HANDOFF.md` with exact continuation instructions; confirm all recoverable work is pushed; and release implementation ownership cleanly.
+46. **Incoming agent reproduction rule:** An incoming agent must independently inspect the latest checkpoint (`git status`, `git log`, `git ls-remote origin`) and reproduce relevant build/test checks before editing. Never assume previously reported test results remain valid after any subsequent modification.

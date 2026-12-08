@@ -1,0 +1,49 @@
+# NeuroLab Acceptance Criteria & Verified Results
+
+Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.
+
+---
+
+## Phase 0 & 1 — Platform Foundation and UI (`feat/phase-01-foundation`)
+
+- **PR / Commit:** https://github.com/Midnight-Ramen/NeuroLab/pull/1 · `30a52a9b2e17c9ed9864b1ec0cb1c2d010c9218d`
+- **Status:** ✅ Verified locally & on Clean Linux CI · ⏸️ **`main` merge blocked** pending Vercel Dashboard guard confirmation
+
+| Criterion | Status | Observed Evidence |
+|---|---|---|
+| Legacy prototype preserved with history | ✅ Pass | Tag `v0-prototype` & untouched `main` @ `171a5c5` |
+| Strict TS, ESLint clean, zero `@neurosity/sdk` / zero Sight2Motion code copy | ✅ Pass | Verified `0` TS errors, `0` ESLint warnings, license audit complete |
+| All 8 routes load without hardware & persist projects cleanly | ✅ Pass | 20/20 Vitest tests + 12/12 Chrome E2E tests (`1366×768`, `1600×900`, `1920×1080`) |
+| Hardware alignment (`BrainBit Pro` ×3, `Spiker:bit`, `micro:bit V2`, BlueBird preserved) | ✅ Pass | Verified in `DevicesPage`, types, and hardware/safety docs |
+| Clean Linux CI build (`ubuntu-26.04`, Node 24, `npm ci`, zero `EBADENGINE`) | ✅ Pass | GitHub Actions run `47974475312` succeeded |
+| Vercel `main` auto-deploy guard verified before merge | ⏸️ Blocked | `vercel.json` contains `git.deploymentEnabled: false`, but Vercel Dashboard access unavailable to confirm pre-merge `main` behavior |
+
+---
+
+## Phase 2 — Functional Signal Lab (`feat/phase-02-signal-lab`)
+
+- **PR / Verified Code Commit:** https://github.com/Midnight-Ramen/NeuroLab/pull/2 (`feat/phase-02-signal-lab` -> `feat/phase-01-foundation`) · Verified code SHA: `84110547b934835eb8ac417c77a58b4ce8887446` *(protocol/docs checkpoint commit stacked cleanly on top)*
+- **Status:** ✅ Implementation & checks complete — awaiting independent review (not merged or deployed)
+
+| Criterion | Status | Observed Evidence (After Final Code Edit) |
+|---|---|---|
+| TypeScript strict check (`npm run type-check`) | ✅ Pass | 0 errors |
+| ESLint (`npm run lint -- --max-warnings 0`) | ✅ Pass | 0 errors, 0 warnings |
+| Production bundle (`npm run build`) | ✅ Pass | Built cleanly into `dist/` (`5.67s`) |
+| 8-ch 250 Hz EEG + 500 Hz EMG + Radix-2 Welch PSD DSP accuracy (`vitest`) | ✅ Pass | 33 / 33 tests across 6 files passed; Parseval variance `< 4%` error; 5 EEG bands `> 85%` peak isolation; 4:1 composite ratio; flatline zero safe; 60 Hz IIR notch `> 88%` 10 Hz retention & artifact `< 0.1` |
+| Calibration, recording, playback (`PlaybackSignalProvider`) & safety watchdog | ✅ Pass | Calibration persists in `localStorage`; JSON export/import validated; `SIGNAL_MAX_AGE_MS = 750` disarms armed outputs on dropout and never auto-rearms |
+| UI-independent headless access for Phase 2A / Blockly | ✅ Pass | Verified via headless test in `signal-lab-workflow.test.ts` consuming `@/services/signals` & `SafetyManager` with zero React/UI imports |
+| Multi-viewport Chrome E2E (`npx playwright test`) | ✅ Pass | 24 / 24 tests passed across `1366×768`, `1600×900`, `1920×1080`; zero horizontal overflow |
+| CPU & memory performance | ✅ Pass | Node SSR benchmark (250 ticks / 10s @ 250 Hz EEG + 500 Hz EMG): `74.72 ms` (`0.2989 ms`/tick); Chrome CDP Combined 4s run: `318.06 ms` script time, `9.39 MB` heap, `0` console errors |
+| Updated workspace screenshots captured & visually verified | ✅ Pass | EEG (`1366×768`), EMG (`1366×768`), Combined (`1920×1080`), Calibration modal, & Dropout watchdog alert inspected cleanly |
+| Clean Linux CI (`.github/workflows/ci.yml`) | ✅ Pass | Run `47981285526` (`completed` / `success` on `8411054`) — re-verified after final docs checkpoint commit too |
+| Zero Game Studio / Phaser / Pillowfort / physical hardware / deploy changes | ✅ Pass | Boundaries strictly enforced; zero Vercel deployments triggered |
+
+---
+
+## Phase 2A — Game Studio and External Game Integration (`feat/phase-02a-game-studio`)
+
+- **Status:** 📅 Planned — awaiting Phase 2 independent acceptance and separate Phase 2A authorization.
+- **Planned Gates (Not Executed):**
+  - Integrate **NeuroJump** (Pillowfort-generated TypeScript/Phaser game) external JS controller (`jump`, `speed`, `difficulty`, `pause`, `reset`, level selection, gameplay events).
+  - Universal hardware-independent game adapter consuming Phase 2 telemetry/calibration/freshness/safety interfaces with zero Signal Lab UI coupling.

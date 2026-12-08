@@ -1,0 +1,35 @@
+# NeuroLab Architectural Decision Log
+
+Records significant technical and coordination decisions and their rationale. Deep technical details live in [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md), and [SAFETY.md](SAFETY.md).
+
+---
+
+## ADR-001 — Modular Feature-First Rebuild & Permanent Safety Singleton
+- **Status:** Accepted (Phase 1)
+- **Context:** Original prototype (`171a5c5`) kept all logic in a 1,179-line `App.tsx` and depended on `@neurosity/sdk`. Sight2Motion (`v0.6.0`, private) had no public redistribution license.
+- **Decision:** Rebuild cleanly from scratch under `app/`, `common/`, `features/`, `services/` (`AGENTS.md` Rules 13–19), implement singleton `SafetyManager` bridged via `useSyncExternalStore`, enforce downward-only dependencies, permanently remove `@neurosity/sdk`, and copy zero private Sight2Motion source files (`THIRD_PARTY_NOTICES.md`).
+
+## ADR-002 — Primary EMG Hardware Switch to Backyard Brains Spiker:bit
+- **Status:** Accepted (Hardware Amendment, Dec 2026)
+- **Context:** Primary EMG hardware changed from SparkFun MyoWare to Backyard Brains Spiker:bit; 3 BrainBit Headband Pro units shipped. Schematic (`SpikerBit_V421.kicad_sch`) shows no galvanic isolation, and stock `pxt-spikerbit` (`v1.0.6`) exposes envelope values (`musclePowerSignal()`) over USB serial without BLE.
+- **Decision:** Retain hardware-independent `EMGSignalProvider` and 4-layer `EMGSample` (`raw | null`, `musclePower`, `normalizedActivation`, `thresholdActive`), enforce **2× AA battery-only isolation** while skin electrodes are attached, use direct micro:bit BLE (`SpikerBitProvider`) + onboard Pin `P0` servo in Phase 6 with zero BlueBird dependency, and keep BlueBird Connector isolated to BirdBrain robotics in Phase 4 (`HARDWARE.md`).
+
+## ADR-003 — Vercel Deployment Guard & Holding `main`
+- **Status:** Active Blocker
+- **Context:** `Midnight-Ramen/NeuroLab` has Vercel GitHub App (`125970627`) linked to `https://neuro-lab-chi.vercel.app`. `main` (`171a5c5`) currently has no `vercel.json`.
+- **Decision:** Retain `"git": { "deploymentEnabled": false }` in `vercel.json` and leave `main` untouched (PR #1 open, PR #2 stacked on `feat/phase-01-foundation`) until project `Settings -> Git` / `Ignored Build Step` is verified directly in Vercel Dashboard (`HANDOFF.md`).
+
+## ADR-004 — Zero-GC Typed Ring Buffers, Welch FFT DSP & Canvas Visualization
+- **Status:** Implemented (Phase 2)
+- **Context:** Phase 1 SVG `<polyline>` DOM string reconstruction and 25 Hz undersampled preview points could not represent 0.5–100 Hz EEG spectra or 500 Hz EMG cleanly without aliasing or GC churn.
+- **Decision:** Back real-time acquisition with pre-allocated `Float64RingBuffer` + `Float64Array` display windows rendered via `requestAnimationFrame` `<canvas>` (`WaveformDisplay`, `SpectrumChart`), paired with in-place Radix-2 FFT, periodic Hann Welch PSD, 60 Hz IIR biquad notch filter, and objective spectral band reporting (no proprietary focus/relaxation claims).
+
+## ADR-005 — UI-Independent Telemetry Hub & Playback Provider for Phase 2A / Phase 3
+- **Status:** Implemented (Phase 2 -> Phase 2A readiness)
+- **Context:** Upcoming Phase 2A (**Game Studio / NeuroJump** external Phaser controller) and Phase 3 (**Blockly**) need calibrated EMG activation, EMG threshold triggers, calculated EEG band power, signal quality/freshness, calibration state, synthetic/playback providers, and `SafetyManager` STOP state without importing Signal Lab React components.
+- **Decision:** Extract `PlaybackSignalProvider` (`PlaybackProvider.ts`), define `EEGSignalProvider` alongside `EMGSignalProvider`, expose `SignalTelemetrySnapshot` (`getTelemetry()`, `subscribeTelemetry()`) from `SignalSessionService`, and re-export the complete headless API via `src/services/signals/index.ts`.
+
+## ADR-006 — Multi-Agent Continuous Development Protocol (Antigravity & Codex)
+- **Status:** Accepted
+- **Context:** Google Antigravity and OpenAI Codex alternate development across usage windows using GitHub as the sole state record.
+- **Decision:** Enforce single active owner per branch, mandatory checkpoint commits/pushes (`TASKS.md`, `DECISIONS.md`, `ACCEPTANCE.md`, `HANDOFF.md`), explicit ownership handoff, and mandatory independent test reproduction by incoming agents (`AGENTS.md` Rules 38–46).
