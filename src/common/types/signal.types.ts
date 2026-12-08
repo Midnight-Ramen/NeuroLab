@@ -98,6 +98,8 @@ export interface CalibrationProfile {
   activeMean: number
   activePeak: number
   threshold: number
+  /** Normalized release threshold; strictly below the rising threshold. */
+  releaseThreshold?: number
   baselineMean: number
   baselineStd: number
   capturedAt: string

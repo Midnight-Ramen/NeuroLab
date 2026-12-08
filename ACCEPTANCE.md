@@ -4,7 +4,7 @@ Only checks executed directly against the verified commit state are marked as pa
 
 ## Authorized Remediation — WIP
 
-Codex has explicit authorization for A01–A15 on `fix/phase-02-acceptance`, based on `93376a0`. Group A is self-verified: 33 baseline unit tests, four runtime regressions, original S/H cases 8/8 and B01–B03 3/3 pass; lint, effective `tsc -b` and production build pass. Groups B–D and final verification remain pending. The historical RED verdict remains below. See [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md); another reviewer must independently accept the remediation.
+Codex has explicit authorization for A01–A15 on `fix/phase-02-acceptance`, based on `93376a0`. Group A is self-verified: 33 baseline unit tests, four runtime regressions, original S/H cases 8/8 and B01–B03 3/3 pass; lint, effective `tsc -b` and production build pass. Group B adds validated capture/hysteresis/event identity: 39/39 unit tests and original focused C/U/H02 12/12 pass. Groups C–D and final verification remain pending. The historical RED verdict remains below. See [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md); another reviewer must independently accept the remediation.
 
 ## Current Independent Verdict — RED (2026-12-07)
 

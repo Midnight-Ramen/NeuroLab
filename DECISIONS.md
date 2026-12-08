@@ -46,3 +46,7 @@ Records significant technical and coordination decisions and their rationale. De
 ## ADR-009 — Application-Lifetime Acquisition and Fail-Closed Streams
 - **Status:** Implemented, self-verified (Group A)
 - **Decision:** One registry connection per stream prevents duplicate acquisition owners; `SignalRuntime` owns providers and recording batches across routes. React only configures/subscribes. The telemetry hub independently expires each stream and checks age again at output authorization. Pause/idle/invalid/missing input disarms; recovery never rearms. Persist only the STOP marker in local browser storage, never armed state. Storage denial retains in-memory STOP but cannot guarantee reload persistence.
+
+## ADR-010 — Calibration and Threshold Integrity
+- **Status:** Implemented, self-verified (Group B)
+- **Decision:** Reject invalid/bounded/non-separated calibration rather than fabricate activation. Capture current metrics for one target/source and invalidate on loss/unmount. Configure rising/release thresholds through provider/profile contracts; identify each rising edge by session ID and count, and clear transient edge flags on non-signal notifications.

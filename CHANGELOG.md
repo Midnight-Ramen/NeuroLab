@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ## [Unreleased] — Phase 2 (`feat/phase-02-signal-lab`)
 
 ### Fixed (Authorized Remediation — WIP)
+- Group B: strict calibration inputs/profiles, current isolated capture with cancellation/cleanup, configurable threshold hysteresis and unique event IDs.
 - Group A: app-lifetime headless acquisition, single-owner provider connections, independent per-stream freshness deadlines and authorization-time validity checks. Pause/idle/missing/poor contact fail closed and recovery requires manual rearm.
 - Persist only STOP across reloads; explicit reset releases it. No armed state is stored. Added lifecycle regressions; see `PHASE2_REMEDIATION.md` for executed checks and remaining groups. Independent review remains pending.
 

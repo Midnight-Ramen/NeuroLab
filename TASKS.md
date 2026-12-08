@@ -35,8 +35,8 @@
 | `T-10` | Game Studio & **NeuroJump** integration (TypeScript/Phaser + external JS controller + universal game adapter) | 2A | `T-09` + Phase 2A authorization | Unassigned | 📅 Planned |
 | `T-11` | Google Blockly visual runtime (`BlocklyBridge`, `RuleEngine`, `ActionEngine`) + Virtual Servo | 3 | Phase 2A complete + auth | Unassigned | 📅 Planned |
 | `T-12` | Group A: A01 per-stream freshness, A02 headless lifecycle, A12 persistent STOP | 2 | Explicit authorization received | Codex | Self-verified; independent review pending |
-| `T-13` | Group B: A03–A05 calibration validation, capture lifecycle and threshold events | 2 | `T-12` | Codex | WIP |
-| `T-14` | Group C: A06–A11 recording, playback and workflow integrity | 2 | `T-12` | Codex | Pending |
+| `T-13` | Group B: A03–A05 calibration validation, capture lifecycle and threshold events | 2 | `T-12` | Codex | Self-verified; independent review pending |
+| `T-14` | Group C: A06–A11 recording, playback and workflow integrity | 2 | `T-12` | Codex | WIP |
 | `T-15` | Group D: A13–A15 type checking, dependency security, attribution/docs | 2 | `T-12..14` | Codex | Pending |
 | `T-16` | All 42 audit cases, full regression/CI/performance, independent review handoff | 2 | `T-12..15` | Codex / future independent reviewer | Pending |
 

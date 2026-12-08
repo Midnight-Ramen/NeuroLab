@@ -10,6 +10,7 @@ import type {
 } from '@/common/types/signal.types'
 import { Float64RingBuffer } from './RingBuffer'
 import { providerRegistry } from './ProviderRegistry'
+import { ThresholdHysteresis } from './ThresholdHysteresis'
 import {
   BiquadNotchFilter,
   WelchBandPowerAnalyzer,
@@ -373,6 +374,7 @@ export interface SyntheticEMGConfig {
   contractionLevel: number
   noiseLevel: number
   thresholdNormalized: number
+  releaseThresholdNormalized?: number
   artifactMode: ArtifactSimulationMode
   notch60Hz: boolean
 }
@@ -383,6 +385,7 @@ export interface SyntheticEMGConfig {
  * calibrated normalized activation (0..1), and threshold event triggers.
  */
 export class SyntheticEMGProvider implements EMGSignalProvider {
+  private thresholdLatch = new ThresholdHysteresis()
   readonly id = 'synthetic-emg'
   readonly name = 'Synthetic EMG (500 Hz)'
   readonly kind = 'emg' as const
@@ -455,6 +458,7 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
 
   async stop(): Promise<void> {
     this.running = false
+    this.thresholdLatch.reset()
     providerRegistry.disconnect(this)
     if (this.timerId !== null) {
       globalThis.clearInterval(this.timerId)
@@ -508,6 +512,7 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
 
   stepSamples(count: number, nowMs = Date.now(), notifyListeners = true): EMGSample[] {
     if (this.config.artifactMode === 'dropout') {
+      this.thresholdLatch.reset()
       for (let s = 0; s < count; s += 1) {
         this.rawBuffer.push(0)
       }
@@ -593,7 +598,7 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
         raw,
         musclePower,
         normalizedActivation,
-        thresholdActive: normalizedActivation >= effectiveThreshold,
+        thresholdActive: this.thresholdLatch.update(normalizedActivation, effectiveThreshold, activeCal?.releaseThreshold ?? this.config.releaseThresholdNormalized ?? Math.max(0, effectiveThreshold - 0.05)),
         rms: Number(rms.toFixed(2)),
       }
       generated.push(emgSample)

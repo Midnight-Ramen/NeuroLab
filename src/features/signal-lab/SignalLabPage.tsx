@@ -335,12 +335,12 @@ export default function SignalLabPage() {
   const readCurrentCalibrationMetric = useCallback(
     (target: 'eeg' | 'emg'): number => {
       if (target === 'emg') {
-        return emgProviderRef.current?.getLatestEMG()?.musclePower ?? 0
+        return signalSessionService.getTelemetry().emg.sample?.musclePower ?? NaN
       }
-      const alpha = bandResult.bands.find(b => b.band === 'alpha')?.power ?? 0.25
+      const alpha = signalSessionService.getTelemetry().bands.find(b => b.band === 'alpha')?.power ?? NaN
       return Number((alpha * 100).toFixed(2))
     },
-    [bandResult.bands],
+    [],
   )
 
   const handleApplyCalHint = useCallback((phase: 'rest' | 'active', target: 'eeg' | 'emg') => {
@@ -737,7 +737,8 @@ export default function SignalLabPage() {
         signalType={calibrationTarget}
         onSignalTypeChange={setCalibrationTarget}
         overallQuality={qualityReport.overall}
-        isFresh={qualityReport.isFresh}
+        isFresh={telemetry.streamFreshness[calibrationTarget]}
+        sourceKey={`${telemetry.sourceKind}:${telemetry.sessionId}`}
         existingProfile={calibrationTarget === 'eeg' ? calibration.eeg : calibration.emg}
         readCurrentMetric={readCurrentCalibrationMetric}
         onApplyPresetHint={handleApplyCalHint}

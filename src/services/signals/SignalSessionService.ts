@@ -16,6 +16,7 @@ export type SignalStreamSourceKind = 'idle' | 'synthetic' | 'playback' | 'hardwa
 
 export interface SignalTelemetrySnapshot {
   readonly contractVersion: 1
+  readonly sessionId: string
   streamFreshness: { eeg: boolean; emg: boolean }
   sourceKind: SignalStreamSourceKind
   isSimulated: boolean
@@ -33,6 +34,7 @@ export interface SignalTelemetrySnapshot {
     thresholdActive: boolean
     thresholdJustTriggered: boolean
     thresholdEventCount: number
+    thresholdEventId: string | null
   }
   safety: SafetySnapshot
 }
@@ -70,6 +72,7 @@ const DEFAULT_BANDS: FrequencyBandPower[] = [
 function buildDefaultTelemetry(): SignalTelemetrySnapshot {
   return {
     contractVersion: 1,
+    sessionId: crypto.randomUUID(),
     streamFreshness: { eeg: false, emg: false },
     sourceKind: 'idle',
     isSimulated: true,
@@ -84,6 +87,7 @@ function buildDefaultTelemetry(): SignalTelemetrySnapshot {
       thresholdActive: false,
       thresholdJustTriggered: false,
       thresholdEventCount: 0,
+      thresholdEventId: null,
     },
     safety: safetyManager.getSnapshot(),
   }
@@ -257,6 +261,7 @@ class SignalSessionService {
 
     this.telemetry = {
       contractVersion: 1,
+      sessionId: this.telemetry.sessionId,
       streamFreshness: { eeg: eegFresh, emg: emgFresh },
       sourceKind: input.sourceKind,
       isSimulated: input.isSimulated,
@@ -271,6 +276,7 @@ class SignalSessionService {
         thresholdActive: currentThresh,
         thresholdJustTriggered: justTriggered,
         thresholdEventCount: this.thresholdEventCount,
+        thresholdEventId: justTriggered ? `${this.telemetry.sessionId}:${this.thresholdEventCount}` : this.telemetry.emg.thresholdEventId,
       },
       safety: safetyManager.getSnapshot(),
     }

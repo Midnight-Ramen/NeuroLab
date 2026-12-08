@@ -6,12 +6,12 @@ Baseline: 33 unit/DSP/workflow, 24 browser and production build/lint pass; the a
 
 | Finding | Reproduction / root cause | Implementation fix | Regression evidence | Result |
 |---|---|---|---|---|
-| A01 | Freshness cached until another UI publish; null/idle allowed outputs; old EMG reused | Pending: per-stream independent watchdog and fail-closed gate | S01–S04, B01 + sustained checks | WIP |
-| A02 | Provider frames not attached to hub outside Signal Lab | Pending: service-owned acquisition/session lifecycle | H01 + navigation/headless checks | WIP |
-| A12 | STOP latch resets on reload | Pending: persist stopped state only | B03 + explicit reset/boot checks | WIP |
-| A03 | Empty/reversed/nonfinite calibration and invalid persisted profiles accepted | Pending | C01–C02 | Pending |
-| A04 | Stale metric closure, mixed targets, capture survives loss/unmount | Pending | U01–U04 | Pending |
-| A05 | No hysteresis; edge boolean repeats on non-signal notifications | Pending | C03, H02 | Pending |
+| A01 | Freshness cached until another UI publish; null/idle allowed outputs; old EMG reused | Per-stream validation/deadline watchdog plus authorization-time freshness gate | S01–S04, B01 + sustained checks | Self-verified |
+| A02 | Provider frames not attached to hub outside Signal Lab | Application-lifetime SignalRuntime, single-owner registry, full-batch recorder and UI subscriptions | H01 + navigation/headless checks | Self-verified |
+| A12 | STOP latch resets on reload | Persist stopped marker only; manual reset, never persist armed | B03 + explicit reset/boot checks | Self-verified |
+| A03 | Empty/reversed/nonfinite calibration and invalid persisted profiles accepted | Validate finite bounded separated baselines, complete stored profiles and synthetic marker; freeze saved profiles | C01–C02, baseline calibration tests | Self-verified |
+| A04 | Stale metric closure, mixed targets, capture survives loss/unmount | Current getter ref; target/source identity resets; loss/poor contact/invalid sample cancels; unmount clears timer | U01–U04 | Self-verified |
+| A05 | No hysteresis; edge boolean repeats on non-signal notifications | Configurable Schmitt thresholds, session-scoped event IDs, no edge replay on safety/calibration updates | C03, H02 + configurable release/identity regressions | Self-verified |
 | A06 | Independent array truncation shifts streams and duration | Pending | R02 | Pending |
 | A07 | Save mutates metadata; load drops calibration snapshot | Pending | R03–R04 | Pending |
 | A08 | Invalid time/rates/bounds/provenance accepted | Pending | R01 variants | Pending |
@@ -22,4 +22,6 @@ Baseline: 33 unit/DSP/workflow, 24 browser and production build/lint pass; the a
 | A14 | Critical/high development tool advisories | Pending | npm audit, full regression | Pending |
 | A15 | Capability claims/attribution drift | Pending | Documentation/source/evidence reconciliation | Pending |
 
-Exact next action: implement Group A (A01/A02/A12), verify focused service/route/STOP cases, then commit/push a recoverable group checkpoint. No main merge, deployment, Phase 2A, Blockly execution, physical sensors or 3D hand. Final report must distinguish Codex self-verification from pending independent review.
+Group A: baseline 33/33 + new runtime 4/4, original S/H 8/8 and original B01–B03 3/3 pass. Group B: baseline + additions 39/39, original calibration/UI/event cases 12/12 pass; ESLint and effective TypeScript pass. Production build is checked at each group. Initial baseline fixtures were corrected to supply fresh samples before arm and coherent explicit timestamps; assertions retained. The 42 original audit cases remain unmodified. No numerical DSP changes.
+
+Exact next action: Group C A06–A11 recording timeline/validation/playback/workflows, then Group D dependencies/quality/docs and full verification. No main merge, deployment, Phase 2A, Blockly execution, physical sensors or 3D hand. This is Codex self-verification; independent acceptance remains pending.

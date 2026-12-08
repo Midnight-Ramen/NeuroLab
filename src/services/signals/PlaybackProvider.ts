@@ -8,6 +8,7 @@ import type {
 } from '@/common/types/signal.types'
 import { Float64RingBuffer } from './RingBuffer'
 import { providerRegistry } from './ProviderRegistry'
+import { ThresholdHysteresis } from './ThresholdHysteresis'
 import {
   WelchBandPowerAnalyzer,
   calibrationStore,
@@ -45,6 +46,7 @@ const EMPTY_BAND_RESULT: BandPowerResult = {
  * Phase 2A) replay local recordings through one unified provider contract.
  */
 export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvider {
+  private thresholdLatch = new ThresholdHysteresis()
   readonly id: string
   readonly name: string
   readonly kind = 'combined' as const
@@ -225,7 +227,7 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
               ...recorded,
               timestamp: nowMs,
               normalizedActivation: norm,
-              thresholdActive: norm >= threshold,
+              thresholdActive: this.thresholdLatch.update(norm, threshold, emgCal?.releaseThreshold),
             }
           }
         }
