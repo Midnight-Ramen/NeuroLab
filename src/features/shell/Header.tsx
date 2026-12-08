@@ -49,7 +49,7 @@ function getOutputStatusMeta(device: OutputDeviceType, isStopped: boolean) {
     case 'finch':
       return { name: 'Finch 2 (Disconnected)', status: 'disconnected' as const }
     case 'microbit':
-      return { name: 'micro:bit (Disconnected)', status: 'disconnected' as const }
+      return { name: 'micro:bit V2 (Disconnected)', status: 'disconnected' as const }
     case 'esp32':
       return { name: 'ESP32 (Planned)', status: 'disconnected' as const }
     case 'aihand':

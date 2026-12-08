@@ -64,15 +64,15 @@
 |---|---|---|
 | TypeScript check | `npm run type-check` | ✅ Pass (0 errors) |
 | ESLint | `npm run lint` (`--max-warnings 0`) | ✅ Pass (0 errors, 0 warnings) |
-| Unit & component tests | `npm test` (`vitest run`) | ✅ Pass — 4 files, 20 tests passed (6.34s) |
-| Production build | `npm run build` (`tsc -b && vite build`) | ✅ Pass — built in 7.26s |
-| Browser E2E tests | `npx playwright test` (Chrome `1366×768`, `1600×900`, `1920×1080`) | ✅ Pass — 12 / 12 passed (20.9s) |
+| Unit & component tests | `npm test` (`vitest run`) | ✅ Pass — 4 files, 20 tests passed (3.40s) |
+| Production build | `npm run build` (`tsc -b && vite build`) | ✅ Pass — built in 6.08s |
+| Browser E2E tests | `npx playwright test` (Chrome `1366×768`, `1600×900`, `1920×1080`) | ✅ Pass — 12 / 12 passed (18.1s) |
 
 ---
 
 ## Pending Issues
 
-1. Feature branch `feat/phase-01-foundation` is committed locally only — do NOT merge to `main`, push, or deploy to Vercel without explicit user approval.
+1. **Vercel Auto-Deployment Guard / Blocker on `main`:** `https://github.com/Midnight-Ramen/NeuroLab` has the `Vercel` GitHub App (`125970627`) installed, which historically auto-deployed every push on `main` to `https://neuro-lab-chi.vercel.app/`. `vercel.json` sets `"git": { "deploymentEnabled": false }` as a repository-level guard; verify Vercel Dashboard (`Settings -> Git`) before merging to `main` or enabling production deployment.
 2. Verify BrainBit Web SDK (`web-neurosdk-brainbit`) exact 8-channel Headband Pro API and classroom redistribution licensing before Phase 5 (3 physical units shipped).
 3. Test micro:bit V2 concurrent ADC acquisition + BLE UART/custom GATT streaming for `SpikerBitProvider` before Phase 6 implementation.
 4. Obtain explicit licensing/authorization before transferring any private code from Sight2Motion (currently zero code copied).
@@ -94,7 +94,8 @@
 ## Local Development Instructions
 
 ```bash
-cd C:\\Users\\jonat\\Documents\\NeuroLab
+git clone https://github.com/Midnight-Ramen/NeuroLab.git
+cd NeuroLab
 npm install
 npm run dev         # http://localhost:5173
 npm run type-check  # tsc --noEmit

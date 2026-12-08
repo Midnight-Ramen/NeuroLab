@@ -373,7 +373,7 @@ export default function CodeStudioPage() {
                 <option value="spikerbit-servo" disabled>Spiker:bit Servo P0 (Disconnected — Phase 6)</option>
                 <option value="finch" disabled>Finch 2 (Disconnected — Phase 4)</option>
                 <option value="hummingbird" disabled>Hummingbird (Disconnected — Phase 4)</option>
-                <option value="microbit" disabled>micro:bit (Disconnected — Phase 4)</option>
+                <option value="microbit" disabled>micro:bit V2 (Disconnected — Phase 4)</option>
                 <option value="none">None</option>
               </select>
             </div>

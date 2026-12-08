@@ -101,8 +101,8 @@ The Spiker:bit schematic does **not** include galvanic or opto-isolation (`GND` 
 - Connection: BirdBrain **BlueBird Connector** (`http://127.0.0.1:30061/hummingbird`, slots `A` / `B` / `C`).
 - Station pairing workflow: Sticker-matched `STATION N` / `FINCH XX` / Bluetooth code + purple `Identify` sequence before wheel motion.
 
-### micro:bit Standalone (Phase 4)
-- Web Bluetooth direct communication for LED matrix / GPIO / buttons.
+### micro:bit V2 Standalone (Phase 4)
+- Target hardware: **BBC micro:bit V2** (`nRF52833`, 128 KB RAM, CODAL) over direct Web Bluetooth for 5×5 LED matrix / GPIO / buttons.
 
 ### ESP32 (Phase TBD)
 - Future Wi-Fi / BLE extension.

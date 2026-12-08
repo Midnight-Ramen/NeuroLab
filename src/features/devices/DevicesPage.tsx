@@ -174,20 +174,21 @@ const OUTPUT_DEVICES: DeviceEntry[] = [
   },
   {
     id: 'microbit',
-    name: 'micro:bit',
+    name: 'micro:bit V2',
     category: 'output',
-    description: 'Educational microcontroller with 5×5 LED matrix, buttons, and Bluetooth.',
+    description: 'Educational microcontroller (V2 with nRF52833 BLE) supporting 5×5 LED matrix, speaker, sensors, and Bluetooth.',
     status: 'disconnected',
     phase: 'Phase 4',
     icon: Cpu,
     connectionType: 'Web Bluetooth',
-    specs: ['5×5 LED matrix', 'Bluetooth UART/services', 'Onboard sensors'],
+    specs: ['5×5 LED matrix', 'Bluetooth 5.0 (nRF52833)', 'Onboard sensors'],
     setupSteps: [
-      'Flash the classroom micro:bit Bluetooth firmware (Phase 4 guide).',
+      'Flash the classroom micro:bit V2 Bluetooth firmware (Phase 4 guide).',
       'Connect via Chrome Web Bluetooth picker.',
     ],
     troubleshooting: [
       'Re-pair in Windows Bluetooth settings if GATT services fail to enumerate.',
+      'micro:bit V2 (128 KB RAM) is required for concurrent BLE workflows.',
     ],
   },
   {

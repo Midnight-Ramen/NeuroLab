@@ -49,13 +49,23 @@ This file establishes permanent rules for all AI agents (Codex, Antigravity, and
 
 ---
 
-## 🌐 Repository Rules
+## 🌐 Repository & GitHub Synchronization Rules
 
-26. **All work on the `feat/phase-NN-name` branch** until approved for merge.
-27. **Never merge to `main` without approval.**
-28. **Never deploy to Vercel without approval.**
-29. **Update HANDOFF.md at the end of every session.**
-30. **Tag the prototype before rebuilding:** `git tag -a v0-prototype -m "Original NeuroLab prototype (Aug 2026)"`
+26. **GitHub (`https://github.com/Midnight-Ramen/NeuroLab`) is the single source of truth** for source code, design system, architecture, hardware documentation, roadmap, handoffs, tests, and deployment configuration. Do not create another repository.
+27. **Preserve the prototype backup tag:** Keep commit `171a5c5` preserved on Git history with the `v0-prototype` tag. Never force-push or perform destructive history rewrites.
+28. **Permanent milestone workflow for every subsequent milestone:**
+    1. Fetch the latest repository updates.
+    2. Read `AGENTS.md` and `HANDOFF.md`.
+    3. Create or continue the appropriate `feat/phase-NN-name` branch.
+    4. Implement the authorized milestone (strictly respecting phase boundaries).
+    5. Run all required tests (`type-check`, `lint`, `vitest`, `vite build`, Playwright E2E) and independent code review.
+    6. Update permanent documentation and `HANDOFF.md`.
+    7. Review staged files for credentials, private Sight2Motion code, student biosignals, or sensitive information.
+    8. Commit and push the feature branch to GitHub — never leave completed milestones exclusively local.
+    9. Open a pull request for integration into `main`.
+    10. Report the branch URL, commit SHA, test results, and integration status.
+29. **Never merge to `main` or deploy to Vercel without explicit approval.** Before updating `main`, check whether Vercel Git integration will automatically deploy and guard/report before proceeding.
+30. **Update `HANDOFF.md` at the end of every session.**
 
 ---
 

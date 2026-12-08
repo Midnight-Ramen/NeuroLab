@@ -6,7 +6,7 @@
 | 1 | `feat/phase-01-foundation` | Modern application shell and design system | ✅ Complete |
 | 2 | `feat/phase-02-signal-lab` | Functional synthetic EEG/EMG Signal Lab and calibration | 🔜 Next |
 | 3 | `feat/phase-03-blockly` | Blockly runtime and basic virtual LED/servo outputs | 📅 Planned |
-| 4 | `feat/phase-04-hardware` | Hummingbird, Finch (via BlueBird), and micro:bit integration | 📅 Planned |
+| 4 | `feat/phase-04-hardware` | Hummingbird, Finch (via BlueBird), and micro:bit V2 integration | 📅 Planned |
 | 5 | `feat/phase-05-brainbit` | BrainBit Headband Pro Web Bluetooth integration (3 units shipped) | 📅 Planned |
 | 6 | `feat/phase-06-spikerbit` | Backyard Brains Spiker:bit EMG (`SpikerBitProvider`, micro:bit BLE firmware, onboard `P0` servo) | 📅 Planned |
 | 7 | `feat/phase-07-classroom` | Three-station classroom hardware validation | 📅 Planned |
