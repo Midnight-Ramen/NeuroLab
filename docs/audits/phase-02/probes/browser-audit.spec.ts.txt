@@ -1,0 +1,61 @@
+import { test, expect } from '@playwright/test'
+import fs from 'node:fs/promises'
+
+test('B01 paused stream must disarm an already armed test output',async({page})=>{
+  await page.goto('/signal-lab')
+  await page.getByRole('button',{name:/Arm Test Output/}).click()
+  await expect(page.getByText('Armed',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Pause Stream',exact:true}).first().click()
+  await page.waitForTimeout(1000)
+  await expect(page.getByText('Safe (Disabled)',{exact:true})).toBeVisible({timeout:1000})
+})
+test('B02 STOP remains latched across in-app navigation',async({page})=>{
+  await page.goto('/signal-lab')
+  await page.getByRole('button',{name:/Emergency stop/}).click()
+  await page.getByRole('link',{name:'Home',exact:true}).click()
+  await expect(page.getByRole('button',{name:/Safety stopped/})).toBeVisible()
+  await page.getByRole('link',{name:'Signal Lab',exact:true}).click()
+  await expect(page.getByRole('button',{name:/Safety stopped/})).toBeVisible()
+  await expect(page.getByRole('button',{name:/Arm Test Output/})).toBeDisabled()
+})
+test('B03 STOP latch must survive a page reload until a manual reset',async({page})=>{
+  await page.goto('/signal-lab')
+  await page.getByRole('button',{name:/Emergency stop/}).click()
+  await expect(page.getByRole('button',{name:/Safety stopped/})).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button',{name:/Safety stopped/})).toBeVisible({timeout:1000})
+})
+test('B04 importing JSON must immediately enter its advertised playback',async({page})=>{
+  await page.goto('/signal-lab')
+  const recording={version:1,metadata:{id:'audit-import',name:'Audit synthetic import',recordedAt:'2026-12-07T12:00:00Z',durationMs:1000,eegSampleRateHz:250,emgSampleRateHz:500,eegFrameCount:10,emgFrameCount:20,isSimulated:true},note:'Synthetic audit only',eegSamples:Array.from({length:10},(_,i)=>({timestamp:1000+i*4,channels:[0,1,2,3,4,5,6,7]})),emgSamples:[]}
+  await page.getByLabel('Import synthetic recording JSON').setInputFiles({name:'audit-synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(recording))})
+  await expect(page.getByLabel('Saved recording')).toContainText('Audit synthetic import')
+  await expect(page.getByRole('region',{name:'Recorded session playback'})).toBeVisible({timeout:1000})
+})
+test('B05 recording must remain stoppable when dropout begins',async({page})=>{
+  await page.goto('/signal-lab')
+  await page.getByRole('button',{name:'Record Local Session'}).click()
+  await page.waitForTimeout(200)
+  await page.getByRole('button',{name:'Simulate Dropout'}).click()
+  await expect(page.getByRole('alert')).toContainText('Signal Stale')
+  await expect(page.getByRole('button',{name:/Stop & Save/})).toBeEnabled({timeout:1000})
+})
+test('B06 Combined performance, network privacy and browser error observation',async({page,context})=>{
+  const requests:{url:string,method:string,body:string|null}[]=[],errors:string[]=[]
+  page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173'))requests.push({url:r.url(),method:r.method(),body:r.postData()})})
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto('/signal-lab?mode=combined')
+  await expect(page.getByRole('heading',{name:/EEG — 8-Channel/})).toBeVisible()
+  const session=await context.newCDPSession(page)
+  await session.send('Performance.enable')
+  await page.waitForTimeout(1000)
+  const before=await session.send('Performance.getMetrics')
+  await page.waitForTimeout(4000)
+  const after=await session.send('Performance.getMetrics')
+  const metric=(result:{metrics:{name:string,value:number}[]},name:string)=>result.metrics.find(x=>x.name===name)?.value??0
+  const result={scriptMilliseconds:(metric(after,'ScriptDuration')-metric(before,'ScriptDuration'))*1000,heapBefore:metric(before,'JSHeapUsedSize'),heapAfter:metric(after,'JSHeapUsedSize'),errors,externalRequests:requests}
+  await fs.writeFile('logs/phase2-audit/browser-performance.json',JSON.stringify(result,null,2))
+  await page.screenshot({path:'logs/phase2-audit/combined-1366.png',fullPage:true})
+  expect(errors).toEqual([])
+  expect(requests.every(r=>r.method==='GET'&&r.body===null&&/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(r.url))).toBe(true)
+})

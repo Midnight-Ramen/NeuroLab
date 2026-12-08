@@ -1,0 +1,38 @@
+.stop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 14px;
+  background: var(--color-safety);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background var(--transition-fast), opacity var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.stop:hover {
+  background: #B02030;
+}
+
+.stop:active {
+  background: #9A1B28;
+}
+
+.stop:focus-visible {
+  outline: 2px solid #DC3545;
+  outline-offset: 2px;
+}
+
+.stopped {
+  background: #6B7280;
+  animation: none;
+}
+
+.stopped:hover {
+  background: #4B5563;
+}

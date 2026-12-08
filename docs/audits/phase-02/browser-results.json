@@ -1,0 +1,38 @@
+[
+  {
+    "name": "B01 paused stream must disarm an already armed test output",
+    "status": "failed",
+    "expectedStatus": "passed",
+    "error": "Error: expect(locator).toBeVisible() failed"
+  },
+  {
+    "name": "B02 STOP remains latched across in-app navigation",
+    "status": "passed",
+    "expectedStatus": "passed",
+    "error": null
+  },
+  {
+    "name": "B03 STOP latch must survive a page reload until a manual reset",
+    "status": "failed",
+    "expectedStatus": "passed",
+    "error": "Error: expect(locator).toBeVisible() failed"
+  },
+  {
+    "name": "B04 importing JSON must immediately enter its advertised playback",
+    "status": "failed",
+    "expectedStatus": "passed",
+    "error": "Error: expect(locator).toBeVisible() failed"
+  },
+  {
+    "name": "B05 recording must remain stoppable when dropout begins",
+    "status": "failed",
+    "expectedStatus": "passed",
+    "error": "Error: expect(locator).toBeEnabled() failed"
+  },
+  {
+    "name": "B06 Combined performance, network privacy and browser error observation",
+    "status": "passed",
+    "expectedStatus": "passed",
+    "error": null
+  }
+]

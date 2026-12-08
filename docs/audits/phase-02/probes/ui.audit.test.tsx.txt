@@ -1,0 +1,47 @@
+import React, { useState } from 'react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { CalibrationModal } from '@/features/signal-lab/components/CalibrationModal'
+import { calibrationStore } from '@/services/signals'
+
+beforeEach(()=>{vi.useFakeTimers();localStorage.clear();calibrationStore.resetForTests()})
+afterEach(()=>{cleanup();vi.clearAllTimers();vi.useRealTimers()})
+const props={open:true,onClose:()=>{},signalType:'eeg' as const,onSignalTypeChange:()=>{},overallQuality:'good' as const,isFresh:true,existingProfile:null}
+
+it('U01 calibration uses the current EEG metric callback throughout capture',()=>{
+  const {rerender}=render(<CalibrationModal {...props} readCurrentMetric={()=>10}/>)
+  fireEvent.click(screen.getByRole('button',{name:'Capture Rest Baseline'}))
+  act(()=>vi.advanceTimersByTime(640))
+  rerender(<CalibrationModal {...props} readCurrentMetric={()=>30}/>)
+  act(()=>vi.advanceTimersByTime(640))
+  expect(screen.getByText(/Mean 19.3/)).toBeInTheDocument()
+})
+
+it('U02 switching calibration targets must invalidate the other target baseline',()=>{
+  function Harness(){const [target,setTarget]=useState<'eeg'|'emg'>('eeg');return <CalibrationModal {...props} signalType={target} onSignalTypeChange={setTarget} readCurrentMetric={()=>10}/>}
+  render(<Harness/>)
+  fireEvent.click(screen.getByRole('button',{name:'Capture Rest Baseline'}))
+  act(()=>vi.advanceTimersByTime(1280))
+  fireEvent.click(screen.getByRole('tab',{name:'EMG Muscle Calibration'}))
+  expect(screen.getByRole('button',{name:'Capture Active & Save'})).toBeDisabled()
+})
+
+it('U03 calibration capture timer must stop on component unmount',()=>{
+  const {unmount}=render(<CalibrationModal {...props} readCurrentMetric={()=>10}/>)
+  fireEvent.click(screen.getByRole('button',{name:'Capture Rest Baseline'}))
+  expect(vi.getTimerCount()).toBe(1)
+  unmount()
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it('U04 loss of signal during active capture must prevent saving a calibration',()=>{
+  const {rerender}=render(<CalibrationModal {...props} readCurrentMetric={()=>10}/>)
+  fireEvent.click(screen.getByRole('button',{name:'Capture Rest Baseline'}))
+  act(()=>vi.advanceTimersByTime(1280))
+  rerender(<CalibrationModal {...props} readCurrentMetric={()=>30}/>)
+  fireEvent.click(screen.getByRole('button',{name:'Capture Active & Save'}))
+  act(()=>vi.advanceTimersByTime(640))
+  rerender(<CalibrationModal {...props} isFresh={false} overallQuality="no-contact" readCurrentMetric={()=>0}/>)
+  act(()=>vi.advanceTimersByTime(640))
+  expect(calibrationStore.getActiveProfile('eeg')).toBeNull()
+})

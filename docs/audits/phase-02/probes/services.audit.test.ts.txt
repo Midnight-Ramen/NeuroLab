@@ -1,0 +1,286 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { performance } from 'node:perf_hooks'
+import {
+  BiquadNotchFilter, buildCalibrationProfile, calibrationStore, computeBandPowersFromPSD,
+  computeRMS, computeWelchPSD, fftInPlace, normalizeWithCalibration,
+  PlaybackSignalProvider, recordingStorage, SignalSessionRecorder,
+  signalSessionService, SyntheticEEGProvider, SyntheticEMGProvider, validateRecordingJson,
+} from '@/services/signals'
+import type { EMGSample, SignalRecording } from '@/common/types/signal.types'
+import { safetyManager } from '@/services/safety/SafetyManager'
+
+const channels = (v: number): [number, number, number, number, number, number, number, number] => [v,v,v,v,v,v,v,v]
+function emg(v: number, t = 1000): EMGSample {
+  return { timestamp: t, raw: v, musclePower: v * 1023, normalizedActivation: v, thresholdActive: v >= 0.35, rms: 2 }
+}
+function recording(eegCount = 1000, emgCount = 2000, eegRate = 250, emgRate = 500): SignalRecording {
+  return {
+    version: 1,
+    metadata: { id: 'audit-synthetic', name: 'Audit synthetic only', recordedAt: '2026-12-07T00:00:00Z',
+      durationMs: Math.max(eegCount/eegRate, emgCount/emgRate)*1000,
+      eegSampleRateHz: eegRate, emgSampleRateHz: emgRate, eegFrameCount: eegCount,
+      emgFrameCount: emgCount, isSimulated: true },
+    note: 'Synthetic audit fixture; no human data.',
+    eegSamples: Array.from({ length: eegCount }, (_, i) => ({ timestamp: 1000 + i*1000/eegRate, channels: channels(Math.sin(i/5)) })),
+    emgSamples: Array.from({ length: emgCount }, (_, i) => emg(0.2, 1000 + i*1000/emgRate)),
+  }
+}
+function publish(sample = emg(0.6, Date.now()), lastTimestamp: number | null = Date.now(), dropout = false) {
+  return signalSessionService.publishTelemetry({ sourceKind: 'synthetic', isSimulated: true,
+    quality: { overall: 'good', channels: [], artifactMode: dropout ? 'dropout' : 'none', artifactScore: 0,
+      dropoutActive: dropout, lastSampleTimestamp: lastTimestamp }, emg: sample })
+}
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-12-07T12:00:00Z'))
+  localStorage.clear()
+  calibrationStore.resetForTests()
+  safetyManager.resetForTests()
+  signalSessionService.resetToIdle()
+})
+afterEach(() => {
+  signalSessionService.resetToIdle()
+  vi.clearAllTimers()
+  vi.useRealTimers()
+})
+
+describe('Independent scientific reference controls', () => {
+  it('D01 FFT agrees with an independent O(N^2) complex DFT', () => {
+    const n = 64
+    const re = Float64Array.from({length:n},(_,i)=>Math.sin(i*0.31)+Math.cos(i*1.7))
+    const im = Float64Array.from({length:n},(_,i)=>Math.cos(i*0.17)*0.3)
+    const originalRe = re.slice(), originalIm = im.slice()
+    fftInPlace(re,im)
+    let maxError=0
+    for (let k=0;k<n;k++) {
+      let rr=0, ii=0
+      for(let j=0;j<n;j++) {
+        const a=-2*Math.PI*k*j/n
+        rr+=originalRe[j]*Math.cos(a)-originalIm[j]*Math.sin(a)
+        ii+=originalRe[j]*Math.sin(a)+originalIm[j]*Math.cos(a)
+      }
+      maxError=Math.max(maxError,Math.abs(re[k]-rr),Math.abs(im[k]-ii))
+    }
+    console.log('D01 maximum FFT error',maxError)
+    expect(maxError).toBeLessThan(1e-10)
+  })
+  it('D02 Welch agrees bin-by-bin with independent direct periodograms and energy scaling', () => {
+    const fs=250,n=64
+    const x=Float64Array.from({length:256},(_,i)=>3+Math.sin(i*0.17)*8+Math.cos(i*1.4)*3)
+    const actual=computeWelchPSD(x,fs,{segmentLength:n,overlapRatio:0.5})
+    const ref=new Float64Array(n/2+1)
+    let energy=0, count=0
+    for(let offset=0;offset+n<=x.length;offset+=n/2) {
+      let mean=0,windowSq=0,weightedEnergy=0
+      for(let j=0;j<n;j++) mean+=x[offset+j]/n
+      const y=Array.from({length:n},(_,j)=>{
+        const w=0.5-0.5*Math.cos(2*Math.PI*j/n)
+        windowSq+=w*w
+        const v=(x[offset+j]-mean)*w
+        weightedEnergy+=v*v
+        return v
+      })
+      energy+=weightedEnergy/windowSq
+      for(let k=0;k<ref.length;k++) {
+        let re=0,im=0
+        for(let j=0;j<n;j++) {re+=y[j]*Math.cos(2*Math.PI*k*j/n);im-=y[j]*Math.sin(2*Math.PI*k*j/n)}
+        ref[k]+=(re*re+im*im)*(k===0||k===n/2?1:2)/(fs*windowSq)
+      }
+      count++
+    }
+    let error=0
+    for(let k=0;k<ref.length;k++) error=Math.max(error,Math.abs(actual.psd[k]-ref[k]/count))
+    const integrated=Array.from(actual.psd).reduce((s,v)=>s+v*actual.df,0)
+    console.log('D02 maximum PSD error / Parseval error',error,Math.abs(integrated-energy/count))
+    expect(error).toBeLessThan(1e-10)
+    expect(integrated).toBeCloseTo(energy/count,10)
+    expect(actual.segmentCount).toBe(count)
+  })
+  it('D03 band integration applies documented boundaries without overlap', () => {
+    const res=computeBandPowersFromPSD({freqs:Float64Array.from([0,1,4,8,12,30,100,101]),psd:new Float64Array(8).fill(1),df:1,segmentCount:1})
+    expect(res.bands.map(b=>b.absolutePowerUv2)).toEqual([1,1,1,1,2])
+    expect(res.totalPower).toBe(6)
+  })
+  it('D04 notch rejects 60Hz and preserves 10Hz at EEG and EMG sample rates', () => {
+    for(const fs of [250,500]) {
+      const filter=new BiquadNotchFilter(fs)
+      const x=Float64Array.from({length:4096},(_,i)=>20*Math.sin(2*Math.PI*10*i/fs)+40*Math.sin(2*Math.PI*60*i/fs))
+      const y=filter.processArray(x).slice(1024)
+      const psd=computeWelchPSD(y,fs,{segmentLength:1024})
+      const band=(lo:number,hi:number)=>Array.from(psd.psd).reduce((s,p,k)=>s+(psd.freqs[k]>=lo&&psd.freqs[k]<=hi?p*psd.df:0),0)
+      console.log('D04 sample rate / alpha energy / hum energy',fs,band(8,12),band(58,62))
+      expect(band(8,12)).toBeGreaterThan(196)
+      expect(band(58,62)).toBeLessThan(0.01)
+    }
+  })
+  it('D05 EMG RMS matches the last 50 raw samples and sine amplitude/sqrt(2)', () => {
+    const p=new SyntheticEMGProvider({preset:'strong'})
+    p.stepSamples(100,Date.now(),false)
+    expect(p.getLatestEMG()?.rms).toBeCloseTo(computeRMS(p.getRawBuffer().toArray(50)),2)
+    expect(computeRMS(Float64Array.from({length:1000},(_,i)=>40*Math.sin(2*Math.PI*80*i/500)))).toBeCloseTo(40/Math.sqrt(2),10)
+  })
+})
+
+describe('Required safety and headless behavior', () => {
+  it('S01 signal watchdog must expire without another UI publication', () => {
+    publish()
+    expect(safetyManager.arm()).toBe(true)
+    vi.advanceTimersByTime(1000)
+    expect(signalSessionService.getTelemetry().quality.isFresh).toBe(false)
+    expect(safetyManager.isOutputPermitted()).toBe(false)
+  })
+  it('S02 null timestamp / paused stream must inhibit outputs', () => {
+    publish()
+    safetyManager.arm()
+    publish(emg(0.6),null)
+    expect(safetyManager.isOutputPermitted()).toBe(false)
+  })
+  it('S03 tearing down a stream must disarm outputs', () => {
+    publish()
+    safetyManager.arm()
+    signalSessionService.resetToIdle()
+    expect(safetyManager.isOutputPermitted()).toBe(false)
+  })
+  it('S04 fresh EEG must not keep an old EMG activation actionable', () => {
+    publish(emg(0.9,Date.now()-5000))
+    expect(signalSessionService.getTelemetry().emg.calibratedActivation).toBe(0)
+  })
+  it('S05 STOP remains latched across dropout recovery, resetToIdle and calibration updates', () => {
+    publish()
+    safetyManager.arm()
+    safetyManager.emergencyStop()
+    publish(emg(0.6),Date.now(),true)
+    publish()
+    signalSessionService.resetToIdle()
+    calibrationStore.saveProfile(buildCalibrationProfile('emg',[10,12],[700,710]))
+    expect(safetyManager.getSnapshot().stopLatch).toBe(true)
+    expect(safetyManager.arm()).toBe(false)
+    expect(safetyManager.isOutputPermitted()).toBe(false)
+  })
+  it('H01 headless provider acquisition must feed the advertised telemetry hub without Signal Lab', async () => {
+    const provider=new SyntheticEMGProvider({preset:'strong'})
+    let frames=0
+    const unsub=provider.subscribe(()=>frames++)
+    try {
+      await provider.start()
+      vi.advanceTimersByTime(200)
+      expect(frames).toBe(5)
+      expect(signalSessionService.getTelemetry().emg.sample).not.toBeNull()
+    } finally {await provider.stop();unsub()}
+  })
+  it('H02 safety or calibration notifications must not replay a threshold rising edge', () => {
+    let eventNotifications=0
+    const unsub=signalSessionService.subscribeTelemetry(()=>{
+      if(signalSessionService.getTelemetry().emg.thresholdJustTriggered) eventNotifications++
+    })
+    try {
+      publish()
+      safetyManager.emergencyStop()
+      calibrationStore.saveProfile(buildCalibrationProfile('emg',[10,12],[700,710]))
+      expect(eventNotifications).toBe(1)
+    } finally {unsub()}
+  })
+  it('H03 provider start/stop are idempotent and unsubscribing prevents callbacks', async () => {
+    for(const provider of [new SyntheticEEGProvider(),new SyntheticEMGProvider(),new PlaybackSignalProvider(recording())]) {
+      let count=0
+      const unsub=provider.subscribe(()=>count++)
+      await provider.start();await provider.start()
+      vi.advanceTimersByTime(160)
+      expect(count).toBe(4)
+      unsub();vi.advanceTimersByTime(80)
+      expect(count).toBe(4)
+      await provider.stop();await provider.stop()
+      expect(provider.isRunning()).toBe(false)
+      vi.advanceTimersByTime(1000)
+      expect(count).toBe(4)
+    }
+  })
+})
+
+describe('Required calibration validation and stable thresholds', () => {
+  it.each([['empty',[],[]],['equal',[100,100],[100,100]],['reversed',[100,101],[10,11]],['nonfinite',[NaN],[Infinity]]] as const)('C01 invalid %s baseline must be rejected',(_label,rest,active)=>{
+    expect(()=>buildCalibrationProfile('emg',rest,active)).toThrow()
+  })
+  it('C02 local stored calibration must validate bounds', () => {
+    localStorage.setItem('neurolab:calibration:emg',JSON.stringify({id:'bad',restMean:100,activeMean:10,threshold:-3}))
+    calibrationStore.resetForTests()
+    expect(calibrationStore.getActiveProfile('emg')).toBeNull()
+  })
+  it('C03 threshold hysteresis must suppress noise crossings within 0.1 percent', () => {
+    const rec=recording(0,80)
+    rec.emgSamples=[0.349,0.351,0.349,0.351].flatMap(v=>Array.from({length:20},()=>emg(v)))
+    const p=new PlaybackSignalProvider(rec)
+    for(let i=0;i<4;i++) {
+      const frame=p.stepPlayback(Date.now())
+      publish(frame!.emg!,Date.now())
+    }
+    expect(signalSessionService.getTelemetry().emg.thresholdEventCount).toBe(1)
+  })
+  it('C04 valid linear calibration maps rest/midpoint/active to 0/0.5/1', () => {
+    const p=buildCalibrationProfile('emg',[80,80],[680,680])
+    expect([80,380,680].map(v=>normalizeWithCalibration(v,p))).toEqual([0,0.5,1])
+  })
+})
+
+describe('Required recording validation and playback integrity', () => {
+  it.each(['invalid-rate','invalid-activation','reversed-time','nonfinite-time','real-data-marker'] as const)('R01 reject %s input',kind=>{
+    const r=recording(2,2)
+    if(kind==='invalid-rate') {r.metadata.eegSampleRateHz=-250;r.metadata.emgSampleRateHz=0}
+    if(kind==='invalid-activation') {r.emgSamples[0].normalizedActivation=2;r.emgSamples[0].musclePower=-10}
+    if(kind==='reversed-time') {r.eegSamples.reverse();r.emgSamples.reverse()}
+    if(kind==='real-data-marker') Object.assign(r.metadata,{isSimulated:false})
+    let json=JSON.stringify(r)
+    if(kind==='nonfinite-time') json=json.replace('"timestamp":1000','"timestamp":1e309')
+    expect(validateRecordingJson(json).recording).toBeNull()
+  })
+  it('R02 storage compaction must retain a common EEG/EMG time window and duration',()=>{
+    const rec=recording(3000,6000)
+    const saved=recordingStorage.save(rec)[0]
+    console.log('R02 saved first EEG / first EMG / duration / source counts',saved.eegSamples[0].timestamp,saved.emgSamples[0].timestamp,saved.metadata.durationMs,rec.metadata.eegFrameCount,rec.metadata.emgFrameCount)
+    expect(saved.eegSamples[0].timestamp).toBe(saved.emgSamples[0].timestamp)
+    expect(saved.metadata.durationMs).toBeCloseTo(saved.eegSamples.length/250*1000,0)
+  })
+  it('R03 saving a recording must not mutate caller metadata',()=>{
+    const rec=recording(3000,6000)
+    recordingStorage.save(rec)
+    expect(rec.metadata.eegFrameCount).toBe(rec.eegSamples.length)
+    expect(rec.metadata.emgFrameCount).toBe(rec.emgSamples.length)
+  })
+  it('R04 calibration metadata must survive storage reload',()=>{
+    const rec=recording()
+    rec.metadata.calibrationSnapshot={eeg:null,emg:buildCalibrationProfile('emg',[10],[500])}
+    recordingStorage.save(rec)
+    expect(recordingStorage.list()[0].metadata.calibrationSnapshot).toEqual(rec.metadata.calibrationSnapshot)
+  })
+  it('R05 application JSON exports must fit their own import limit',()=>{
+    const eeg=new SyntheticEEGProvider(),muscle=new SyntheticEMGProvider(),r=new SignalSessionRecorder()
+    r.start();r.appendEEG(eeg.stepSamples(3000,Date.now(),false));r.appendEMG(muscle.stepSamples(6000,Date.now(),false))
+    const saved=recordingStorage.save(r.stop('Synthetic round trip'))[0]
+    const json=JSON.stringify(saved,null,2)
+    console.log('R05 export characters',json.length)
+    expect(validateRecordingJson(json).recording).not.toBeNull()
+  })
+  it('R06 playback speed must honor the recording sample rates',()=>{
+    const rec=recording(1000,2000,500,1000),p=new PlaybackSignalProvider(rec)
+    p.stepPlayback(Date.now())
+    expect(p.getProgress()).toBeCloseTo(40/rec.metadata.durationMs,6)
+  })
+  it('R07 seek must clear the old spectral and waveform window',()=>{
+    const p=new PlaybackSignalProvider(recording())
+    for(let i=0;i<30;i++) p.stepPlayback(Date.now(),false)
+    expect(p.getEEGChannelBuffer(0)?.length).toBeGreaterThan(0)
+    p.seek(0.8)
+    expect(p.getEEGChannelBuffer(0)?.length).toBe(0)
+    expect(p.getLatestEEG()).toBeNull()
+  })
+})
+
+describe('Performance measurement (no implementation changes)',()=>{
+  it('P01 measures 250 Combined provider ticks',()=>{
+    const eeg=new SyntheticEEGProvider(),emgProvider=new SyntheticEMGProvider()
+    const start=performance.now()
+    for(let i=0;i<250;i++) {eeg.stepSamples(10,Date.now()+i*40,false);emgProvider.stepSamples(20,Date.now()+i*40,false)}
+    console.log('P01 milliseconds for 250 ticks',performance.now()-start)
+    expect(eeg.getLatestEEG()).not.toBeNull()
+  })
+})

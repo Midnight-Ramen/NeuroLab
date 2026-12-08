@@ -1,0 +1,114 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-weight: var(--font-medium);
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast),
+              color var(--transition-fast), box-shadow var(--transition-fast);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Sizes */
+.size-sm {
+  font-size: var(--text-sm);
+  padding: 5px 12px;
+  height: 28px;
+}
+
+.size-md {
+  font-size: var(--text-base);
+  padding: 7px 16px;
+  height: 34px;
+}
+
+.size-lg {
+  font-size: var(--text-lg);
+  padding: 10px 20px;
+  height: 42px;
+}
+
+/* Variants */
+.primary {
+  background: var(--color-brand-violet);
+  color: var(--color-text-on-dark);
+}
+.primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+.primary:active:not(:disabled) {
+  background: var(--color-primary-active);
+}
+
+.secondary {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+.ghost:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.outline {
+  background: transparent;
+  color: var(--color-brand-violet);
+  border-color: var(--color-brand-violet);
+}
+.outline:hover:not(:disabled) {
+  background: var(--color-primary-subtle);
+}
+
+.danger {
+  background: var(--color-safety);
+  color: white;
+  border-color: var(--color-safety);
+}
+.danger:hover:not(:disabled) {
+  background: #B02030;
+}
+.danger:active:not(:disabled) {
+  background: #9A1B28;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

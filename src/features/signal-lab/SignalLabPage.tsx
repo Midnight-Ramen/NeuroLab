@@ -1,0 +1,769 @@
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Activity, Zap, AlertTriangle, Radio, ShieldAlert } from 'lucide-react'
+import type {
+  ArtifactSimulationMode,
+  BandPowerResult,
+  EEGWavePreset,
+  EMGBurstPreset,
+  EMGSample,
+  SignalRecording,
+} from '@/common/types/signal.types'
+import type { SignalSourceType } from '@/common/types/project.types'
+import { Badge } from '@/common/components/Badge'
+import { Button } from '@/common/components/Button'
+import { useProject } from '@/app/providers/ProjectContext'
+import { useSafety } from '@/app/providers/SafetyContext'
+import { EEG_CHANNEL_LABELS } from '@/services/signals/SignalProvider'
+import { calibrationStore } from '@/services/signals/SignalProcessing'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
+import {
+  recordingStorage,
+  validateRecordingJson,
+} from '@/services/signals/SignalRecorder'
+import { signalSessionService } from '@/services/signals/SignalSessionService'
+import { diagnosticsService } from '@/services/diagnostics/DiagnosticsService'
+import { WaveformDisplay } from './components/WaveformDisplay'
+import { FrequencyBands } from './components/FrequencyBands'
+import { ElectrodeContactPanel } from './components/ElectrodeContactPanel'
+import { SignalQualityPanel } from './components/SignalQualityPanel'
+import { CalibrationModal } from './components/CalibrationModal'
+import { PlaybackBar } from './components/PlaybackBar'
+import styles from './SignalLabPage.module.css'
+
+type SignalMode = 'eeg' | 'emg' | 'combined'
+
+const EEG_DISPLAY_SAMPLES = 250 // 1.0 s @ 250 Hz
+const EMG_DISPLAY_SAMPLES = 300 // 0.6 s @ 500 Hz
+const subscribeCalibration = calibrationStore.subscribe
+const getCalibrationSnapshot = calibrationStore.getSnapshot
+const subscribeSession = signalSessionService.subscribe
+const getSessionSnapshot = signalSessionService.getSnapshot
+const subscribeTelemetry = signalSessionService.subscribeTelemetry
+const getTelemetrySnapshot = signalSessionService.getTelemetry
+
+export default function SignalLabPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialMode = searchParams.get('mode')
+  const [mode, setMode] = useState<SignalMode>(
+    initialMode === 'emg' || initialMode === 'combined' ? initialMode : 'eeg',
+  )
+  const { activeSignalSource, setActiveSignalSource } = useProject()
+  const { isArmed, isStopped, arm, disarm } = useSafety()
+  const calibration = useSyncExternalStore(subscribeCalibration, getCalibrationSnapshot)
+  const qualityReport = useSyncExternalStore(subscribeSession, getSessionSnapshot)
+  const telemetry = useSyncExternalStore(subscribeTelemetry, getTelemetrySnapshot)
+
+  // Live synthetic generator configuration
+  const [streaming, setStreaming] = useState(signalRuntime.streaming)
+  const [eegPreset, setEegPreset] = useState<EEGWavePreset>(signalRuntime.eeg.getConfig().preset)
+  const [alphaGain, setAlphaGain] = useState(signalRuntime.eeg.getConfig().alphaGain)
+  const [emgPreset, setEmgPreset] = useState<EMGBurstPreset>(signalRuntime.emg.getConfig().preset)
+  const [emgContraction, setEmgContraction] = useState(signalRuntime.emg.getConfig().contractionLevel)
+  const [emgThreshold, setEmgThreshold] = useState(signalRuntime.emg.getConfig().thresholdNormalized)
+  const [noiseLevel, setNoiseLevel] = useState(signalRuntime.eeg.getConfig().noiseLevel)
+  const [artifactMode, setArtifactMode] = useState<ArtifactSimulationMode>(signalRuntime.eeg.getConfig().artifactMode)
+  const [notch60Hz, setNotch60Hz] = useState(signalRuntime.eeg.getConfig().notch60Hz)
+
+  // Calibration, recording & playback UI state
+  const [calibrationOpen, setCalibrationOpen] = useState(false)
+  const [calibrationTarget, setCalibrationTarget] = useState<'eeg' | 'emg'>('eeg')
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [unsavedRecording, setUnsavedRecording] = useState<SignalRecording | null>(null)
+  const [isRecording, setIsRecording] = useState(signalRuntime.recorder.isRecording())
+  const [recordingElapsedMs, setRecordingElapsedMs] = useState(0)
+  const [recordingFramesCount, setRecordingFramesCount] = useState(0)
+  const [savedRecordings, setSavedRecordings] = useState<SignalRecording[]>(() => recordingStorage.list())
+  const [selectedRecordingId, setSelectedRecordingId] = useState<string>(
+    () => recordingStorage.list()[0]?.metadata.id ?? '',
+  )
+  const [activePlayback, setActivePlayback] = useState<SignalRecording | null>(signalRuntime.playback?.getRecording() ?? null)
+  const [playbackPlaying, setPlaybackPlaying] = useState(signalRuntime.playback?.isRunning() ?? false)
+  const [playbackProgress, setPlaybackProgress] = useState(0)
+  const [playbackSpeed, setPlaybackSpeed] = useState<0.5 | 1 | 2>(signalRuntime.playback?.getSpeed() ?? 1)
+
+  // Render telemetry state
+  const [frameRevision, setFrameRevision] = useState(0)
+  const [latestEegValues, setLatestEegValues] = useState<number[]>(() => Array(8).fill(0))
+  const [latestEmgSample, setLatestEmgSample] = useState<EMGSample>({
+    timestamp: Date.now(),
+    raw: 0,
+    musclePower: 80,
+    normalizedActivation: 0.08,
+    thresholdActive: false,
+    rms: 4.1,
+  })
+  const [bandResult, setBandResult] = useState<BandPowerResult>(() => ({
+    bands: [
+      { band: 'delta', power: 0.14, powerDb: -8.5 },
+      { band: 'theta', power: 0.18, powerDb: -7.4 },
+      { band: 'alpha', power: 0.44, powerDb: -3.6 },
+      { band: 'beta', power: 0.16, powerDb: -8.0 },
+      { band: 'gamma', power: 0.08, powerDb: -11.0 },
+    ],
+    spectrum: [],
+    totalPower: 1,
+    peakFreqHz: 10.0,
+    sampleCount: 256,
+  }))
+
+  // Zero-GC ring buffers & pre-allocated typed display windows
+  const eegProviderRef = useRef(signalRuntime.eeg)
+  const emgProviderRef = useRef(signalRuntime.emg)
+
+  const eegWindowsRef = useRef<Float64Array[]>(
+    Array.from({ length: 8 }, () => new Float64Array(EEG_DISPLAY_SAMPLES)),
+  )
+  const emgWindowRef = useRef<Float64Array>(new Float64Array(EMG_DISPLAY_SAMPLES))
+  const playbackProviderRef = useRef(signalRuntime.playback)
+  const recorderRef = useRef(signalRuntime.recorder)
+
+  useEffect(() => {
+    const paramMode = searchParams.get('mode')
+    if (paramMode === 'eeg' || paramMode === 'emg' || paramMode === 'combined') {
+      setMode(paramMode)
+    }
+  }, [searchParams])
+
+  // Sync user EMG calibration threshold when saved
+  useEffect(() => {
+    if (calibration.emg) {
+      setEmgThreshold(calibration.emg.threshold)
+    }
+  }, [calibration.emg])
+
+  // Apply config updates cleanly to providers
+  useEffect(() => {
+    eegProviderRef.current?.updateConfig({
+      preset: eegPreset,
+      alphaGain,
+      noiseLevel,
+      artifactMode,
+      notch60Hz,
+    })
+  }, [alphaGain, artifactMode, eegPreset, noiseLevel, notch60Hz])
+
+  useEffect(() => {
+    emgProviderRef.current?.updateConfig({
+      preset: emgPreset,
+      contractionLevel: emgContraction,
+      noiseLevel,
+      thresholdNormalized: emgThreshold,
+      artifactMode,
+      notch60Hz,
+    })
+  }, [artifactMode, emgContraction, emgPreset, emgThreshold, noiseLevel, notch60Hz])
+
+  const copyLiveWindowsToDisplay = useCallback(() => {
+    const eegProv = eegProviderRef.current
+    const emgProv = emgProviderRef.current
+    if (!eegProv || !emgProv) return
+
+    for (let c = 0; c < 8; c += 1) {
+      const buf = eegProv.getChannelBuffer(c)
+      const target = eegWindowsRef.current[c]
+      if (buf && target) buf.copyLatestInto(target)
+    }
+    emgProv.getRawBuffer().copyLatestInto(emgWindowRef.current)
+
+    const eegSample = eegProv.getLatestSample()
+    if (eegSample) setLatestEegValues([...eegSample.channels])
+    setBandResult(eegProv.getLatestBandResult())
+
+    const emgSample = emgProv.getLatestEMG()
+    if (emgSample) {
+      setLatestEmgSample(emgSample)
+    }
+    setFrameRevision(r => (r + 1) % 1_000_000)
+  }, [])
+
+  // Rendering subscribes to the application session; navigation never stops acquisition.
+  useEffect(() => {
+    const updateDisplay = () => {
+      const provider = signalRuntime.playback
+      if (provider) {
+        for (let c = 0; c < 8; c += 1) {
+          const target = eegWindowsRef.current[c]
+          if (target) { target.fill(0); provider.getEEGChannelBuffer(c)?.copyLatestInto(target) }
+        }
+        emgWindowRef.current.fill(0)
+        provider.getEMGRawBuffer().copyLatestInto(emgWindowRef.current)
+        setLatestEegValues(provider.getLatestEEG()?.channels ?? Array(8).fill(0))
+        setBandResult(provider.getLatestBandResult())
+        const sample = signalSessionService.getTelemetry().emg.sample
+        if (sample) setLatestEmgSample(sample)
+        setPlaybackProgress(provider.getProgress())
+        setFrameRevision(r => (r + 1) % 1_000_000)
+      } else copyLiveWindowsToDisplay()
+      const stats = recorderRef.current.getStats()
+      setRecordingElapsedMs(stats.durationMs)
+      setRecordingFramesCount(stats.eegCount + stats.emgCount)
+    }
+    updateDisplay()
+    let pendingFrame: number | null = null
+    const unsubscribe = signalSessionService.subscribeTelemetry(() => {
+      if (pendingFrame !== null) return
+      pendingFrame = requestAnimationFrame(() => { pendingFrame = null; updateDisplay() })
+    })
+    return () => {
+      unsubscribe()
+      if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
+    }
+  }, [copyLiveWindowsToDisplay])
+
+  useEffect(() => { signalRuntime.setMode(mode) }, [mode])
+  useEffect(() => { signalRuntime.setStreaming(streaming) }, [streaming])
+  useEffect(() => {
+    if (!activePlayback) return
+    signalRuntime.playback?.setSpeed(playbackSpeed)
+    signalRuntime.setPlaying(playbackPlaying)
+  }, [activePlayback, playbackPlaying, playbackSpeed])
+
+  function handleModeSelect(nextMode: SignalMode) {
+    setMode(nextMode)
+    setSearchParams({ mode: nextMode })
+    if (nextMode === 'eeg' || nextMode === 'emg') {
+      setCalibrationTarget(nextMode)
+    }
+  }
+
+  function handleOpenCalibration() {
+    setCalibrationTarget(mode === 'emg' ? 'emg' : 'eeg')
+    setCalibrationOpen(true)
+  }
+
+  function handleToggleRecording() {
+    if (!isRecording) {
+      recorderRef.current.start()
+      setIsRecording(true)
+      setRecordingElapsedMs(0)
+      setRecordingFramesCount(0)
+      setToastMessage('Recording synthetic EEG/EMG stream locally in browser memory…')
+      diagnosticsService.log('signal', 'Recording started', 'Local synthetic session capture started', 'info')
+    } else {
+      const rec = recorderRef.current.stop()
+      setIsRecording(false)
+      setUnsavedRecording(rec)
+      try {
+      const updated = recordingStorage.save(rec)
+      setUnsavedRecording(null)
+      setSavedRecordings(updated)
+      setSelectedRecordingId(rec.metadata.id)
+      setToastMessage(
+        `Saved "${rec.metadata.name}" (${rec.metadata.eegFrameCount} EEG · ${rec.metadata.emgFrameCount} EMG frames) locally.`,
+      )
+      diagnosticsService.log('signal', 'Recording saved', `Saved ${rec.metadata.name} to localStorage`, 'good')
+      } catch (error) {
+        setToastMessage(error instanceof Error ? error.message : 'Unable to save locally. Export JSON to preserve this session.')
+      }
+    }
+  }
+
+  function handlePlayRecording(id: string, imported?: SignalRecording) {
+    const rec = imported ?? savedRecordings.find(r => r.metadata.id === id)
+    if (!rec) return
+    if (isRecording) handleToggleRecording()
+    playbackProviderRef.current = signalRuntime.play(rec)
+    setActivePlayback(rec)
+    setPlaybackPlaying(true)
+    setPlaybackProgress(0)
+    setToastMessage(`Playing synthetic recording "${rec.metadata.name}".`)
+  }
+
+  function handleExitPlayback() {
+    signalRuntime.exitPlayback()
+    playbackProviderRef.current = null
+    setActivePlayback(null)
+    setPlaybackPlaying(false)
+    setPlaybackProgress(0)
+    setToastMessage('Returned to live synthetic stream.')
+  }
+
+  function handleSeekPlayback(progress: number) {
+    if (!activePlayback || !playbackProviderRef.current) return
+    playbackProviderRef.current.seek(progress)
+    setPlaybackProgress(playbackProviderRef.current.getProgress())
+  }
+
+  function handleDeleteRecording(id: string) {
+    try {
+    const next = recordingStorage.remove(id)
+    setSavedRecordings(next)
+    if (selectedRecordingId === id) {
+      setSelectedRecordingId(next[0]?.metadata.id ?? '')
+    }
+    setToastMessage('Deleted local recording.')
+    } catch { setToastMessage('Local storage unavailable; the recording was not deleted.') }
+  }
+
+  function handleExportRecording() {
+    const targetRec =
+      unsavedRecording ??
+      savedRecordings.find(r => r.metadata.id === selectedRecordingId) ??
+      {
+        version: 1 as const,
+        metadata: {
+          id: `rec_snap_${Date.now().toString(36)}`,
+          name: `Synthetic ${mode.toUpperCase()} Snapshot`,
+          recordedAt: new Date().toISOString(),
+          durationMs: 1000,
+          eegSampleRateHz: 250,
+          emgSampleRateHz: 500,
+          eegFrameCount: 1,
+          emgFrameCount: 1,
+          isSimulated: true as const,
+        },
+        note: 'Synthetic preview snapshot — not physiological measurements.',
+        eegSamples: [
+          eegProviderRef.current?.getLatestSample() ?? {
+            timestamp: Date.now(),
+            channels: [0, 0, 0, 0, 0, 0, 0, 0],
+          },
+        ],
+        emgSamples: [latestEmgSample],
+      }
+
+    const blob = new Blob([JSON.stringify(targetRec, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `neurolab-synthetic-recording-${Date.now()}.json`
+    anchor.click()
+    URL.revokeObjectURL(url)
+    setToastMessage(`Exported "${targetRec.metadata.name}" JSON cleanly.`)
+    diagnosticsService.log('signal', 'Recording exported', `Exported ${targetRec.metadata.name} JSON`, 'info')
+  }
+
+  function handleImportRecording(rawJson: string) {
+    const { recording, error } = validateRecordingJson(rawJson)
+    if (!recording) {
+      setToastMessage(error ?? 'Unable to import recording JSON.')
+      return
+    }
+    try {
+    const next = recordingStorage.save(recording)
+    setSavedRecordings(next)
+    setSelectedRecordingId(recording.metadata.id)
+    setToastMessage(`Imported "${recording.metadata.name}" cleanly.`)
+    handlePlayRecording(recording.metadata.id, next.find(r => r.metadata.id === recording.metadata.id) ?? recording)
+    } catch {
+      setUnsavedRecording(recording)
+      handlePlayRecording(recording.metadata.id, recording)
+      setToastMessage('Imported for memory playback. Local storage unavailable; Export JSON preserves this session.')
+    }
+  }
+
+  const readCurrentCalibrationMetric = useCallback(
+    (target: 'eeg' | 'emg'): number => {
+      if (target === 'emg') {
+        return signalSessionService.getTelemetry().emg.sample?.musclePower ?? NaN
+      }
+      const alpha = signalSessionService.getTelemetry().bands.find(b => b.band === 'alpha')?.power ?? NaN
+      return Number((alpha * 100).toFixed(2))
+    },
+    [],
+  )
+
+  const handleApplyCalHint = useCallback((phase: 'rest' | 'active', target: 'eeg' | 'emg') => {
+    if (target === 'emg') {
+      if (phase === 'rest') {
+        setEmgPreset('idle')
+        setEmgContraction(0.08)
+      } else {
+        setEmgPreset('strong')
+        setEmgContraction(0.85)
+      }
+    } else if (phase === 'rest') {
+      setEegPreset('mixed')
+      setAlphaGain(0.45)
+    } else {
+      setEegPreset('alpha-relaxed')
+      setAlphaGain(1.45)
+    }
+  }, [])
+
+  function handleToggleArmTest() {
+    if (isArmed) disarm('Disarmed Signal Lab watchdog test output')
+    else arm()
+  }
+
+  const activeCalibrationThreshold = calibration.emg?.threshold ?? emgThreshold
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.topBar}>
+        <div className={styles.tabGroup} role="tablist" aria-label="Signal mode">
+          {(['eeg', 'emg', 'combined'] as const).map(m => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              className={[styles.tab, mode === m ? styles.tabActive : ''].join(' ')}
+              onClick={() => handleModeSelect(m)}
+              style={
+                mode === m && m === 'eeg'
+                  ? { color: 'var(--color-eeg)' }
+                  : mode === m && m === 'emg'
+                    ? { color: 'var(--color-emg)' }
+                    : undefined
+              }
+            >
+              {m === 'eeg' && <Activity size={14} />}
+              {m === 'emg' && <Zap size={14} />}
+              {m === 'combined' && <Radio size={14} />}
+              {m.toUpperCase()}
+            </button>
+          ))}
+        </div>
+
+        <div className={styles.sourceSelect}>
+          <label className={styles.sourceLabel} htmlFor="signal-lab-source">
+            Input Source
+          </label>
+          <select
+            id="signal-lab-source"
+            className={styles.select}
+            value={activeSignalSource}
+            onChange={e => setActiveSignalSource(e.target.value as SignalSourceType)}
+          >
+            <option value="synthetic-eeg">Synthetic EEG (250 Hz)</option>
+            <option value="synthetic-emg">Synthetic EMG (500 Hz)</option>
+            <option value="brainbit" disabled>
+              BrainBit Headband Pro (Disconnected — Phase 5)
+            </option>
+            <option value="spikerbit" disabled>
+              Backyard Brains Spiker:bit (Disconnected — Phase 6)
+            </option>
+          </select>
+          <Badge variant="simulated" size="sm">Synthetic Preview Data</Badge>
+        </div>
+
+        <div className={styles.controls}>
+          <Button
+            variant={artifactMode === 'dropout' ? 'danger' : 'outline'}
+            size="sm"
+            onClick={() => setArtifactMode(a => (a === 'dropout' ? 'none' : 'dropout'))}
+            disabled={activePlayback !== null}
+          >
+            <ShieldAlert size={14} />
+            {artifactMode === 'dropout' ? 'Restore Signal' : 'Simulate Dropout'}
+          </Button>
+          <Button
+            variant={streaming ? 'secondary' : 'primary'}
+            size="sm"
+            onClick={() => setStreaming(s => !s)}
+            disabled={activePlayback !== null}
+          >
+            {streaming ? 'Pause Stream' : 'Resume Stream'}
+          </Button>
+        </div>
+      </div>
+
+      <div className={styles.content}>
+        <div className={styles.warningBanner} role="note">
+          <AlertTriangle size={15} />
+          <div>
+            <strong>Synthetic preview data only.</strong> Waveforms, Welch PSD spectra, EMG RMS
+            activation, and baseline calibrations shown here use local synthetic streams — not
+            physiological measurements. Hardware Bluetooth connections activate in Phases 5
+            (BrainBit Pro) and 6 (Spiker:bit).
+          </div>
+        </div>
+
+        {!qualityReport.isFresh && (
+          <div className={styles.staleBanner} role="alert">
+            <ShieldAlert size={16} />
+            <div>
+              <strong>Signal Stale / Dropout Detected.</strong> SafetyManager has
+              inhibited armed output commands and blocked re-arming until fresh frames resume.
+              Connection/signal recovery never automatically rearms outputs.
+            </div>
+          </div>
+        )}
+
+        {activePlayback && (
+          <PlaybackBar
+            recording={activePlayback}
+            playing={playbackPlaying}
+            progress={playbackProgress}
+            speed={playbackSpeed}
+            onTogglePlay={() => setPlaybackPlaying(p => !p)}
+            onSeek={handleSeekPlayback}
+            onSpeedChange={setPlaybackSpeed}
+            onExit={handleExitPlayback}
+          />
+        )}
+
+        {toastMessage && (
+          <div className={styles.toastBanner} role="status">
+            <span>{toastMessage}</span>
+            <button type="button" onClick={() => setToastMessage(null)}>Dismiss</button>
+          </div>
+        )}
+
+        <div className={styles.labGrid}>
+          <div className={styles.mainColumn}>
+            {(mode === 'eeg' || mode === 'combined') && (
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <Activity size={16} className={styles.eegColor} />
+                  <h2 className={styles.panelTitle}>EEG — 8-Channel Acquisition</h2>
+                  <Badge variant="eeg" size="sm">8 Channels · 250 Hz</Badge>
+                  <Badge variant="simulated" size="sm">Synthetic</Badge>
+                </div>
+
+                {!activePlayback && (
+                  <div className={styles.inlineControls}>
+                    <label className={styles.inlineField}>
+                      <span>Wave Preset</span>
+                      <select
+                        className={styles.select}
+                        aria-label="EEG waveform preset"
+                        value={eegPreset}
+                        onChange={e => setEegPreset(e.target.value as EEGWavePreset)}
+                      >
+                        <option value="alpha-relaxed">Alpha Dominant (~10 Hz)</option>
+                        <option value="beta-focused">Beta Dominant (~19 Hz)</option>
+                        <option value="theta-slow">Theta Dominant (~6 Hz)</option>
+                        <option value="delta-deep">Delta Dominant (~2.2 Hz)</option>
+                        <option value="mixed">Mixed Brainwaves</option>
+                      </select>
+                    </label>
+                    <label className={styles.inlineSlider}>
+                      <span>Alpha Gain ({alphaGain.toFixed(2)}×)</span>
+                      <input
+                        type="range"
+                        min="0.2"
+                        max="1.6"
+                        step="0.05"
+                        value={alphaGain}
+                        onChange={e => setAlphaGain(Number(e.target.value))}
+                      />
+                    </label>
+                  </div>
+                )}
+
+                <div className={styles.channelGrid}>
+                  {EEG_CHANNEL_LABELS.map((ch, i) => {
+                    const chQuality = qualityReport.channels.find(c => c.channel === i)?.quality ?? 'good'
+                    return (
+                      <div key={ch} className={styles.channelRow}>
+                        <span className={styles.channelLabel}>
+                          <span className={[styles.miniDot, styles[`dot-${chQuality}`]].join(' ')} />
+                          {ch}
+                        </span>
+                        <div className={styles.waveformOuter}>
+                          <WaveformDisplay
+                            data={eegWindowsRef.current[i] ?? []}
+                            color="#7656D8"
+                            running={activePlayback ? playbackPlaying : streaming}
+                            revision={frameRevision}
+                            scaleMax={75}
+                            unitLabel="±75 µV"
+                            dropoutActive={qualityReport.dropoutActive}
+                            label={`${ch} EEG waveform`}
+                          />
+                        </div>
+                        <span className={styles.channelVal}>
+                          {(latestEegValues[i] ?? 0).toFixed(1)}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <FrequencyBands
+                  bands={bandResult.bands}
+                  spectrum={bandResult.spectrum}
+                  peakFreqHz={bandResult.peakFreqHz}
+                  notch60Hz={notch60Hz}
+                  running={activePlayback ? playbackPlaying : streaming}
+                  dropoutActive={qualityReport.dropoutActive}
+                />
+              </section>
+            )}
+
+            {(mode === 'emg' || mode === 'combined') && (
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <Zap size={16} className={styles.emgColor} />
+                  <h2 className={styles.panelTitle}>EMG — Muscle Signal Acquisition</h2>
+                  <Badge variant="emg" size="sm">1 Channel · 500 Hz</Badge>
+                  <Badge variant="simulated" size="sm">Synthetic</Badge>
+                </div>
+
+                {!activePlayback && (
+                  <div className={styles.inlineControls}>
+                    <label className={styles.inlineField}>
+                      <span>Muscle Pattern</span>
+                      <select
+                        className={styles.select}
+                        aria-label="EMG burst pattern"
+                        value={emgPreset}
+                        onChange={e => setEmgPreset(e.target.value as EMGBurstPreset)}
+                      >
+                        <option value="idle">Resting Baseline</option>
+                        <option value="moderate">Moderate Contraction</option>
+                        <option value="strong">Strong Contraction</option>
+                        <option value="intermittent">Intermittent Burst Cycle</option>
+                      </select>
+                    </label>
+                    <label className={styles.inlineSlider}>
+                      <span>Effort ({Math.round(emgContraction * 100)}%)</span>
+                      <input
+                        type="range"
+                        min="0.05"
+                        max="1"
+                        step="0.05"
+                        value={emgContraction}
+                        onChange={e => setEmgContraction(Number(e.target.value))}
+                      />
+                    </label>
+                    <label className={styles.inlineSlider}>
+                      <span>Threshold ({Math.round(activeCalibrationThreshold * 100)}%)</span>
+                      <input
+                        type="range"
+                        min="0.1"
+                        max="0.9"
+                        step="0.05"
+                        value={activeCalibrationThreshold}
+                        onChange={e => setEmgThreshold(Number(e.target.value))}
+                      />
+                    </label>
+                  </div>
+                )}
+
+                <div className={styles.emgLayout}>
+                  <div className={styles.emgWaveformOuter}>
+                    <WaveformDisplay
+                      data={emgWindowRef.current}
+                      color="#119D91"
+                      running={activePlayback ? playbackPlaying : streaming}
+                      revision={frameRevision}
+                      height={92}
+                      scaleMax={90}
+                      unitLabel="±90 mV (Preview)"
+                      thresholdValue={activeCalibrationThreshold * 0.65}
+                      thresholdLabel={`Threshold ${Math.round(activeCalibrationThreshold * 100)}%`}
+                      dropoutActive={qualityReport.dropoutActive}
+                      label="Synthetic EMG waveform"
+                    />
+                  </div>
+                  <div className={styles.emgMeter}>
+                    <span className={styles.emgMeterLabel}>
+                      {calibration.emg ? 'Calibrated Activation' : 'Normalized Activation'}
+                    </span>
+                    <div className={styles.emgMeterBar}>
+                      <div
+                        className={styles.emgMeterFill}
+                        style={{ width: `${Math.round(latestEmgSample.normalizedActivation * 100)}%` }}
+                      />
+                      <span
+                        className={styles.emgThresholdTick}
+                        style={{ left: `${Math.round(activeCalibrationThreshold * 100)}%` }}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <span className={styles.emgMeterValue}>
+                      {(latestEmgSample.normalizedActivation * 100).toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className={styles.emgMetricsGrid}>
+                    <div className={styles.emgMetricCell}>
+                      <span>Raw Sample</span>
+                      <strong>
+                        {latestEmgSample.raw !== null
+                          ? `${latestEmgSample.raw.toFixed(1)} mV`
+                          : 'Null (Envelope)'}
+                      </strong>
+                    </div>
+                    <div className={styles.emgMetricCell}>
+                      <span>RMS / Muscle Power</span>
+                      <strong>
+                        {(latestEmgSample.rms ?? 0).toFixed(1)} RMS · {Math.round(latestEmgSample.musclePower)}
+                      </strong>
+                    </div>
+                    <div className={styles.emgMetricCell}>
+                      <span>Normalized</span>
+                      <strong>
+                        {latestEmgSample.normalizedActivation.toFixed(2)}
+                        {calibration.emg ? ' (Cal)' : ''}
+                      </strong>
+                    </div>
+                    <div className={styles.emgMetricCell}>
+                      <span>Threshold Event</span>
+                      <strong>
+                        {latestEmgSample.thresholdActive
+                          ? `Active (≥ ${activeCalibrationThreshold.toFixed(2)})`
+                          : 'Idle'} · #{telemetry.emg.thresholdEventCount}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.emgNote}>
+                  <AlertTriangle size={13} />
+                  <span>
+                    Body-connected Spiker:bit boards must remain strictly battery-powered (2× AA)
+                    with no USB cables or mains-powered robotics connected while electrodes are on skin.
+                  </span>
+                </div>
+              </section>
+            )}
+          </div>
+
+          <aside className={styles.sideColumn} aria-label="Signal quality, calibration, and playback">
+            <SignalQualityPanel
+              streaming={streaming}
+              isPlayback={activePlayback !== null}
+              qualityReport={qualityReport}
+              noiseLevel={noiseLevel}
+              artifactMode={artifactMode}
+              notch60Hz={notch60Hz}
+              isArmed={isArmed}
+              isStopped={isStopped}
+              eegCalibration={calibration.eeg}
+              emgCalibration={calibration.emg}
+              isRecording={isRecording}
+              recordingElapsedMs={recordingElapsedMs}
+              recordingFramesCount={recordingFramesCount}
+              savedRecordings={savedRecordings}
+              selectedRecordingId={selectedRecordingId}
+              onNoiseLevelChange={setNoiseLevel}
+              onArtifactModeChange={setArtifactMode}
+              onNotch60HzChange={setNotch60Hz}
+              onToggleArmTest={handleToggleArmTest}
+              onOpenCalibration={handleOpenCalibration}
+              onToggleStream={() => setStreaming(s => !s)}
+              onToggleRecording={handleToggleRecording}
+              onSelectRecording={setSelectedRecordingId}
+              onPlayRecording={handlePlayRecording}
+              onReturnToLive={handleExitPlayback}
+              onDeleteRecording={handleDeleteRecording}
+              onExportRecording={handleExportRecording}
+              onImportRecording={handleImportRecording}
+            />
+            <ElectrodeContactPanel
+              channels={qualityReport.channels}
+              overallQuality={qualityReport.overall}
+            />
+          </aside>
+        </div>
+      </div>
+
+      <CalibrationModal
+        open={calibrationOpen}
+        onClose={() => setCalibrationOpen(false)}
+        signalType={calibrationTarget}
+        onSignalTypeChange={setCalibrationTarget}
+        overallQuality={qualityReport.overall}
+        isFresh={telemetry.streamFreshness[calibrationTarget]}
+        sourceKey={`${telemetry.sourceKind}:${telemetry.sessionId}`}
+        existingProfile={calibrationTarget === 'eeg' ? calibration.eeg : calibration.emg}
+        readCurrentMetric={readCurrentCalibrationMetric}
+        onApplyPresetHint={handleApplyCalHint}
+      />
+    </div>
+  )
+}

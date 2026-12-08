@@ -1,98 +1,76 @@
-# NeuroLab BlueBird Browser Test
+# NeuroLab
 
-This is the first milestone for NeuroLab: prove that a browser app can talk to BirdBrain BlueBird Connector on the student's own computer.
+**Connect. Discover. Create.**
 
-The app is intentionally client-only. Vercel can host the files, but all Finch commands are sent from Chrome directly to:
+NeuroLab is a modern, browser-based educational neurotechnology platform for high school students to explore EEG, EMG, visual programming, virtual simulation, robotics, and human-machine interfaces.
 
-```text
-http://127.0.0.1:30061/hummingbird
-```
+> **Turn signals into possibilities.**
 
-## Test Setup
-
-1. Install and open BlueBird Connector on the Windows machine.
-2. Connect Finch 2.0 as robot `A`.
-3. Open this web app in Chrome.
-4. Click `Detect`.
-5. Try `Red`, `Green`, `Blue`, and `Stop`.
-
-If the deployed site cannot reach BlueBird but a local preview can, the likely issue is Chrome local network/CORS handling for a public HTTPS page calling a localhost HTTP service.
-
-## Multi-Finch Station Setup
-
-When several Finches are in the same room, label each robot and laptop before students connect in BlueBird.
-
-Example robot label:
-
-```text
-FINCH 07
-Bluetooth: ABC#FN7K29P
-Assigned Station: 7
-```
-
-Put the same label on the laptop:
-
-```text
-STATION 7
-FINCH 07
-ABC#FN7K29P
-```
-
-Student instruction:
-
-```text
-In BlueBird, connect only to the Finch whose code matches the sticker on your computer.
-```
-
-NeuroLab includes a startup wizard for this:
-
-1. Detect BlueBird.
-2. Detect the connected Finch A/B/C.
-3. Identify the Finch without driving it.
-4. Confirm that the flashing Finch is yours.
-
-The Identify step turns the beak and tail purple, prints the station label on the micro:bit display, and plays two short notes. If the wrong robot flashes, disconnect that robot in BlueBird and connect the Finch whose Bluetooth name matches the station sticker.
-
-## Scripts
+## Quick Start
 
 ```bash
+npm ci
 npm run dev
-npm run build
-npm run preview
 ```
 
-## Current Scope
+Then open http://localhost:5173 in Chrome.
 
-- BlueBird health probe with the Finch `isFinch` endpoint.
-- Finch beak controls through tri-LED port 1.
-- Stop-all command.
-- Fixed emergency stop control.
-- Safe Finch wheel pulses with capped speeds and automatic stop.
-- Focus simulator that maps a mock focus value to the Finch beak.
-- Optional focus-driven wheel control for supervised testing.
-- Neurosity Crown beta connection for live Focus, status, battery, and signal quality.
-- Robot selector for `A`, `B`, or `C`.
-- Diagnostics that preserve the raw response/error for classroom testing.
+## Technology Stack
 
-The Crown connection is intentionally a beta layer. The app does not save the Neurosity password. For a classroom deployment, OAuth/server-side secret handling should replace direct username/password login.
+| Tool | Version | Purpose |
+|------|---------|---------|
+| React | 19 | UI framework |
+| TypeScript | 5.7+ | Strict-mode typing |
+| Vite | 6 | Build tool |
+| React Router | 7 | Client-side routing |
+| Lucide React | 0.479 | Icons |
+| Vitest | 5.1.2 | Unit testing |
+| Playwright | 1.65.2 | E2E browser testing |
+| CSS Modules | — | Scoped component styles |
 
-## Experiment 01
+## Project Structure
 
-The focus simulator is a rehearsal for the Neurosity integration and remains available when no Crown is connected.
+```
+src/
+├── app/           # Providers, router, global styles/tokens
+├── common/        # Shared components, hooks, types
+├── features/      # Feature modules (home, signal-lab, code-studio, etc.)
+├── services/      # Business logic (project storage, safety, devices)
+└── tests/         # Unit and E2E tests
+```
 
-- `Manual` lets a student drag the focus slider.
-- `Sweep` automatically moves the focus value up and down.
-- `Run` maps focus above the threshold to a green beak and focus below the threshold to a red/orange beak.
-- `Drive` optionally maps high focus to slow forward movement. Keep this supervised and use the fixed `STOP` button at any time.
+## Available Scripts
 
-## Crown Beta
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Type-check and build for production |
+| `npm run preview` | Preview production build |
+| `npm test` | Run unit tests |
+| `npm run test:e2e` | Run Playwright E2E tests |
+| `npm run type-check` | Type-check without building |
+| `npm run test:audit:unit` | Original independent service/UI/numerical audit cases |
+| `npm run test:audit:e2e` | Original browser audit assertions at three viewports |
+| `npm run lint` | ESLint |
 
-The Crown panel uses the official Neurosity JavaScript SDK in the browser.
+## Development Guidelines
 
-1. Make sure the Crown is claimed to the Neurosity account and is online.
-2. Enter the Neurosity account email and password.
-3. Optionally enter a device ID or nickname if the account has multiple devices.
-4. Click `Connect Crown`.
-5. Watch status, battery, signal quality, and Focus update.
+Phase 2 remediation is being verified on `fix/phase-02-acceptance`. The original audit was RED; Codex self-verification does not replace pending independent review. See [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md) for the finding matrix and [HANDOFF.md](HANDOFF.md) for ownership/continuation. Phase 2A and all real hardware connectivity remain future work.
 
-When Crown is connected, Experiment 01 switches from simulator focus to live Crown focus. Click `Disconnect` to return to the simulator.
+See [AGENTS.md](AGENTS.md) for permanent development rules.
+
+## Safety Requirements
+
+See [SAFETY.md](SAFETY.md) for the complete safety architecture.
+
+## Hardware
+
+See [HARDWARE.md](HARDWARE.md) for device compatibility and integration plans.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for the full milestone plan.
+
+## License
+
+Educational use. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for dependency licenses.
