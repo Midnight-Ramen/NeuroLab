@@ -12,6 +12,7 @@ import styles from './Header.module.css'
 const WORKSPACE_TITLES: Record<string, string> = {
   '/': 'Home',
   '/signal-lab': 'Signal Lab',
+  '/game-studio': 'Game Studio',
   '/code-studio': 'Code Studio',
   '/simulator': 'Simulator',
   '/devices': 'Devices',

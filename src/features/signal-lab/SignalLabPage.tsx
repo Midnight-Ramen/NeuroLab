@@ -757,7 +757,7 @@ export default function SignalLabPage() {
         onClose={() => setCalibrationOpen(false)}
         signalType={calibrationTarget}
         onSignalTypeChange={setCalibrationTarget}
-        overallQuality={qualityReport.overall}
+        overallQuality={telemetry.streamQuality[calibrationTarget]}
         isFresh={telemetry.streamFreshness[calibrationTarget]}
         sourceKey={`${telemetry.sourceKind}:${telemetry.sessionId}`}
         existingProfile={calibrationTarget === 'eeg' ? calibration.eeg : calibration.emg}

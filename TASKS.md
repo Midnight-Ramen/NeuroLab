@@ -2,8 +2,8 @@
 
 **Last Updated:** 2026-12-07  
 **Authoritative Remote:** `https://github.com/Midnight-Ramen/NeuroLab`  
-**Active Implementation Owner:** **None — Codex released ownership after self-verification**, `fix/phase-02-acceptance` (2026-12-07).
-**Current Authorized Phase:** Phase 2 remediation of A01–A15. Historical independent verdict remains RED; remediation self-verification cannot replace a subsequent independent review.
+**Active Implementation Owner:** Codex, Phase 2A public host and mock only.
+**Current Authorized Phase:** Phase 2 independently GREEN; Phase 2A implementation. No production merge, deployment or private game distribution.
 
 ---
 

@@ -1,5 +1,7 @@
 # NeuroLab Architectural Decision Log
 
+**Phase 2A:** Adopt an original public mock endpoint before any private-game integration. Use the existing acquisition owner; never transmit telemetry snapshots to frames.
+
 Records significant technical and coordination decisions and their rationale. Deep technical details live in [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md), and [SAFETY.md](SAFETY.md).
 
 ---

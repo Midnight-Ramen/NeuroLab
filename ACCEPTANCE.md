@@ -1,5 +1,7 @@
 # NeuroLab Acceptance Criteria & Verified Results
 
+**Phase 2 independently accepted GREEN.** See [independent evidence](PHASE2_FINAL_ACCEPTANCE.md) for checkpoint `f960c61`. PRs #3 and #2 merged, [consolidation CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/48138287337) passed. Earlier findings below are historical.
+
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.
 
 ## Authorized remediation — self-verified, independent acceptance pending
