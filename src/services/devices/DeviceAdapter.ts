@@ -12,6 +12,7 @@ export type OutputOwnershipKey =
   | 'tail'
   | 'wheels'
   | 'matrix'
+  | 'spikerbit-servo:P0'
   | `servo:${number}`
   | `finger:${number}`
 
@@ -81,5 +82,6 @@ export class HardwareRequestGate {
 }
 
 // FUTURE: Phase 3 — VirtualLEDAdapter & VirtualServoAdapter
-// FUTURE: Phase 4 — BirdBrainTransport + FinchAdapter + HummingbirdAdapter + MicroBitBLEAdapter
+// FUTURE: Phase 4 — BirdBrainTransport + FinchAdapter + HummingbirdAdapter (BlueBird) + MicroBitBLEAdapter
+// FUTURE: Phase 6 — SpikerBitServoAdapter (onboard Pin P0 servo capability over direct BLE; no BlueBird)
 // FUTURE: Phase 12 — AiHandAdapter (requires Phase 8A 3D simulator validation first)

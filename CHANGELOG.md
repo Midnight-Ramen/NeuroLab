@@ -8,6 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased] — Phase 0 & 1 (`feat/phase-01-foundation`)
 
+### Changed (Hardware Requirements Amendment — Dec 2026)
+- Replaced SparkFun MyoWare references with **Backyard Brains Spiker:bit** across device catalog, UI, types, services, safety rules, roadmap, and documentation; recorded shipment of the 3 **BrainBit Headband Pro** units.
+- Updated Phase 6 target to `SpikerBitProvider` + compatible micro:bit BLE firmware + onboard `P0` servo output capability (`spikerbit-servo`), preserving hardware-independent EMG interfaces (`EMGSignalProvider`, `EMGSample` distinguishing raw samples, muscle power, normalized activation, and threshold events).
+- Preserved BirdBrain BlueBird Connector support for Hummingbird Bit and Finch 2 (Phase 4) while requiring zero BlueBird dependency for Spiker:bit.
+- Documented `pxt-spikerbit` (`v1.0.6`, MIT) and `SpikerBit_V421.kicad_sch` hardware audit findings (no galvanic isolation -> battery-powered only while electrodes attached; stock firmware uses USB serial and envelope-only `musclePowerSignal()`, so BLE UART/custom GATT concurrency requires Phase 6 testing).
+
 ### Added
 - Rebuilt application architecture on React 19, TypeScript (strict mode), Vite 6, React Router 7, Lucide icons, and CSS Modules (`src/app`, `src/common`, `src/features`, `src/services`, `src/tests`).
 - Design token system (`src/app/styles/tokens.css`) with Deep Indigo (`#28204D`), Neural Violet (`#7656D8`), Signal Teal (`#119D91`), `#F5F6FA` background, `#FFFFFF` surface, Safety Red (`#DC3545`), and Inter typography.

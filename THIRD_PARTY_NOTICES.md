@@ -61,6 +61,14 @@ The BrainBit Web SDK (`web-neurosdk-brainbit`) is NOT installed in Phase 1.
 
 ---
 
+## Backyard Brains `pxt-spikerbit` — Evaluated (Phase 6)
+
+**Repository:** `https://github.com/BackyardBrains/pxt-spikerbit` (v1.0.6)  
+**License:** **MIT License** — Copyright (c) 2024 BackyardBrains Inc.  
+**Status in Phase 1:** Audited only (NOT installed in web app). Custom compatible BLE micro:bit firmware and `SpikerBitProvider` will be validated empirically in Phase 6 without requiring BlueBird Connector.
+
+---
+
 ## Google Blockly — Phase 3
 
 Blockly (Apache 2.0) is intentionally NOT installed in Phase 1. Architectural boundary only exists in `src/services/programming/BlocklyBridge.ts`.

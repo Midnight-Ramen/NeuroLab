@@ -61,6 +61,36 @@ src/common/     ──▶ reusable UI primitives, hooks, shared types
 
 ---
 
+## Signal Architecture (Phase 2 / 5 / 6)
+
+```
+SignalProvider / EMGSignalProvider (hardware-independent interfaces)
+  ├── SyntheticEEGProvider (Phase 1 preview / Phase 2 ring-buffered)
+  ├── SyntheticEMGProvider (Phase 1 preview / Phase 2 ring-buffered)
+  ├── BrainBitProvider (Phase 5: Web Bluetooth, 3 shipped units)
+  └── SpikerBitProvider (Phase 6: direct micro:bit BLE UART/custom GATT; no BlueBird)
+```
+
+EMG measurements strictly distinguish four layers (`EMGSample` in `src/common/types/signal.types.ts`):
+- **Raw samples** (`raw: number | null` — `null` on envelope-only stock `pxt-spikerbit` firmware)
+- **Processed muscle power** (`musclePower`, e.g., Spiker:bit envelope `0..1023`)
+- **Normalized activation** (`normalizedActivation` in `[0, 1]`)
+- **Threshold events** (`thresholdActive: boolean`)
+
+## Device Adapter Architecture (Phase 4 / 6 / 12)
+
+```
+OutputDeviceAdapter + DeviceRouter (hardware-independent interfaces)
+  ├── VirtualLEDAdapter / VirtualServoAdapter (Phase 3)
+  ├── HummingbirdAdapter (Phase 4 — BlueBird HTTP preserved)
+  ├── FinchAdapter (Phase 4 — BlueBird HTTP preserved)
+  ├── MicroBitBLEAdapter (Phase 4 — direct Web Bluetooth)
+  ├── SpikerBitServoAdapter (Phase 6 — onboard Pin P0 servo over BLE; no BlueBird)
+  └── AiHandAdapter (Phase 12 — final milestone, after Phase 8A 3D simulator)
+```
+
+---
+
 ## 4. Service Layer Summary
 
 | Service | File | Phase 1 Status |

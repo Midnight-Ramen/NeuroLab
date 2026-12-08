@@ -29,6 +29,13 @@ describe('ProjectStorage', () => {
     expect(project.config.signalSource).toBe('synthetic-eeg')
     expect(project.config.outputDevice).toBe('virtual-led')
     expect(project.programXml).toBe('')
+
+    const spikerProject = projectStorage.create('Spiker Project', {
+      signalSource: 'spikerbit',
+      outputDevice: 'spikerbit-servo',
+    })
+    expect(spikerProject.config.signalSource).toBe('spikerbit')
+    expect(spikerProject.config.outputDevice).toBe('spikerbit-servo')
   })
 
   it('retrieves created project by id', () => {

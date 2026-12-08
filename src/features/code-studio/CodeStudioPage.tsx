@@ -156,7 +156,7 @@ export default function CodeStudioPage() {
                 <option value="synthetic-eeg">Synthetic EEG (Preview)</option>
                 <option value="synthetic-emg">Synthetic EMG (Preview)</option>
                 <option value="brainbit" disabled>BrainBit Pro (Disconnected — Phase 5)</option>
-                <option value="myoware" disabled>MyoWare EMG (Disconnected — Phase 6)</option>
+                <option value="spikerbit" disabled>Spiker:bit EMG (Disconnected — Phase 6)</option>
                 <option value="none">None</option>
               </select>
             </div>
@@ -370,6 +370,7 @@ export default function CodeStudioPage() {
               >
                 <option value="virtual-led">Virtual LED (Preview)</option>
                 <option value="virtual-servo" disabled>Virtual Servo (Planned — Phase 3)</option>
+                <option value="spikerbit-servo" disabled>Spiker:bit Servo P0 (Disconnected — Phase 6)</option>
                 <option value="finch" disabled>Finch 2 (Disconnected — Phase 4)</option>
                 <option value="hummingbird" disabled>Hummingbird (Disconnected — Phase 4)</option>
                 <option value="microbit" disabled>micro:bit (Disconnected — Phase 4)</option>

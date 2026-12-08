@@ -1,8 +1,9 @@
 # NeuroLab Handoff Document
 
-**Last updated:** 2026-11-28  
+**Last updated:** 2026-12-07  
 **Branch:** `feat/phase-01-foundation`  
-**Base Prototype Commit:** `171a5c5` (preserved on `main` and tagged `v0-prototype`)
+**Base Prototype Commit:** `171a5c5` (preserved on `main` and tagged `v0-prototype`)  
+**Previous Phase 1 Commit:** `0031e9d` (amendment update pending commit below)
 
 ---
 
@@ -10,19 +11,19 @@
 
 ### Phase 0 — Architecture Audit
 - Audited `https://github.com/Midnight-Ramen/NeuroLab` (`146fb5e`..`171a5c5`, Aug 2026): preserved station ID workflow, BlueBird probe patterns, diagnostics, and STOP safety concepts; permanently removed `@neurosity/sdk` / Crown login (`NeurosityClient.ts`) and replaced monolithic `src/App.tsx`.
-- Audited `https://github.com/Midnight-Ramen/Sight2Motion` (`v0.6.0`, read-only): documented reuse recommendations in `ARCHITECTURE.md` (`RobotAdapter`/`RobotRouter`/`RobotCapabilities`, `SensorProvider`, `RuleEngine`, `ActionEngine`, `BlocklyBridge`, `ProjectStorage`, `ExecutionDiagnostics`, `HardwareRequestGate`, safety cancellation, and Vitest/Playwright testing strategies). Zero private Sight2Motion code copied.
+- Audited `https://github.com/Midnight-Ramen/Sight2Motion` (`v0.6.0`, read-only): documented reuse recommendations in `ARCHITECTURE.md`. Zero private Sight2Motion code copied.
 - Preserved original prototype in Git history on `main` (`171a5c5`) with annotated tag `v0-prototype`.
 
 ### Phase 1 — Application Shell & Design System
 - **App Shell:** Collapsible Indigo sidebar (`Home`, `Signal Lab`, `Code Studio`, `Simulator`, `Devices`, `Experiments`, `Settings`, `Help & Docs`), persistent header with workspace breadcrumb, active project badge, dynamic Input/Output status pills, and persistent Emergency `STOP` button with alert banner.
 - **Safety System:** Singleton `SafetyManager` + `SafetyProvider` with default safe/inactive boot state, persistent one-way `STOP` latch, blocked arming while latched or stale, explicit manual reset, and disconnect disarming.
-- **Home Workspace:** Hero section, Quick Start shortcuts (`Explore EEG`, `Explore EMG`, `Start Virtual Lab`, `Experiments`), working New Project modal, working Open Project modal (with JSON file import), Recent Projects list with delete, and Featured Experiments.
-- **Signal Lab:** EEG, EMG, and Combined tabs with 8-channel pre-seeded synthetic EEG preview waveforms, EMG waveform + RMS meter, 5-band frequency power bars, 10-20 electrode contact preview, calibration preview modal, and synthetic snapshot JSON export. All synthetic data clearly labeled.
-- **Code Studio:** Resizable (drag + keyboard) and collapsible 3-panel layout (`Inputs`, `Programming`, `Outputs`), editable project title, honest Phase 3 Blockly workspace boundary (no fake blocks or fake execution), controlled synthetic sliders, Virtual LED preview, and live execution/safety diagnostics feed.
-- **Simulator:** Environment picker for all 8 environments (`Virtual LED` Phase 1 preview + `Virtual Servo`, `NeuroProsthetics`, `NeuroFeedback`, `NeuroHome`, `NeuroRobotics`, `NeuroSpace`, `NeuroAccess` clearly marked Planned), working Reset, Cycle Preview, Fullscreen toggle, Output Configuration panel, and STOP latch inhibition.
-- **Devices:** Local Classroom Station ID bar, categorized Input & Output device cards (`Simulated`, `Not connected`, `Planned`), Setup & Troubleshooting modal for every device, `"Use in Code Studio"` action on simulated devices, and safety disclaimers.
-- **Experiments:** 8 activities with category/availability filters, learning objectives, required sensors/outputs, and working `"Start Experiment in Signal Lab"` launcher for Phase 1 available activities.
-- **Secondary Workspaces:** Working `Settings` (Station config, safety latch test/reset, clear local projects) and `Help & Docs` (quick start, EEG/EMG glossary, STOP/EMG safety rules, roadmap).
+- **Hardware Requirements Amendment (Dec 2026):**
+  - Recorded shipment of the **3 BrainBit Headband Pro units** (Phase 5 Web Bluetooth).
+  - Replaced primary EMG hardware target with **Backyard Brains Spiker:bit** (**Phase 6**: `SpikerBitProvider`, compatible micro:bit BLE firmware, onboard `P0` servo capability `spikerbit-servo`, zero BlueBird dependency).
+  - Preserved hardware-independent `EMGSignalProvider` & `EMGSample` contract distinguishing **raw samples**, **processed muscle power**, **normalized activation**, and **threshold events**.
+  - Audited `BackyardBrains/pxt-spikerbit` (`v1.0.6`, MIT) and schematic `SpikerBit_V421.kicad_sch` (`2025-01-14`): documented lack of galvanic isolation (strictly **2× AA battery power only** when student electrodes are attached; no USB/mains connection) and verified that stock firmware uses USB serial / envelope-only `musclePowerSignal()` (so direct browser BLE UART/custom GATT concurrency requires empirical Phase 6 validation).
+  - Preserved BirdBrain BlueBird Connector support for Hummingbird Bit and Finch 2 (Phase 4).
+- **Workspaces:** All 6 primary workspaces (`Home`, `Signal Lab`, `Code Studio`, `Simulator`, `Devices`, `Experiments`) + 2 secondary workspaces (`Settings`, `Help & Docs`) functional without hardware, distinguishing simulated/synthetic previews, disconnected devices, and planned features.
 
 ---
 
@@ -30,9 +31,10 @@
 
 1. **Google Blockly is not installed (Phase 3).** Code Studio renders the architectural boundary only; `Run (Phase 3)` is intentionally disabled.
 2. **Signal Lab uses synthetic preview waveforms only (Phase 2).** Full signal processing (FFT/Welch bands), continuous recording/playback, and baseline calibration arrive in Phase 2.
-3. **Physical hardware adapters are not connected (Phases 4–6, 12).** BrainBit (`web-neurosdk-brainbit`), MyoWare, Hummingbird, Finch 2, micro:bit, ESP32, and Hiwonder AiHand remain disconnected/planned.
-4. **Three.js / R3F is not installed (Phase 8A/8B).** Only the 2D Virtual LED simulator preview is active in Phase 1; 3D prosthetic hand simulation precedes physical AiHand integration.
-5. **Windows Smart App Control Rollup workaround:** `package.json` includes `"overrides": { "rollup": "npm:@rollup/wasm-node@4.68.9" }` because Windows Application Control blocked the native `rollup.win32-x64-msvc.node` addon on this workstation.
+3. **Physical hardware adapters are not connected (Phases 4–6, 12).** BrainBit (`web-neurosdk-brainbit`), Spiker:bit (`SpikerBitProvider` / BLE firmware), Hummingbird, Finch 2, micro:bit, ESP32, and Hiwonder AiHand remain disconnected/planned.
+4. **Spiker:bit browser BLE streaming is unverified on stock firmware:** Existing `pxt-spikerbit` has no BLE service and exposes envelope values (`musclePowerSignal()`) rather than raw EMG samples; Phase 6 must test micro:bit v2 BLE UART/custom GATT concurrency vs. sample loss.
+5. **Three.js / R3F is not installed (Phase 8A/8B).** Only the 2D Virtual LED simulator preview is active in Phase 1; 3D prosthetic hand simulation precedes physical AiHand integration.
+6. **Windows Smart App Control Rollup workaround:** `package.json` overrides `rollup` to `npm:@rollup/wasm-node@4.68.9` because Windows Application Control blocked native `rollup.win32-x64-msvc.node`.
 
 ---
 
@@ -40,36 +42,40 @@
 
 1. **Feature-first modular layout:** `src/app/`, `src/common/`, `src/features/`, `src/services/`, `src/tests/` with strict downward dependency direction and CSS Modules throughout.
 2. **Singleton `SafetyManager` bridged via `useSyncExternalStore`:** Ensures React UI and future non-React device adapters share one authoritative safety state machine.
-3. **Input-output independence:** `SignalProvider` (`services/signals/`) and `OutputDeviceAdapter` (`services/devices/`) have zero mutual coupling.
-4. **Local-only browser persistence:** Projects (`neurolab:projects`), active project ID (`neurolab:active-project-id`), station pairing (`neurolab:station`), and sidebar collapse (`neurolab:sidebar-collapsed`) persist in `localStorage` with schema validation and zero cloud telemetry.
+3. **Hardware-independent EMG contract:** `EMGSignalProvider` and `EMGSample` separate raw samples (`null` when envelope-only), processed muscle power (`0..1023`), normalized activation (`0..1`), and threshold events, decoupling student programs from Spiker:bit or future EMG sensors.
+4. **BlueBird isolated to BirdBrain:** BlueBird Connector (`127.0.0.1:30061`) remains strictly for Hummingbird/Finch (Phase 4); Spiker:bit communicates via direct micro:bit BLE in Phase 6.
+5. **Local-only browser persistence:** Projects (`neurolab:projects`), active project ID (`neurolab:active-project-id`), station pairing (`neurolab:station`), and sidebar collapse (`neurolab:sidebar-collapsed`) persist in `localStorage`.
 
 ---
 
-## Files Changed
+## Files Changed (Amendment Update)
 
-- **Modified/Replaced from `v0-prototype`:** `.gitignore`, `README.md`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `src/main.tsx`, `src/App.tsx`
-- **Removed from `v0-prototype`:** `src/styles.css`, `src/finch/FinchClient.ts`, `src/neurosity/NeurosityClient.ts`
-- **Added:** `tsconfig.app.json`, `tsconfig.node.json`, `vitest.config.ts`, `playwright.config.ts`, `eslint.config.js`, `vercel.json`, `public/favicon.svg`, `src/vite-env.d.ts`, `src/app/**`, `src/common/**`, `src/features/**`, `src/services/**`, `src/tests/**`, `AGENTS.md`, `ARCHITECTURE.md`, `DESIGN_SYSTEM.md`, `ROADMAP.md`, `SAFETY.md`, `HARDWARE.md`, `HANDOFF.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`
+- `src/common/types/project.types.ts`, `src/common/types/signal.types.ts`
+- `src/services/signals/SignalProvider.ts`, `src/services/devices/DeviceAdapter.ts`, `src/services/project/ProjectStorage.ts`
+- `src/features/shell/Header.tsx`, `src/features/home/HomePage.tsx`, `src/features/signal-lab/SignalLabPage.tsx`, `src/features/signal-lab/SignalLabPage.module.css`, `src/features/code-studio/CodeStudioPage.tsx`, `src/features/devices/DevicesPage.tsx`, `src/features/experiments/ExperimentsPage.tsx`, `src/features/help/HelpPage.tsx`
+- `src/tests/unit/app-shell.test.tsx`, `src/tests/unit/synthetic-signals.test.ts`, `src/tests/unit/project-storage.test.ts`
+- `AGENTS.md`, `ARCHITECTURE.md`, `HARDWARE.md`, `ROADMAP.md`, `SAFETY.md`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, `HANDOFF.md`
 
 ---
 
-## Test Results (Verified After Final Source Edit)
+## Test Results
 
 | Check | Command | Result |
 |---|---|---|
 | TypeScript check | `npm run type-check` | ✅ Pass (0 errors) |
-| ESLint | `npm run lint` | ✅ Pass (0 errors, 0 warnings) |
-| Unit & component tests | `npm test` (`vitest run`) | ✅ Pass — 4 files, 20 tests passed |
-| Production build | `npm run build` (`tsc -b && vite build`) | ✅ Pass — built in 10.49s |
-| Browser E2E tests | `npx playwright test` (Chrome `1366×768`, `1600×900`, `1920×1080`) | ✅ Pass — 12 / 12 passed |
+| ESLint | `npm run lint` (`--max-warnings 0`) | ✅ Pass (0 errors, 0 warnings) |
+| Unit & component tests | `npm test` (`vitest run`) | ✅ Pass — 4 files, 20 tests passed (6.34s) |
+| Production build | `npm run build` (`tsc -b && vite build`) | ✅ Pass — built in 7.26s |
+| Browser E2E tests | `npx playwright test` (Chrome `1366×768`, `1600×900`, `1920×1080`) | ✅ Pass — 12 / 12 passed (20.9s) |
 
 ---
 
 ## Pending Issues
 
-1. Feature branch `feat/phase-01-foundation` is committed locally only — do NOT merge to `main`, push, or deploy to Vercel without user approval.
-2. Verify BrainBit Web SDK (`web-neurosdk-brainbit`) exact 8-channel Headband Pro API and classroom redistribution licensing before Phase 5.
-3. Obtain explicit licensing/authorization before transferring any private code from Sight2Motion (currently zero code copied).
+1. Feature branch `feat/phase-01-foundation` is committed locally only — do NOT merge to `main`, push, or deploy to Vercel without explicit user approval.
+2. Verify BrainBit Web SDK (`web-neurosdk-brainbit`) exact 8-channel Headband Pro API and classroom redistribution licensing before Phase 5 (3 physical units shipped).
+3. Test micro:bit V2 concurrent ADC acquisition + BLE UART/custom GATT streaming for `SpikerBitProvider` before Phase 6 implementation.
+4. Obtain explicit licensing/authorization before transferring any private code from Sight2Motion (currently zero code copied).
 
 ---
 
@@ -77,11 +83,11 @@
 
 **Branch:** `feat/phase-02-signal-lab` (after Phase 1 approval)  
 **Scope:** Functional synthetic EEG/EMG Signal Lab and calibration:
-1. Ring-buffered `SyntheticEEGProvider` & `SyntheticEMGProvider` with configurable rhythms, artifact bursts, and noise controls.
-2. Real-time client-side FFT / Welch band power calculation from synthetic streams.
+1. Ring-buffered `SyntheticEEGProvider` & `SyntheticEMGProvider` with configurable waveforms, power/normalized/threshold distinction, and noise controls.
+2. Client-side FFT / Welch band power calculation from synthetic streams.
 3. Baseline calibration workflow (resting vs. active capture stored locally).
-4. Signal freshness watchdog (`SIGNAL_MAX_AGE_MS = 750`) and signal quality / electrode impedance simulation.
-5. Local session recording and playback (JSON export/replay) with zero cloud uploads.
+4. Signal freshness watchdog (`SIGNAL_MAX_AGE_MS = 750`) wired into `SafetyManager.setSignalFreshness()`.
+5. Local session recording and playback (JSON export/replay) with simulated electrode contact checks.
 
 ---
 

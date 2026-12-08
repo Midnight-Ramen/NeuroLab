@@ -155,8 +155,8 @@ export default function SignalLabPage() {
             <option value="brainbit" disabled>
               BrainBit Headband Pro (Disconnected — Phase 5)
             </option>
-            <option value="myoware" disabled>
-              MyoWare EMG (Disconnected — Phase 6)
+            <option value="spikerbit" disabled>
+              Backyard Brains Spiker:bit (Disconnected — Phase 6)
             </option>
           </select>
           <Badge variant="simulated" size="sm">Synthetic Preview Data</Badge>
@@ -179,7 +179,7 @@ export default function SignalLabPage() {
           <div>
             <strong>Synthetic preview data only.</strong> Waveforms shown here are mathematically
             generated preview signals — not real EEG or EMG measurements. Live hardware acquisition,
-            filtering, and calibration arrive in Phases 2, 5, and 6.
+            filtering, and calibration arrive in Phases 2, 5 (BrainBit), and 6 (Spiker:bit).
           </div>
         </div>
 
@@ -246,7 +246,7 @@ export default function SignalLabPage() {
                     />
                   </div>
                   <div className={styles.emgMeter}>
-                    <span className={styles.emgMeterLabel}>RMS Envelope</span>
+                    <span className={styles.emgMeterLabel}>Normalized Activation</span>
                     <div className={styles.emgMeterBar}>
                       <div
                         className={styles.emgMeterFill}
@@ -255,13 +255,31 @@ export default function SignalLabPage() {
                     </div>
                     <span className={styles.emgMeterValue}>{(emgRms * 100).toFixed(1)}%</span>
                   </div>
+                  <div className={styles.emgMetricsGrid}>
+                    <div className={styles.emgMetricCell}>
+                      <span>Raw Sample</span>
+                      <strong>{(emgSamples[emgSamples.length - 1] ?? 0).toFixed(1)} mV (Preview)</strong>
+                    </div>
+                    <div className={styles.emgMetricCell}>
+                      <span>Muscle Power</span>
+                      <strong>{Math.round(emgRms * 1023)} / 1023</strong>
+                    </div>
+                    <div className={styles.emgMetricCell}>
+                      <span>Normalized</span>
+                      <strong>{emgRms.toFixed(2)}</strong>
+                    </div>
+                    <div className={styles.emgMetricCell}>
+                      <span>Threshold Event</span>
+                      <strong>{emgRms >= 0.35 ? 'Active (≥ 0.35)' : 'Idle'}</strong>
+                    </div>
+                  </div>
                 </div>
 
                 <div className={styles.emgNote}>
                   <AlertTriangle size={13} />
                   <span>
-                    Body-connected EMG sensors must remain electrically isolated from mains-connected
-                    computers and powered robotics equipment.
+                    Body-connected Spiker:bit boards must remain strictly battery-powered (2× AA)
+                    with no USB cables or mains-powered robotics connected while electrodes are on skin.
                   </span>
                 </div>
               </section>

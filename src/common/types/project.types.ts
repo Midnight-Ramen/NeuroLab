@@ -2,12 +2,13 @@ export type SignalSourceType =
   | 'synthetic-eeg'
   | 'synthetic-emg'
   | 'brainbit'
-  | 'myoware'
+  | 'spikerbit'
   | 'none'
 
 export type OutputDeviceType =
   | 'virtual-led'
   | 'virtual-servo'
+  | 'spikerbit-servo'
   | 'hummingbird'
   | 'finch'
   | 'microbit'

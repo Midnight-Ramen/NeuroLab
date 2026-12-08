@@ -26,8 +26,8 @@ function getSignalStatusMeta(source: SignalSourceType) {
       return { name: 'Synthetic EMG', status: 'simulated' as const }
     case 'brainbit':
       return { name: 'BrainBit (Disconnected)', status: 'disconnected' as const }
-    case 'myoware':
-      return { name: 'MyoWare (Disconnected)', status: 'disconnected' as const }
+    case 'spikerbit':
+      return { name: 'Spiker:bit (Disconnected)', status: 'disconnected' as const }
     case 'none':
       return { name: 'None', status: 'disconnected' as const }
   }
@@ -42,6 +42,8 @@ function getOutputStatusMeta(device: OutputDeviceType, isStopped: boolean) {
       return { name: 'Virtual LED', status: 'simulated' as const }
     case 'virtual-servo':
       return { name: 'Virtual Servo (Planned)', status: 'disconnected' as const }
+    case 'spikerbit-servo':
+      return { name: 'Spiker:bit Servo P0 (Disconnected)', status: 'disconnected' as const }
     case 'hummingbird':
       return { name: 'Hummingbird (Disconnected)', status: 'disconnected' as const }
     case 'finch':

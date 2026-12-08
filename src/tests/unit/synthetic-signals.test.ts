@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  buildEMGSample,
   classifyImpedanceQuality,
   computeSyntheticBandPowers,
   generateSyntheticEEGChannels,
@@ -18,13 +19,22 @@ describe('Synthetic EEG & EMG Generators', () => {
     }
   })
 
-  it('generates synthetic EMG samples with bounded burst envelope', () => {
+  it('generates synthetic EMG samples and distinguishes power, normalized activation, and threshold events', () => {
     for (let frame = 0; frame < 60; frame++) {
       const sample = generateSyntheticEMGSample(frame, 0.8)
       expect(sample.burstEnvelope).toBeGreaterThanOrEqual(0.05)
       expect(sample.burstEnvelope).toBeLessThanOrEqual(0.8)
+      expect(sample.musclePower).toBeGreaterThan(0)
+      expect(sample.normalizedActivation).toBeLessThanOrEqual(1)
       expect(Math.abs(sample.raw)).toBeLessThan(120)
     }
+    const below = buildEMGSample(null, 120, 1023, 0.25, 100)
+    expect(below.raw).toBeNull()
+    expect(below.thresholdActive).toBe(false)
+    const above = buildEMGSample(640, 512, 1023, 0.25, 200)
+    expect(above.raw).toBe(640)
+    expect(above.normalizedActivation).toBeGreaterThan(0.49)
+    expect(above.thresholdActive).toBe(true)
   })
 
   it('computes all 5 frequency band power entries', () => {

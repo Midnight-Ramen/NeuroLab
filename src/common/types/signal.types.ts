@@ -6,12 +6,25 @@ export interface EEGSample {
   channels: [number, number, number, number, number, number, number, number]
 }
 
+/**
+ * Hardware-independent EMG measurement structure distinguishing:
+ * - raw sample (ADC / mV when exposed by firmware)
+ * - processed muscle power (e.g., Spiker:bit envelope 0..1023)
+ * - normalized activation (0..1 relative to baseline/calibration)
+ * - threshold event (boolean trigger when activation crosses threshold)
+ */
 export interface EMGSample {
   timestamp: number
-  /** RMS amplitude in millivolts */
-  rms: number
-  /** Raw sample value in millivolts */
-  raw: number
+  /** Raw ADC or millivolt sample when supported by hardware/firmware; null when envelope-only */
+  raw: number | null
+  /** Processed muscle power / envelope value (e.g. Spiker:bit 0..1023) */
+  musclePower: number
+  /** Normalized activation in [0, 1] */
+  normalizedActivation: number
+  /** Whether normalized activation exceeds configured event threshold */
+  thresholdActive: boolean
+  /** Optional RMS amplitude for synthetic/raw window calculations */
+  rms?: number
 }
 
 export interface FrequencyBandPower {

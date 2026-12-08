@@ -22,7 +22,7 @@ This file establishes permanent rules for all AI agents (Codex, Antigravity, and
 9. **No identifiable student biosignals in cloud storage.** No EEG or EMG data shall be uploaded to any third-party service by default.
 10. **No EEG-based grading or medical diagnosis.** NeuroLab is an educational tool. Do not implement or claim diagnostic capabilities.
 11. **BrainBit focus/relaxation indices are experimental derived values.** Label them as such. Do not present them as scientific measures of mental state.
-12. **Do not invent undocumented SDK methods.** Only use documented BrainBit, micro:bit, Hummingbird, and Finch APIs.
+12. **Do not invent undocumented SDK methods.** Only use documented BrainBit, micro:bit, Spiker:bit (`pxt-spikerbit`), Hummingbird, and Finch APIs.
 
 ---
 

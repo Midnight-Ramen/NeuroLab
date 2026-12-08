@@ -23,7 +23,8 @@ export interface SignalStreamFrame {
 /**
  * Hardware-independent input signal interface.
  * Both synthetic preview sources (Phase 1/2) and physical sensors (BrainBit Phase 5,
- * MyoWare Phase 6) implement this contract so student programs remain source-agnostic.
+ * Spiker:bit Phase 6, or additional EMG hardware) implement this contract so student
+ * programs remain source-agnostic.
  */
 export interface SignalProvider {
   readonly id: string
@@ -38,6 +39,35 @@ export interface SignalProvider {
   isFresh(nowMs?: number): boolean
   getChannelQuality(): ChannelQuality[]
   subscribe(listener: (frame: SignalStreamFrame) => void): () => void
+}
+
+/**
+ * Hardware-independent EMG capability contract accommodating Backyard Brains Spiker:bit
+ * (envelope-only default firmware vs. custom raw-streaming firmware) and future EMG sensors.
+ */
+export interface EMGSignalProvider extends SignalProvider {
+  readonly kind: 'emg'
+  readonly supportsRawSamples: boolean
+  getLatestEMG(): EMGSample | null
+}
+
+/** Normalize raw/envelope muscle power to [0, 1] and evaluate threshold state cleanly. */
+export function buildEMGSample(
+  raw: number | null,
+  musclePower: number,
+  maxPower = 1023,
+  thresholdNormalized = 0.25,
+  timestamp = Date.now(),
+): EMGSample {
+  const clampedPower = Math.max(0, musclePower)
+  const normalizedActivation = Math.min(1, Math.max(0, clampedPower / Math.max(1, maxPower)))
+  return {
+    timestamp,
+    raw,
+    musclePower: Number(clampedPower.toFixed(2)),
+    normalizedActivation: Number(normalizedActivation.toFixed(3)),
+    thresholdActive: normalizedActivation >= thresholdNormalized,
+  }
 }
 
 /** Generate a single synthetic 8-channel EEG frame (microvolts, preview only). */
@@ -57,11 +87,11 @@ export function generateSyntheticEEGChannels(
   return channels as [number, number, number, number, number, number, number, number]
 }
 
-/** Generate a single synthetic EMG sample (millivolts, preview only). */
+/** Generate a single synthetic EMG preview sample distinguishing raw, muscle power, normalized, and threshold. */
 export function generateSyntheticEMGSample(
   frameIndex: number,
   contractionLevel = 0.5,
-): { raw: number; burstEnvelope: number } {
+): { raw: number; burstEnvelope: number; musclePower: number; normalizedActivation: number } {
   const t = frameIndex * 0.02
   const burstEnvelope = Math.max(0.05, Math.abs(Math.sin(t * 0.35)) * contractionLevel)
   const carrier =
@@ -69,7 +99,9 @@ export function generateSyntheticEMGSample(
     Math.sin(t * 113) * 28 +
     Math.cos(t * 83) * 22
   const raw = Number((carrier * burstEnvelope).toFixed(2))
-  return { raw, burstEnvelope }
+  const musclePower = Number((burstEnvelope * 1023).toFixed(1))
+  const normalizedActivation = Number(Math.min(1, burstEnvelope).toFixed(3))
+  return { raw, burstEnvelope, musclePower, normalizedActivation }
 }
 
 /** Estimate synthetic normalized frequency band powers for UI preview. */
@@ -105,4 +137,4 @@ export function classifyImpedanceQuality(impedanceOhms: number): SignalQuality {
 
 // FUTURE: Phase 2 — Replace preview intervals with ring-buffered SyntheticSignalProvider
 // FUTURE: Phase 5 — BrainBitWebBluetoothProvider implementing SignalProvider
-// FUTURE: Phase 6 — MyoWareWirelessProvider implementing SignalProvider
+// FUTURE: Phase 6 — SpikerBitProvider implementing EMGSignalProvider over direct micro:bit BLE UART/custom GATT (no BlueBird required)

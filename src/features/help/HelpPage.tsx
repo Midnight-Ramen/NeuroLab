@@ -62,8 +62,9 @@ export default function HelpPage() {
               Keep physical hardware power switches reachable at all times.
             </li>
             <li>
-              <strong>EMG Isolation:</strong> Body-connected EMG sensors must remain electrically
-              isolated from mains-connected computers and powered robotics equipment.
+              <strong>EMG Isolation (Spiker:bit):</strong> Body-connected Spiker:bit boards must run
+              strictly on <strong>2× AA battery power</strong> with all USB cables and mains-powered
+              robotics disconnected while electrodes are attached to students.
             </li>
             <li>
               <strong>Privacy:</strong> NeuroLab runs locally in Chrome with zero student login or
@@ -81,7 +82,7 @@ export default function HelpPage() {
             <li><Badge variant="connected" size="sm">Phase 1</Badge> App shell, navigation, project storage, synthetic previews, Virtual LED.</li>
             <li><Badge variant="planned" size="sm">Phase 2</Badge> Functional synthetic Signal Lab, calibration, recording/playback.</li>
             <li><Badge variant="planned" size="sm">Phase 3</Badge> Google Blockly visual programming runtime and Virtual Servo.</li>
-            <li><Badge variant="planned" size="sm">Phases 4–6</Badge> Hummingbird, Finch 2, micro:bit, BrainBit Pro, and MyoWare hardware.</li>
+            <li><Badge variant="planned" size="sm">Phases 4–6</Badge> Hummingbird, Finch 2, micro:bit, BrainBit Pro, and Backyard Brains Spiker:bit hardware.</li>
             <li><Badge variant="planned" size="sm">Phases 8A–12</Badge> 3D prosthetic hand simulator before physical Hiwonder AiHand.</li>
           </ul>
         </section>

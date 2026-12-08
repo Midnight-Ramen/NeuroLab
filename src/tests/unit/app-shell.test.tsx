@@ -49,11 +49,14 @@ describe('NeuroLab Application Shell', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders Devices page without any Neurosity Crown workflow', async () => {
+  it('renders Devices page with BrainBit & Spiker:bit and no Neurosity or MyoWare', async () => {
     renderApp('/devices')
     expect(
       await screen.findByText('BrainBit Headband Pro', {}, { timeout: 5000 }),
     ).toBeInTheDocument()
+    expect(screen.getByText('Backyard Brains Spiker:bit')).toBeInTheDocument()
+    expect(screen.getByText('Spiker:bit Onboard Servo (P0)')).toBeInTheDocument()
     expect(screen.queryByText(/Neurosity/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/MyoWare/i)).not.toBeInTheDocument()
   })
 })

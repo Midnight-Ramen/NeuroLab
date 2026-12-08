@@ -304,7 +304,7 @@ export default function HomePage() {
               <span className={styles.devicesTeaserTitle}>No hardware required to begin</span>
               <span className={styles.devicesTeaserSub}>
                 All Phase 1 workspaces use clearly labeled Synthetic Preview Data. Physical BrainBit,
-                MyoWare, Finch 2, Hummingbird, and micro:bit adapters arrive in Phases 4–6.
+                Spiker:bit, Finch 2, Hummingbird, and micro:bit adapters arrive in Phases 4–6.
               </span>
             </div>
             <Button variant="outline" size="sm" onClick={() => navigate('/devices')}>

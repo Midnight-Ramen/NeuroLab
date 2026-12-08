@@ -13,13 +13,14 @@ const VALID_SIGNAL_SOURCES: readonly SignalSourceType[] = [
   'synthetic-eeg',
   'synthetic-emg',
   'brainbit',
-  'myoware',
+  'spikerbit',
   'none',
 ]
 
 const VALID_OUTPUT_DEVICES: readonly OutputDeviceType[] = [
   'virtual-led',
   'virtual-servo',
+  'spikerbit-servo',
   'hummingbird',
   'finch',
   'microbit',

@@ -14,6 +14,7 @@ import {
   Hand,
   Bluetooth,
   Wrench,
+  Settings,
 } from 'lucide-react'
 import { Badge } from '@/common/components/Badge'
 import { Button } from '@/common/components/Button'
@@ -61,20 +62,20 @@ const INPUT_DEVICES: DeviceEntry[] = [
     description: 'Mathematically generated single-channel EMG preview burst data.',
     status: 'simulated',
     icon: Zap,
-    specs: ['1 channel', '500 Hz', 'No hardware required'],
+    specs: ['1 channel', '250–500 Hz preview', 'No hardware required'],
     setupSteps: [
       'Select Synthetic EMG in Signal Lab or Code Studio.',
-      'Use Simulated Muscle RMS slider in Code Studio to test output thresholds.',
+      'Use Simulated Muscle RMS slider in Code Studio to preview normalized activation and threshold events.',
     ],
     troubleshooting: [
-      'Synthetic EMG is preview data only and never replaces real sensor isolation checks.',
+      'Synthetic EMG is preview data only and never replaces battery-isolated sensor safety checks.',
     ],
   },
   {
     id: 'brainbit',
     name: 'BrainBit Headband Pro',
     category: 'input',
-    description: '8-channel EEG headband with Web Bluetooth SDK support, real-time raw EEG streaming, and precalculated frequency bands.',
+    description: '8-channel EEG headband with Web Bluetooth SDK support, real-time raw EEG streaming, and precalculated frequency bands (3 classroom units shipped).',
     status: 'disconnected',
     phase: 'Phase 5',
     icon: Brain,
@@ -87,28 +88,30 @@ const INPUT_DEVICES: DeviceEntry[] = [
       'Check electrode contact resistance once connected in Phase 5.',
     ],
     troubleshooting: [
-      'If not visible in Chrome Bluetooth picker, ensure no other tab or BlueBird session owns the headset.',
+      'If not visible in Chrome Bluetooth picker, ensure no other tab owns the headset.',
       'Moisten contact pads slightly if impedance remains high (Phase 5 check).',
     ],
   },
   {
-    id: 'myoware',
-    name: 'MyoWare EMG',
+    id: 'spikerbit',
+    name: 'Backyard Brains Spiker:bit',
     category: 'input',
-    description: 'Wireless EMG acquisition sensor for capturing surface muscle electrical signals.',
+    description: 'micro:bit biosignal interface capturing muscle (EMG), heart (ECG), and brain (EEG) activity via AnalogPin P1, powered by 2× AA batteries.',
     status: 'disconnected',
     phase: 'Phase 6',
     icon: Zap,
-    connectionType: 'Wireless BLE',
-    specs: ['1 EMG channel', 'Wireless battery-powered'],
-    note: 'Body-connected EMG must remain electrically isolated from mains-connected computers and powered robotics equipment.',
+    connectionType: 'Direct micro:bit BLE UART / Custom GATT (No BlueBird)',
+    specs: ['1 analog channel (P1)', '250 Hz envelope (pxt-spikerbit)', '2× AA battery powered', 'Optional P0 servo'],
+    note: 'Battery-powered only while electrodes are attached to students (schematic has no galvanic isolation — unplug USB/mains). Default MakeCode firmware does not expose BLE streaming or raw EMG without testing.',
     setupSteps: [
-      'Verify battery-only wireless isolation before applying surface electrodes.',
-      'Place reference electrode on bony prominence and active pads along target muscle belly.',
+      'Insert micro:bit (V2 recommended for BLE RAM/concurrency) into Spiker:bit edge connector and power from 2× AA batteries ONLY.',
+      'Connect orange 3-lead electrode cable to 3.5 mm jack J7 (unplug all USB cables before placing electrodes on skin).',
+      'Flash compatible NeuroLab BLE micro:bit firmware in Phase 6 (BlueBird Connector is NOT used).',
     ],
     troubleshooting: [
-      'Never connect USB charging cables while wearing body electrodes.',
-      'Physical acquisition activates in Phase 6.',
+      'Do NOT assume stock pxt-spikerbit firmware streams directly to Chrome; BLE UART vs. custom GATT service and sample concurrency require Phase 6 testing.',
+      'Stock pxt-spikerbit exposes musclePowerSignal() envelope (0..1023), not raw EMG samples.',
+      'On micro:bit V1, LED matrix Col 7 shares P9 and may glow faintly during reads.',
     ],
   },
 ]
@@ -128,6 +131,25 @@ const OUTPUT_DEVICES: DeviceEntry[] = [
     ],
     troubleshooting: [
       'If Virtual LED stays dark, check if the global Emergency STOP latch is active in the header.',
+    ],
+  },
+  {
+    id: 'spikerbit-servo',
+    name: 'Spiker:bit Onboard Servo (P0)',
+    category: 'output',
+    description: 'Onboard 3-pin +5V servo header (micro:bit Pin P0) on the Backyard Brains Spiker:bit board.',
+    status: 'disconnected',
+    phase: 'Phase 6',
+    icon: Settings,
+    connectionType: 'Direct micro:bit BLE (No BlueBird)',
+    specs: ['Pin P0 (+5V boost)', '0°–180° control', 'Manual arming required'],
+    note: 'Keep Spiker:bit strictly battery-powered (2× AA) whenever body electrodes are connected; do not attach mains-powered actuators.',
+    setupSteps: [
+      'Connect standard 3-pin hobby servo to Spiker:bit SERVO header J1 (GND / +5V / P0).',
+      'Pair via SpikerBitProvider in Phase 6 and manually arm outputs before servo movement.',
+    ],
+    troubleshooting: [
+      'Servo power comes from onboard 5V boost converter driven by 2× AA batteries — replace batteries if brownouts occur.',
     ],
   },
   {
@@ -197,7 +219,7 @@ const OUTPUT_DEVICES: DeviceEntry[] = [
     phase: 'Phase TBD',
     icon: Wifi,
     connectionType: 'Wi-Fi / BLE',
-    setupSteps: ['Planned for future phase after core BirdBrain and micro:bit adapters.'],
+    setupSteps: ['Planned for future phase after core BirdBrain, micro:bit, and Spiker:bit adapters.'],
     troubleshooting: ['Not yet implemented in Phase 1.'],
   },
   {
