@@ -9,7 +9,7 @@
 | Physical outputs disabled by default | ✅ Enforced in Phase 1 (`SafetyManager` boots `'safe'`) |
 | Explicit manual arming before physical movement | ✅ Enforced (`arm()` required; blocked if latched or stale) |
 | STOP takes priority over normal execution | ✅ Enforced via `SafetyManager` one-way latch |
-| Stale or disconnected signals inhibit actions | ✅ Enforced in `SafetyManager.setSignalFreshness()` (Phase 2+ live feed) |
+| Stale or disconnected signals inhibit actions | ✅ Enforced (`SIGNAL_MAX_AGE_MS = 750` watchdog via `SignalSessionService` -> `SafetyManager.setSignalFreshness()`) |
 | Connection recovery never auto-rearms | ✅ Enforced in `SafetyManager.handleDeviceDisconnected()` |
 | No automatic movement on startup | ✅ Enforced |
 

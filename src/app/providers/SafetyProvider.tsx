@@ -51,6 +51,16 @@ export function SafetyProvider({ children }: SafetyProviderProps) {
     )
   }, [])
 
+  const disarm = useCallback((detail?: string) => {
+    safetyManager.disarm(detail)
+    diagnosticsService.log(
+      'safety',
+      'Outputs disarmed',
+      detail ?? 'Outputs returned to safe (inactive) state.',
+      'info',
+    )
+  }, [])
+
   const value: SafetyContextValue = {
     safetyState: snapshot.safetyState,
     isArmed: snapshot.isArmed,
@@ -59,6 +69,7 @@ export function SafetyProvider({ children }: SafetyProviderProps) {
     events: snapshot.events,
     emergencyStop,
     arm,
+    disarm,
     reset,
   }
 

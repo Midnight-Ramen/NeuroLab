@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Activity,
   Zap,
@@ -17,6 +18,7 @@ import { Modal } from '@/common/components/Modal'
 import { useSafety } from '@/app/providers/SafetyContext'
 import { useProject } from '@/app/providers/ProjectContext'
 import type { OutputDeviceType, SignalSourceType } from '@/common/types/project.types'
+import { calibrationStore } from '@/services/signals/SignalProcessing'
 import { diagnosticsService, type DiagnosticEntry } from '@/services/diagnostics/DiagnosticsService'
 import styles from './CodeStudioPage.module.css'
 
@@ -27,6 +29,8 @@ const MIN_PANEL = 180
 const MAX_PANEL = 340
 
 export default function CodeStudioPage() {
+  const navigate = useNavigate()
+  const calibration = useSyncExternalStore(calibrationStore.subscribe, calibrationStore.getSnapshot)
   const { isStopped, emergencyStop } = useSafety()
   const {
     currentProject,
@@ -191,7 +195,7 @@ export default function CodeStudioPage() {
               onClick={() => setCalibrationOpen(true)}
             >
               <SlidersHorizontal size={13} />
-              Calibration (Phase 2)
+              Baseline Calibration
             </Button>
 
             <div className={styles.fieldGroup}>
@@ -424,18 +428,38 @@ export default function CodeStudioPage() {
       <Modal
         open={calibrationOpen}
         onClose={() => setCalibrationOpen(false)}
-        title="Calibration Access (Phase 2)"
+        title="Baseline Calibration Profiles"
         size="sm"
       >
         <div className={styles.calModalBody}>
-          <Badge variant="planned">Coming in Phase 2</Badge>
+          <Badge variant={calibration.eeg || calibration.emg ? 'connected' : 'simulated'}>
+            {calibration.eeg || calibration.emg ? 'Calibrated Locally' : 'Default Thresholds'}
+          </Badge>
           <p>
-            Calibration adapts threshold blocks to each student&apos;s baseline signal levels.
-            Use the Synthetic Input sliders in the Inputs panel to preview threshold behavior in Phase 1.
+            EEG Calibration: {calibration.eeg
+              ? `Threshold ${Math.round(calibration.eeg.threshold * 100)}% (Rest ${calibration.eeg.restMean.toFixed(1)}, Active ${calibration.eeg.activeMean.toFixed(1)})`
+              : 'Not yet captured — using default baseline.'}
           </p>
-          <Button variant="primary" size="sm" onClick={() => setCalibrationOpen(false)}>
-            Done
-          </Button>
+          <p>
+            EMG Calibration: {calibration.emg
+              ? `Threshold ${Math.round(calibration.emg.threshold * 100)}% (Rest ${calibration.emg.restMean.toFixed(1)}, Active ${calibration.emg.activeMean.toFixed(1)})`
+              : 'Not yet captured — using default 35% threshold.'}
+          </p>
+          <div className={styles.calModalActions}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setCalibrationOpen(false)
+                navigate('/signal-lab')
+              }}
+            >
+              Open Signal Lab Calibration
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => setCalibrationOpen(false)}>
+              Done
+            </Button>
+          </div>
         </div>
       </Modal>
     </div>

@@ -22,7 +22,7 @@ export interface SignalStreamFrame {
 
 /**
  * Hardware-independent input signal interface.
- * Both synthetic preview sources (Phase 1/2) and physical sensors (BrainBit Phase 5,
+ * Both synthetic sources (Phase 2) and physical sensors (BrainBit Phase 5,
  * Spiker:bit Phase 6, or additional EMG hardware) implement this contract so student
  * programs remain source-agnostic.
  */
@@ -58,6 +58,7 @@ export function buildEMGSample(
   maxPower = 1023,
   thresholdNormalized = 0.25,
   timestamp = Date.now(),
+  rms?: number,
 ): EMGSample {
   const clampedPower = Math.max(0, musclePower)
   const normalizedActivation = Math.min(1, Math.max(0, clampedPower / Math.max(1, maxPower)))
@@ -67,10 +68,11 @@ export function buildEMGSample(
     musclePower: Number(clampedPower.toFixed(2)),
     normalizedActivation: Number(normalizedActivation.toFixed(3)),
     thresholdActive: normalizedActivation >= thresholdNormalized,
+    ...(rms !== undefined ? { rms: Number(rms.toFixed(2)) } : {}),
   }
 }
 
-/** Generate a single synthetic 8-channel EEG frame (microvolts, preview only). */
+/** Generate a single synthetic 8-channel EEG frame (microvolts, preview helper). */
 export function generateSyntheticEEGChannels(
   frameIndex: number,
   alphaGain = 1.0,
@@ -104,7 +106,7 @@ export function generateSyntheticEMGSample(
   return { raw, burstEnvelope, musclePower, normalizedActivation }
 }
 
-/** Estimate synthetic normalized frequency band powers for UI preview. */
+/** Estimate synthetic normalized frequency band powers for lightweight preview fallback. */
 export function computeSyntheticBandPowers(
   alphaBias = 0.5,
   frameIndex = 0,
@@ -135,6 +137,11 @@ export function classifyImpedanceQuality(impedanceOhms: number): SignalQuality {
   return 'no-contact'
 }
 
-// FUTURE: Phase 2 — Replace preview intervals with ring-buffered SyntheticSignalProvider
 // FUTURE: Phase 5 — BrainBitWebBluetoothProvider implementing SignalProvider
 // FUTURE: Phase 6 — SpikerBitProvider implementing EMGSignalProvider over direct micro:bit BLE UART/custom GATT (no BlueBird required)
+export {
+  SyntheticEEGProvider,
+  SyntheticEMGProvider,
+  type SyntheticEEGConfig,
+  type SyntheticEMGConfig,
+} from './SyntheticProviders'

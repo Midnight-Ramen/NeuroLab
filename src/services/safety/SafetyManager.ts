@@ -101,6 +101,14 @@ class SafetyManager {
     this.notify()
   }
 
+  /** Manually disarm active outputs back to 'safe' without engaging STOP latch. */
+  disarm(detail = 'Outputs manually disarmed by user'): void {
+    if (this.stopLatch || this.safetyState !== 'armed') return
+    this.safetyState = 'safe'
+    this.recordEvent('manual-reset', detail)
+    this.notify()
+  }
+
   /** Update signal freshness; stale signals disarm active outputs automatically. */
   setSignalFreshness(fresh: boolean): void {
     if (this.signalFresh === fresh) return

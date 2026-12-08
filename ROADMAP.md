@@ -4,8 +4,8 @@
 |---|---|---|---|
 | 0 | `feat/phase-01-foundation` | Architecture audit and repository foundation | ✅ Complete |
 | 1 | `feat/phase-01-foundation` | Modern application shell and design system | ✅ Complete |
-| 2 | `feat/phase-02-signal-lab` | Functional synthetic EEG/EMG Signal Lab and calibration | 🔜 Next |
-| 3 | `feat/phase-03-blockly` | Blockly runtime and basic virtual LED/servo outputs | 📅 Planned |
+| 2 | `feat/phase-02-signal-lab` | Functional synthetic EEG/EMG Signal Lab and calibration | ✅ Complete |
+| 3 | `feat/phase-03-blockly` | Blockly runtime and basic virtual LED/servo outputs | 🔜 Next |
 | 4 | `feat/phase-04-hardware` | Hummingbird, Finch (via BlueBird), and micro:bit V2 integration | 📅 Planned |
 | 5 | `feat/phase-05-brainbit` | BrainBit Headband Pro Web Bluetooth integration (3 units shipped) | 📅 Planned |
 | 6 | `feat/phase-06-spikerbit` | Backyard Brains Spiker:bit EMG (`SpikerBitProvider`, micro:bit BLE firmware, onboard `P0` servo) | 📅 Planned |
@@ -24,10 +24,9 @@
 - **No BlueBird for Spiker:bit:** Phase 6 uses direct micro:bit BLE (UART or custom GATT) via `SpikerBitProvider`, while Phase 4 preserves BlueBird Connector for Hummingbird and Finch hardware.
 - **No phase merges without approval.**
 
-## Phase 2 Scope (Recommended Next)
+## Phase 3 Scope (Next After Phase 2 Approval)
 
-- Ring-buffered `SyntheticEEGProvider` & `SyntheticEMGProvider` with configurable waveforms, power/normalized/threshold distinction, and noise controls
-- Client-side FFT / Welch band power estimation
-- Baseline calibration workflow (resting vs. active capture stored locally)
-- Signal freshness watchdog (`SIGNAL_MAX_AGE_MS = 750`) wired into `SafetyManager`
-- Local session recording and playback (JSON export/replay) and simulated electrode contact checks
+- Google Blockly workspace integration (`BlocklyBridge`) inside Code Studio
+- RuleEngine & ActionEngine runtime consuming hardware-independent EEG/EMG streams & calibrations
+- Interactive Virtual LED and Virtual Servo output control gated by `SafetyManager`
+- Local project XML save/load & example starter templates

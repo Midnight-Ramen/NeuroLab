@@ -93,13 +93,16 @@ OutputDeviceAdapter + DeviceRouter (hardware-independent interfaces)
 
 ## 4. Service Layer Summary
 
-| Service | File | Phase 1 Status |
+| Service | File | Status |
 |---|---|---|
-| Safety Singleton | `src/services/safety/SafetyManager.ts` | Implemented (`safe` / `armed` / `stopped` latch, freshness check) |
+| Safety Singleton | `src/services/safety/SafetyManager.ts` | Implemented (`safe` / `armed` / `stopped` latch, `disarm()`, freshness check) |
 | Project Persistence | `src/services/project/ProjectStorage.ts` | Implemented (`localStorage`, JSON export/import, schema validation) |
 | Diagnostics & Station | `src/services/diagnostics/DiagnosticsService.ts` | Implemented (64-entry bounded log + station config) |
-| Signal Acquisition | `src/services/signals/SignalProvider.ts` | Implemented synthetic EEG/EMG preview generators + Phase 2/5/6 interfaces |
-| Signal Processing | `src/services/signals/SignalProcessing.ts` | Boundary interfaces (`// FUTURE: Phase 2`, `// FUTURE: Phase 10`) |
+| Signal Ring Buffers | `src/services/signals/RingBuffer.ts` | Implemented (`Float64RingBuffer`, `ObjectRingBuffer`) |
+| Signal Acquisition | `src/services/signals/SyntheticProviders.ts` & `SignalProvider.ts` | Implemented Phase 2 ring-buffered 250 Hz EEG & 500 Hz EMG providers + Phase 5/6 interfaces |
+| Signal Processing | `src/services/signals/SignalProcessing.ts` | Implemented Radix-2 FFT, Welch PSD, 60 Hz IIR notch, EMG RMS, CalibrationStore (`// FUTURE: Phase 10`) |
+| Recording & Playback | `src/services/signals/SignalRecorder.ts` | Implemented local recording, validated JSON export/import, playback storage |
+| Freshness Watchdog | `src/services/signals/SignalSessionService.ts` | Implemented `SIGNAL_MAX_AGE_MS = 750` watchdog bridged to `SafetyManager` |
 | Device Adapters | `src/services/devices/DeviceAdapter.ts` | Boundary interfaces (`DeviceRouter`, `HardwareRequestGate`, `// FUTURE: Phase 4/12`) |
 | Blockly Programming | `src/services/programming/BlocklyBridge.ts` | Boundary interfaces (`// FUTURE: Phase 3`) |
 | Simulation Registry | `src/services/simulation/SimulationEnvironment.ts` | Boundary interfaces (`// FUTURE: Phase 3/8A/8B`) |
@@ -129,3 +132,5 @@ Storage keys:
 - `neurolab:active-project-id` — active project ID restored across reload
 - `neurolab:station` — classroom station ID / device label / Bluetooth sticker
 - `neurolab:sidebar-collapsed` — sidebar collapse preference
+- `neurolab:calibration:eeg` / `neurolab:calibration:emg` — local baseline calibration profiles (Phase 2)
+- `neurolab:recordings` — saved synthetic session recordings (Phase 2)

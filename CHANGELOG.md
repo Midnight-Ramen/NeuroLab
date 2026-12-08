@@ -6,6 +6,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [Unreleased] — Phase 2 (`feat/phase-02-signal-lab`)
+
+### Added
+- **Zero-GC Circular Buffers (`RingBuffer.ts`):** Pre-allocated `Float64RingBuffer` and `ObjectRingBuffer<T>` backing 250 Hz EEG and 500 Hz EMG streams without array-shift churn.
+- **Synthetic Acquisition Providers (`SyntheticProviders.ts`):**
+  - `SyntheticEEGProvider` (8 channels `F3..T4` @ 250 Hz) with wave presets (`alpha-relaxed`, `beta-focused`, `theta-slow`, `delta-deep`, `mixed`), alpha gain, noise floor, and artifact injection (`mains-60hz`, `eye-blink`, `loose-contact`, `dropout`).
+  - `SyntheticEMGProvider` (500 Hz) with contraction presets, sliding 100 ms RMS, envelope/muscle power (`0..1023`), calibrated normalized activation (`0..1`), and threshold event triggers.
+- **Client-Side DSP & Calibration (`SignalProcessing.ts`):**
+  - In-place Radix-2 Cooley-Tukey FFT (`fftInPlace`), periodic Hann windowing, mean-subtracted overlapping **Welch PSD**, and EEG band power integration (`Delta`, `Theta`, `Alpha`, `Beta`, `Gamma` in relative `%`, `dB`, and `µV²`).
+  - Second-order **60 Hz IIR Biquad Notch Filter** and artifact contamination estimation (`computeArtifactScore`).
+  - Local `CalibrationStore` and guided **Local Baseline Calibration Wizard** (`CalibrationModal.tsx`) persisting resting vs. active thresholds to browser `localStorage` only.
+- **Session Recording & Playback (`SignalRecorder.ts`, `PlaybackBar.tsx`):** Record live synthetic EEG/EMG streams locally, store up to 5 recent sessions in `localStorage`, scrub and replay sessions at `0.5x` / `1x` / `2x`, and export/import validated JSON files.
+- **Freshness Watchdog & Safety Integration (`SignalSessionService.ts`, `Header.tsx`, `SafetyManager.ts`):** Enforces `SIGNAL_MAX_AGE_MS = 750`, automatically disarms armed outputs on signal dropout/staleness, displays red stale alerts in the Signal Lab and global Header pill, adds explicit `disarm()`, and never auto-rearms on recovery.
+- **Canvas Waveforms & Welch PSD Spectrum UI (`WaveformDisplay.tsx`, `SpectrumChart.tsx`):** Smooth `requestAnimationFrame` canvas rendering across EEG channels, raw/threshold EMG overlay, and 0.5–65 Hz Welch spectrum view.
+- **Verification:** Added quantitative DSP accuracy unit tests (Parseval consistency, 5-band isolation, 60 Hz notch attenuation, RMS & calibration mapping), workflow/watchdog unit tests, and Playwright E2E coverage across `1366×768`, `1600×900`, and `1920×1080`.
+
+---
+
 ## [Unreleased] — Phase 0 & 1 (`feat/phase-01-foundation`)
 
 ### Changed (Hardware Requirements Amendment — Dec 2026)
