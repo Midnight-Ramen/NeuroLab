@@ -6,6 +6,37 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [Unreleased] — Phase 2 (`feat/phase-02-signal-lab`)
+
+### Fixed (Authorized Remediation — self-verified; independent acceptance pending)
+- Group D: effective TypeScript project checking, compatible secure development tools, portable original audit runners and Linux browser/security CI; corrected Lucide attribution and documented versioned telemetry/recording contract. Added independent stream-quality and timer-jitter regressions.
+- Group C: aligned immutable local recordings, preserved start calibration, strict synthetic JSON validation, elapsed timestamp/rate playback with gaps and seek invalidation, immediate import playback and Stop & Save during dropout.
+- Group B: strict calibration inputs/profiles, current isolated capture with cancellation/cleanup, configurable threshold hysteresis and unique event IDs.
+- Group A: app-lifetime headless acquisition, single-owner provider connections, independent per-stream freshness deadlines and authorization-time validity checks. Pause/idle/missing/poor contact fail closed and recovery requires manual rearm.
+- Persist only STOP across reloads; explicit reset releases it. No armed state is stored. Added lifecycle regressions; see `PHASE2_REMEDIATION.md` for executed checks and remaining groups. Independent review remains pending. Final verification: 46 unit, 36 original service/UI/numerical audit, 18 original browser executions and 34 workflow browser passes (two duplicate-performance skips); type-check/lint/build, security audit 0 and clean Linux CI pass.
+
+### Changed (Independent Acceptance Audit — 2026-12-07)
+- Recorded **RED** independent acceptance in `PHASE2_AUDIT.md` and updated coordination/roadmap status. Both PRs' original checks reproduced, but isolated probes found freshness, headless lifecycle, calibration, event and recording defects. Preserved reproductions and results as audit artifacts under `docs/audits/phase-02/`.
+- No implementation fixes, accepted test changes, dependency updates, merges or deployments. Phase 2 remediation and Phase 2A remain separate authorization gates; GAME-01 is authorized only in its own private repository.
+
+### Added
+- **Zero-GC Circular Buffers (`RingBuffer.ts`):** Pre-allocated `Float64RingBuffer` and `ObjectRingBuffer<T>` backing 250 Hz EEG and 500 Hz EMG streams without array-shift churn.
+- **Synthetic Acquisition Providers (`SyntheticProviders.ts`):**
+  - `SyntheticEEGProvider` (8 channels `F3..T4` @ 250 Hz) with wave presets (`alpha-relaxed`, `beta-focused`, `theta-slow`, `delta-deep`, `mixed`), alpha gain, noise floor, and artifact injection (`mains-60hz`, `eye-blink`, `loose-contact`, `dropout`).
+  - `SyntheticEMGProvider` (500 Hz) with contraction presets, sliding 100 ms RMS, envelope/muscle power (`0..1023`), calibrated normalized activation (`0..1`), and threshold event triggers.
+- **Client-Side DSP & Calibration (`SignalProcessing.ts`):**
+  - In-place Radix-2 Cooley-Tukey FFT (`fftInPlace`), periodic Hann windowing, mean-subtracted overlapping **Welch PSD**, and EEG band power integration (`Delta`, `Theta`, `Alpha`, `Beta`, `Gamma` in relative `%`, `dB`, and `µV²`).
+  - Second-order **60 Hz IIR Biquad Notch Filter** and artifact contamination estimation (`computeArtifactScore`).
+  - Local `CalibrationStore` and guided **Local Baseline Calibration Wizard** (`CalibrationModal.tsx`) persisting resting vs. active thresholds to browser `localStorage` only.
+- **Session Recording & Playback (`SignalRecorder.ts`, `PlaybackProvider.ts`, `PlaybackBar.tsx`):** Record live synthetic EEG/EMG streams locally, store up to 5 recent sessions in `localStorage`, scrub and replay sessions at `0.5x` / `1x` / `2x` through the reusable `PlaybackSignalProvider` (`EEGSignalProvider` & `EMGSignalProvider`), and export/import validated JSON files.
+- **Headless Signal Telemetry & Freshness Watchdog (`SignalSessionService.ts`, `src/services/signals/index.ts`, `Header.tsx`, `SafetyManager.ts`):** Enforces `SIGNAL_MAX_AGE_MS = 750`, publishes unified calibrated EMG activation, EMG threshold rising-edge/count events, calculated EEG band powers, quality/freshness, calibration snapshots, and `SafetyManager` STOP state without Signal Lab UI coupling (`// FUTURE: Phase 2A`, `// FUTURE: Phase 3`), automatically disarms armed outputs on dropout, and never auto-rearms on recovery.
+- **Roadmap Amendment (Phase 2A):** Scheduled **Phase 2A — Game Studio and External Game Integration** (`NeuroJump` / Google Pillowfort-generated TypeScript/Phaser game via universal game adapter) after Phase 2 acceptance and before Phase 3.
+- **Multi-Agent Continuous Development Protocol:** Updated `AGENTS.md` (Rules 38–46) and created coordination suite (`TASKS.md`, `DECISIONS.md`, `ACCEPTANCE.md`, updated `HANDOFF.md`) governing alternating Antigravity and OpenAI Codex sessions, single-branch ownership, 30–45 minute checkpoints, handoffs, and incoming-agent test reproduction.
+- **Canvas Waveforms & Welch PSD Spectrum UI (`WaveformDisplay.tsx`, `SpectrumChart.tsx`):** Smooth `requestAnimationFrame` canvas rendering across EEG channels, raw/threshold EMG overlay, and 0.5–65 Hz Welch spectrum view.
+- **Verification:** Added quantitative DSP accuracy unit tests (Parseval consistency, 5-band isolation, 60 Hz notch attenuation, RMS & calibration mapping), workflow/watchdog unit tests, and Playwright E2E coverage across `1366×768`, `1600×900`, and `1920×1080`.
+
+---
+
 ## [Unreleased] — Phase 0 & 1 (`feat/phase-01-foundation`)
 
 ### Changed (Hardware Requirements Amendment — Dec 2026)

@@ -9,6 +9,7 @@ export interface SafetyContextValue {
   events: SafetyEvent[]
   emergencyStop: (detail?: string) => void
   arm: () => boolean
+  disarm: (detail?: string) => void
   reset: () => void
 }
 

@@ -9,7 +9,7 @@
 | Physical outputs disabled by default | ✅ Enforced in Phase 1 (`SafetyManager` boots `'safe'`) |
 | Explicit manual arming before physical movement | ✅ Enforced (`arm()` required; blocked if latched or stale) |
 | STOP takes priority over normal execution | ✅ Enforced via `SafetyManager` one-way latch |
-| Stale or disconnected signals inhibit actions | ✅ Enforced in `SafetyManager.setSignalFreshness()` (Phase 2+ live feed) |
+| Stale or disconnected signals inhibit actions | ✅ Enforced (`SIGNAL_MAX_AGE_MS = 750` watchdog via `SignalSessionService` -> `SafetyManager.setSignalFreshness()`) |
 | Connection recovery never auto-rearms | ✅ Enforced in `SafetyManager.handleDeviceDisconnected()` |
 | No automatic movement on startup | ✅ Enforced |
 
@@ -24,6 +24,8 @@ safe ──arm()──▶ armed ──emergencyStop()──▶ stopped
 - Once `stopped`, all output permission checks (`isOutputPermitted()`) return `false` until `reset()` is explicitly invoked by the user.
 - `arm()` is rejected while `stopLatch` is active or signals are stale.
 - Reset never occurs automatically on reconnect or startup.
+- Phase 2 remediation stores only the STOP marker (`neurolab:safety:stop:v1`). Reload restores stopped or safe, never armed. Explicit reset removes the marker; a STOP in another same-origin tab is observed through browser storage events. Storage denial retains in-memory STOP but cannot persist a new marker across reload.
+- Independent per-stream age/quality checks reject missing, invalid, future-dated, paused, poor-contact or stale samples. A service-owned deadline watchdog disarms without UI publication. Every `arm()` and `isOutputPermitted()` call checks age again in case browser timers were delayed; consumers must not treat a cached snapshot as permanent permission. No physical adapter is implemented in this phase.
 
 ### Mandatory STOP Disclaimers
 

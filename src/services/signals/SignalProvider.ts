@@ -1,4 +1,5 @@
 import type {
+  BandPowerResult,
   ChannelQuality,
   EEGSample,
   EMGSample,
@@ -17,14 +18,19 @@ export interface SignalStreamFrame {
   eeg?: EEGSample
   emg?: EMGSample
   bands?: FrequencyBandPower[]
+  bandResult?: BandPowerResult
   quality: SignalQuality
+  eegSamples?: EEGSample[]
+  emgSamples?: EMGSample[]
+  artifactMode?: import('@/common/types/signal.types').ArtifactSimulationMode
+  artifactScore?: number
 }
 
 /**
  * Hardware-independent input signal interface.
- * Both synthetic preview sources (Phase 1/2) and physical sensors (BrainBit Phase 5,
- * Spiker:bit Phase 6, or additional EMG hardware) implement this contract so student
- * programs remain source-agnostic.
+ * Both synthetic sources (Phase 2), recorded playback (Phase 2), and physical sensors
+ * (BrainBit Phase 5, Spiker:bit Phase 6, or additional EMG hardware) implement this contract
+ * so student programs, Game Studio (Phase 2A), and Blockly rules (Phase 3) remain source-agnostic.
  */
 export interface SignalProvider {
   readonly id: string
@@ -32,6 +38,8 @@ export interface SignalProvider {
   readonly kind: 'eeg' | 'emg' | 'combined'
   readonly isSimulated: boolean
   readonly sampleRateHz: number
+  /** Combined providers declare each stream's clock separately. */
+  readonly sampleRatesHz?: { eeg?: number; emg?: number }
 
   start(): Promise<void>
   stop(): Promise<void>
@@ -42,11 +50,20 @@ export interface SignalProvider {
 }
 
 /**
+ * Hardware-independent EEG capability contract exposing raw multi-channel frames and Welch band powers.
+ */
+export interface EEGSignalProvider extends SignalProvider {
+  readonly kind: 'eeg' | 'combined'
+  getLatestEEG(): EEGSample | null
+  getLatestBandResult(): BandPowerResult
+}
+
+/**
  * Hardware-independent EMG capability contract accommodating Backyard Brains Spiker:bit
  * (envelope-only default firmware vs. custom raw-streaming firmware) and future EMG sensors.
  */
 export interface EMGSignalProvider extends SignalProvider {
-  readonly kind: 'emg'
+  readonly kind: 'emg' | 'combined'
   readonly supportsRawSamples: boolean
   getLatestEMG(): EMGSample | null
 }
@@ -58,6 +75,7 @@ export function buildEMGSample(
   maxPower = 1023,
   thresholdNormalized = 0.25,
   timestamp = Date.now(),
+  rms?: number,
 ): EMGSample {
   const clampedPower = Math.max(0, musclePower)
   const normalizedActivation = Math.min(1, Math.max(0, clampedPower / Math.max(1, maxPower)))
@@ -67,10 +85,11 @@ export function buildEMGSample(
     musclePower: Number(clampedPower.toFixed(2)),
     normalizedActivation: Number(normalizedActivation.toFixed(3)),
     thresholdActive: normalizedActivation >= thresholdNormalized,
+    ...(rms !== undefined ? { rms: Number(rms.toFixed(2)) } : {}),
   }
 }
 
-/** Generate a single synthetic 8-channel EEG frame (microvolts, preview only). */
+/** Generate a single synthetic 8-channel EEG frame (microvolts, preview helper). */
 export function generateSyntheticEEGChannels(
   frameIndex: number,
   alphaGain = 1.0,
@@ -104,7 +123,7 @@ export function generateSyntheticEMGSample(
   return { raw, burstEnvelope, musclePower, normalizedActivation }
 }
 
-/** Estimate synthetic normalized frequency band powers for UI preview. */
+/** Estimate synthetic normalized frequency band powers for lightweight preview fallback. */
 export function computeSyntheticBandPowers(
   alphaBias = 0.5,
   frameIndex = 0,
@@ -135,6 +154,12 @@ export function classifyImpedanceQuality(impedanceOhms: number): SignalQuality {
   return 'no-contact'
 }
 
-// FUTURE: Phase 2 — Replace preview intervals with ring-buffered SyntheticSignalProvider
 // FUTURE: Phase 5 — BrainBitWebBluetoothProvider implementing SignalProvider
 // FUTURE: Phase 6 — SpikerBitProvider implementing EMGSignalProvider over direct micro:bit BLE UART/custom GATT (no BlueBird required)
+export {
+  SyntheticEEGProvider,
+  SyntheticEMGProvider,
+  type SyntheticEEGConfig,
+  type SyntheticEMGConfig,
+} from './SyntheticProviders'
+export { PlaybackSignalProvider } from './PlaybackProvider'

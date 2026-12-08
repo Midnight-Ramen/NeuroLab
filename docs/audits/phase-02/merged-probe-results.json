@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Independent scientific reference controls D01 FFT agrees with an independent O(N^2) complex DFT",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "Independent scientific reference controls D02 Welch agrees bin-by-bin with independent direct periodograms and energy scaling",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "Independent scientific reference controls D03 band integration applies documented boundaries without overlap",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "Independent scientific reference controls D04 notch rejects 60Hz and preserves 10Hz at EEG and EMG sample rates",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "Independent scientific reference controls D05 EMG RMS matches the last 50 raw samples and sine amplitude/sqrt(2)",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "Performance measurement (no implementation changes) P01 measures 250 Combined provider ticks",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "Required calibration validation and stable thresholds C01 invalid empty baseline must be rejected",
+    "status": "failed",
+    "failure": "AssertionError: expected [Function] to throw an error"
+  },
+  {
+    "name": "Required calibration validation and stable thresholds C01 invalid equal baseline must be rejected",
+    "status": "failed",
+    "failure": "AssertionError: expected [Function] to throw an error"
+  },
+  {
+    "name": "Required calibration validation and stable thresholds C01 invalid nonfinite baseline must be rejected",
+    "status": "failed",
+    "failure": "AssertionError: expected [Function] to throw an error"
+  },
+  {
+    "name": "Required calibration validation and stable thresholds C01 invalid reversed baseline must be rejected",
+    "status": "failed",
+    "failure": "AssertionError: expected [Function] to throw an error"
+  },
+  {
+    "name": "Required calibration validation and stable thresholds C02 local stored calibration must validate bounds",
+    "status": "failed",
+    "failure": "AssertionError: expected { id: 'bad', signalType: 'emg', …(9) } to be null"
+  },
+  {
+    "name": "Required calibration validation and stable thresholds C03 threshold hysteresis must suppress noise crossings within 0.1 percent",
+    "status": "failed",
+    "failure": "AssertionError: expected 2 to be 1 // Object.is equality"
+  },
+  {
+    "name": "Required calibration validation and stable thresholds C04 valid linear calibration maps rest/midpoint/active to 0/0.5/1",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "Required recording validation and playback integrity R01 reject invalid-activation input",
+    "status": "failed",
+    "failure": "AssertionError: expected { Object (version, metadata, ...) } to be null"
+  },
+  {
+    "name": "Required recording validation and playback integrity R01 reject invalid-rate input",
+    "status": "failed",
+    "failure": "AssertionError: expected { Object (version, metadata, ...) } to be null"
+  },
+  {
+    "name": "Required recording validation and playback integrity R01 reject nonfinite-time input",
+    "status": "failed",
+    "failure": "AssertionError: expected { Object (version, metadata, ...) } to be null"
+  },
+  {
+    "name": "Required recording validation and playback integrity R01 reject real-data-marker input",
+    "status": "failed",
+    "failure": "AssertionError: expected { Object (version, metadata, ...) } to be null"
+  },
+  {
+    "name": "Required recording validation and playback integrity R01 reject reversed-time input",
+    "status": "failed",
+    "failure": "AssertionError: expected { Object (version, metadata, ...) } to be null"
+  },
+  {
+    "name": "Required recording validation and playback integrity R02 storage compaction must retain a common EEG/EMG time window and duration",
+    "status": "failed",
+    "failure": "AssertionError: expected 3000 to be 5000 // Object.is equality"
+  },
+  {
+    "name": "Required recording validation and playback integrity R03 saving a recording must not mutate caller metadata",
+    "status": "failed",
+    "failure": "AssertionError: expected 2500 to be 3000 // Object.is equality"
+  },
+  {
+    "name": "Required recording validation and playback integrity R04 calibration metadata must survive storage reload",
+    "status": "failed",
+    "failure": "AssertionError: expected undefined to deeply equal { eeg: null, emg: { …(11) } }"
+  },
+  {
+    "name": "Required recording validation and playback integrity R05 application JSON exports must fit their own import limit",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "Required recording validation and playback integrity R06 playback speed must honor the recording sample rates",
+    "status": "failed",
+    "failure": "AssertionError: expected 0.01 to be close to 0.02, received difference is 0.01, but expected 5e-7"
+  },
+  {
+    "name": "Required recording validation and playback integrity R07 seek must clear the old spectral and waveform window",
+    "status": "failed",
+    "failure": "AssertionError: expected 300 to be +0 // Object.is equality"
+  },
+  {
+    "name": "Required safety and headless behavior H01 headless provider acquisition must feed the advertised telemetry hub without Signal Lab",
+    "status": "failed",
+    "failure": "AssertionError: expected null not to be null"
+  },
+  {
+    "name": "Required safety and headless behavior H02 safety or calibration notifications must not replay a threshold rising edge",
+    "status": "failed",
+    "failure": "AssertionError: expected 3 to be 1 // Object.is equality"
+  },
+  {
+    "name": "Required safety and headless behavior H03 provider start/stop are idempotent and unsubscribing prevents callbacks",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "Required safety and headless behavior S01 signal watchdog must expire without another UI publication",
+    "status": "failed",
+    "failure": "AssertionError: expected true to be false // Object.is equality"
+  },
+  {
+    "name": "Required safety and headless behavior S02 null timestamp / paused stream must inhibit outputs",
+    "status": "failed",
+    "failure": "AssertionError: expected true to be false // Object.is equality"
+  },
+  {
+    "name": "Required safety and headless behavior S03 tearing down a stream must disarm outputs",
+    "status": "failed",
+    "failure": "AssertionError: expected true to be false // Object.is equality"
+  },
+  {
+    "name": "Required safety and headless behavior S04 fresh EEG must not keep an old EMG activation actionable",
+    "status": "failed",
+    "failure": "AssertionError: expected 0.9 to be +0 // Object.is equality"
+  },
+  {
+    "name": "Required safety and headless behavior S05 STOP remains latched across dropout recovery, resetToIdle and calibration updates",
+    "status": "passed",
+    "failure": ""
+  },
+  {
+    "name": "U01 calibration uses the current EEG metric callback throughout capture",
+    "status": "failed",
+    "failure": "TestingLibraryElementError: Unable to find an element with the text: /Mean 19.3/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible."
+  },
+  {
+    "name": "U02 switching calibration targets must invalidate the other target baseline",
+    "status": "failed",
+    "failure": "Error: expect(element).toBeDisabled()"
+  },
+  {
+    "name": "U03 calibration capture timer must stop on component unmount",
+    "status": "failed",
+    "failure": "AssertionError: expected 1 to be +0 // Object.is equality"
+  },
+  {
+    "name": "U04 loss of signal during active capture must prevent saving a calibration",
+    "status": "failed",
+    "failure": "AssertionError: expected { id: 'cal_eeg_mxe6fqhg', …(10) } to be null"
+  }
+]

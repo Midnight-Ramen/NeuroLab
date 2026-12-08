@@ -1,8 +1,10 @@
+import { useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { useProject } from '@/app/providers/ProjectContext'
 import { useSafety } from '@/app/providers/SafetyContext'
 import type { OutputDeviceType, SignalSourceType } from '@/common/types/project.types'
+import { signalSessionService } from '@/services/signals/SignalSessionService'
 import { EmergencyStop } from './EmergencyStop'
 import { DeviceStatusPill } from './DeviceStatusPill'
 import styles from './Header.module.css'
@@ -63,9 +65,15 @@ export function Header() {
   const { pathname } = useLocation()
   const { currentProject, activeSignalSource, activeOutputDevice } = useProject()
   const { isStopped } = useSafety()
+  const signalQuality = useSyncExternalStore(
+    signalSessionService.subscribe,
+    signalSessionService.getSnapshot,
+  )
 
   const workspaceTitle = WORKSPACE_TITLES[pathname] ?? 'NeuroLab'
-  const inputMeta = getSignalStatusMeta(activeSignalSource)
+  const inputMeta = !signalQuality.isFresh
+    ? { name: signalQuality.lastSampleTimestamp === null ? 'Signal Unavailable / Paused' : 'Signal Stale / Invalid', status: 'error' as const }
+    : getSignalStatusMeta(activeSignalSource)
   const outputMeta = getOutputStatusMeta(activeOutputDevice, isStopped)
 
   return (

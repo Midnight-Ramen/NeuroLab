@@ -1,0 +1,7 @@
+{
+  "browser-audit.spec.ts.txt": "ca6aaab2a4a7c1534ad8a69c9e902172f72180f9057659b7af21798042da0fd7",
+  "playwright.audit.config.ts.txt": "644999644e095fb661349d59ca7eb304d783ec90c2b40450d3a57a1e2cb8e427",
+  "services.audit.test.ts.txt": "b621cbe6bc7c7713e209e7ad45a80fbf33636416fe4e5b19de3ae6d1e3f1cf06",
+  "ui.audit.test.tsx.txt": "dbb860a66dbab3691e99a9a1f7e31281703702a765d941684aafba5d3c11423c",
+  "vitest.audit.config.ts.txt": "076fab19bbe7ae4ae3b0862bf2ed678d764c3d138ebf09ea12a698d5acadc338"
+}

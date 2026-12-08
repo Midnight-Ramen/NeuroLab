@@ -20,7 +20,7 @@ Used via npm `overrides` for Windows Smart App Control compatibility.
 
 ### Lucide React
 **License:** ISC  
-Copyright (c) 2020 Luca Burgio
+Portions copyright (c) Cole Bemis 2013–2022, originally part of Feather (MIT). Other Lucide portions copyright (c) Lucide Contributors 2022. The exact installed ISC license and notices are preserved in [docs/licenses/lucide-react-ISC.txt](docs/licenses/lucide-react-ISC.txt).
 
 ### Vitest
 **License:** MIT  

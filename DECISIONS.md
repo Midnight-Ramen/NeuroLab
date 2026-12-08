@@ -1,0 +1,64 @@
+# NeuroLab Architectural Decision Log
+
+Records significant technical and coordination decisions and their rationale. Deep technical details live in [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md), and [SAFETY.md](SAFETY.md).
+
+---
+
+## ADR-001 — Modular Feature-First Rebuild & Permanent Safety Singleton
+- **Status:** Accepted (Phase 1)
+- **Context:** Original prototype (`171a5c5`) kept all logic in a 1,179-line `App.tsx` and depended on `@neurosity/sdk`. Sight2Motion (`v0.6.0`, private) had no public redistribution license.
+- **Decision:** Rebuild cleanly from scratch under `app/`, `common/`, `features/`, `services/` (`AGENTS.md` Rules 13–19), implement singleton `SafetyManager` bridged via `useSyncExternalStore`, enforce downward-only dependencies, permanently remove `@neurosity/sdk`, and copy zero private Sight2Motion source files (`THIRD_PARTY_NOTICES.md`).
+
+## ADR-002 — Primary EMG Hardware Switch to Backyard Brains Spiker:bit
+- **Status:** Accepted (Hardware Amendment, Dec 2026)
+- **Context:** Primary EMG hardware changed from SparkFun MyoWare to Backyard Brains Spiker:bit; 3 BrainBit Headband Pro units shipped. Schematic (`SpikerBit_V421.kicad_sch`) shows no galvanic isolation, and stock `pxt-spikerbit` (`v1.0.6`) exposes envelope values (`musclePowerSignal()`) over USB serial without BLE.
+- **Decision:** Retain hardware-independent `EMGSignalProvider` and 4-layer `EMGSample` (`raw | null`, `musclePower`, `normalizedActivation`, `thresholdActive`), enforce **2× AA battery-only isolation** while skin electrodes are attached, use direct micro:bit BLE (`SpikerBitProvider`) + onboard Pin `P0` servo in Phase 6 with zero BlueBird dependency, and keep BlueBird Connector isolated to BirdBrain robotics in Phase 4 (`HARDWARE.md`).
+
+## ADR-003 — Vercel Deployment Guard & Holding `main`
+- **Status:** Active Blocker
+- **Context:** `Midnight-Ramen/NeuroLab` has Vercel GitHub App (`125970627`) linked to `https://neuro-lab-chi.vercel.app`. `main` (`171a5c5`) currently has no `vercel.json`.
+- **Decision:** Retain `"git": { "deploymentEnabled": false }` in `vercel.json` and leave `main` untouched (PR #1 open, PR #2 stacked on `feat/phase-01-foundation`) until project `Settings -> Git` / `Ignored Build Step` is verified directly in Vercel Dashboard (`HANDOFF.md`).
+
+## ADR-004 — Zero-GC Typed Ring Buffers, Welch FFT DSP & Canvas Visualization
+- **Status:** Implemented (Phase 2)
+- **Context:** Phase 1 SVG `<polyline>` DOM string reconstruction and 25 Hz undersampled preview points could not represent 0.5–100 Hz EEG spectra or 500 Hz EMG cleanly without aliasing or GC churn.
+- **Decision:** Back real-time acquisition with pre-allocated `Float64RingBuffer` + `Float64Array` display windows rendered via `requestAnimationFrame` `<canvas>` (`WaveformDisplay`, `SpectrumChart`), paired with in-place Radix-2 FFT, periodic Hann Welch PSD, 60 Hz IIR biquad notch filter, and objective spectral band reporting (no proprietary focus/relaxation claims).
+
+## ADR-005 — UI-Independent Telemetry Hub & Playback Provider for Phase 2A / Phase 3
+- **Status:** Implemented (Phase 2 -> Phase 2A readiness)
+- **Context:** Upcoming Phase 2A (**Game Studio / NeuroJump** external Phaser controller) and Phase 3 (**Blockly**) need calibrated EMG activation, EMG threshold triggers, calculated EEG band power, signal quality/freshness, calibration state, synthetic/playback providers, and `SafetyManager` STOP state without importing Signal Lab React components.
+- **Decision:** Extract `PlaybackSignalProvider` (`PlaybackProvider.ts`), define `EEGSignalProvider` alongside `EMGSignalProvider`, expose `SignalTelemetrySnapshot` (`getTelemetry()`, `subscribeTelemetry()`) from `SignalSessionService`, and re-export the complete headless API via `src/services/signals/index.ts`.
+
+## ADR-006 — Multi-Agent Continuous Development Protocol (Antigravity & Codex)
+- **Status:** Accepted
+- **Context:** Google Antigravity and OpenAI Codex alternate development across usage windows using GitHub as the sole state record.
+- **Decision:** Enforce single active owner per branch, mandatory checkpoint commits/pushes (`TASKS.md`, `DECISIONS.md`, `ACCEPTANCE.md`, `HANDOFF.md`), explicit ownership handoff, and mandatory independent test reproduction by incoming agents (`AGENTS.md` Rules 38–46).
+
+## ADR-007 — Independent Audit Is a Gate, Not Remediation Authorization
+- **Status:** Historical audit boundary; superseded for implementation only by ADR-008.
+- **Context:** Codex reproduced both PR baselines but additional Phase 2 acceptance probes failed; see [PHASE2_AUDIT.md](PHASE2_AUDIT.md).
+- **Decision:** Record RED acceptance and preserve code unchanged. Remediation, main merges and deployments require separate authorization. GAME-01 is separately authorized in private `Midnight-Ramen/NeuroLab-Games`; it does not authorize Phase 2A integration into this application. Implementation ownership remains released.
+
+## ADR-008 — Authorized Phase 2 Remediation, Separate Review Required
+- **Status:** Implemented/self-verified; ownership released under ADR-013 (2026-12-07)
+- **Decision:** Implement A01–A15 in the user's requested order on `fix/phase-02-acceptance`. Codex held exclusive ownership through verification and then released it. Preserve validated DSP and visuals; move acquisition/session ownership to services and keep future providers replaceable. No private game source/assets or integration are included. Record the finding-by-finding evidence in `PHASE2_REMEDIATION.md`; final independent acceptance requires another reviewer.
+
+## ADR-009 — Application-Lifetime Acquisition and Fail-Closed Streams
+- **Status:** Implemented, self-verified (Group A)
+- **Decision:** One registry connection per stream prevents duplicate acquisition owners; `SignalRuntime` owns providers and recording batches across routes. React only configures/subscribes. The telemetry hub independently expires each stream and checks age again at output authorization. Pause/idle/invalid/missing input disarms; recovery never rearms. Persist only the STOP marker in local browser storage, never armed state. Storage denial retains in-memory STOP but cannot guarantee reload persistence.
+
+## ADR-010 — Calibration and Threshold Integrity
+- **Status:** Implemented, self-verified (Group B)
+- **Decision:** Reject invalid/bounded/non-separated calibration rather than fabricate activation. Capture current metrics for one target/source and invalidate on loss/unmount. Configure rising/release thresholds through provider/profile contracts; identify each rising edge by session ID and count, and clear transient edge flags on non-signal notifications.
+
+## ADR-011 — Shared Recording Clock and Strict Local Imports
+- **Status:** Implemented, self-verified (Group C)
+- **Decision:** Share epoch milliseconds and an exclusive end across streams; preserve gaps, derive duration/counts, compact using one cutoff. Snapshot calibration at capture start and clone input. Reject invalid samples/rates/provenance as a complete file; v1 advisory counts/duration normalize to sample truth. Playback remaps delivery timestamps while retaining original epochs, honors rates/elapsed time and clears seek history. Local storage failure is visible and memory export remains available.
+
+## ADR-012 — Reproducible Remediation Verification
+- **Status:** Implemented/self-verified; Linux CI pass; independent acceptance pending (Group D)
+- **Decision:** Force TypeScript project traversal, upgrade compatible development tools to remove advisories, preserve production versions and immutable original audit assertions. Portable runners copy probe sources verbatim with SHA-256 inventory and Linux CI verifies unit/numerical/browser/security checks. Quality is per stream; timed acquisition advances on the sample clock with bounded catch-up and gaps after long stalls, preventing overlapping recordings.
+
+## ADR-013 — Remediation Handoff and Review Separation
+- **Status:** Implementation ownership released (2026-12-07)
+- **Decision:** All 15 fixes and preserved original audit cases pass local/Linux self-verification. Codex releases the branch for a separate reviewer; readiness remains YELLOW until independent acceptance. Preserve historical RED evidence. No merge, deployment, Phase 2A or private game transfer follows from this checkpoint.

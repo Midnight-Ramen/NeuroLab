@@ -1,9 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { safetyManager } from '@/services/safety/SafetyManager'
+import { signalSessionService } from '@/services/signals/SignalSessionService'
 
 describe('SafetyManager Singleton', () => {
   beforeEach(() => {
     safetyManager.resetForTests()
+    const now = Date.now()
+    signalSessionService.publishTelemetry({
+      sourceKind: 'synthetic', isSimulated: true,
+      quality: { overall: 'good', channels: [], artifactMode: 'none', artifactScore: 0, dropoutActive: false, lastSampleTimestamp: now },
+      emg: { timestamp: now, raw: 0, musclePower: 0, normalizedActivation: 0, thresholdActive: false },
+    })
   })
 
   it('boots in a safe, inactive state with outputs disabled by default', () => {

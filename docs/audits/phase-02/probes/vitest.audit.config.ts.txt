@@ -1,0 +1,14 @@
+import { defineConfig } from 'vitest/config'
+import path from 'node:path'
+
+export default defineConfig({
+  resolve: { alias: { '@': path.resolve(process.cwd(), 'src') } },
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['./src/tests/setup.ts'],
+    include: ['logs/phase2-audit/*.audit.test.{ts,tsx}'],
+    maxWorkers: 1,
+    fileParallelism: false,
+  },
+})
