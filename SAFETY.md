@@ -24,6 +24,8 @@ safe ──arm()──▶ armed ──emergencyStop()──▶ stopped
 - Once `stopped`, all output permission checks (`isOutputPermitted()`) return `false` until `reset()` is explicitly invoked by the user.
 - `arm()` is rejected while `stopLatch` is active or signals are stale.
 - Reset never occurs automatically on reconnect or startup.
+- Phase 2 remediation stores only the STOP marker (`neurolab:safety:stop:v1`). Reload restores stopped or safe, never armed. Explicit reset removes the marker; a STOP in another same-origin tab is observed through browser storage events. Storage denial retains in-memory STOP but cannot persist a new marker across reload.
+- Independent per-stream age/quality checks reject missing, invalid, future-dated, paused, poor-contact or stale samples. A service-owned deadline watchdog disarms without UI publication. Every `arm()` and `isOutputPermitted()` call checks age again in case browser timers were delayed; consumers must not treat a cached snapshot as permanent permission. No physical adapter is implemented in this phase.
 
 ### Mandatory STOP Disclaimers
 

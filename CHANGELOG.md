@@ -8,7 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased] — Phase 2 (`feat/phase-02-signal-lab`)
 
-### Fixed (Authorized Remediation — WIP)
+### Fixed (Authorized Remediation — final verification WIP)
+- Group D: effective TypeScript project checking, compatible secure development tools, portable original audit runners and Linux browser/security CI; corrected Lucide attribution and documented versioned telemetry/recording contract. Added independent stream-quality and timer-jitter regressions.
 - Group C: aligned immutable local recordings, preserved start calibration, strict synthetic JSON validation, elapsed timestamp/rate playback with gaps and seek invalidation, immediate import playback and Stop & Save during dropout.
 - Group B: strict calibration inputs/profiles, current isolated capture with cancellation/cleanup, configurable threshold hysteresis and unique event IDs.
 - Group A: app-lifetime headless acquisition, single-owner provider connections, independent per-stream freshness deadlines and authorization-time validity checks. Pause/idle/missing/poor contact fail closed and recovery requires manual rearm.

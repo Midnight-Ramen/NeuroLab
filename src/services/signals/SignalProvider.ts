@@ -38,6 +38,8 @@ export interface SignalProvider {
   readonly kind: 'eeg' | 'emg' | 'combined'
   readonly isSimulated: boolean
   readonly sampleRateHz: number
+  /** Combined providers declare each stream's clock separately. */
+  readonly sampleRatesHz?: { eeg?: number; emg?: number }
 
   start(): Promise<void>
   stop(): Promise<void>

@@ -53,6 +53,7 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
   readonly kind = 'combined' as const
   readonly isSimulated = true
   readonly sampleRateHz: number
+  readonly sampleRatesHz: { eeg: number; emg: number }
   readonly supportsRawSamples: boolean
 
   private readonly recording: SignalRecording
@@ -96,6 +97,7 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
     this.id = `playback:${recording.metadata.id}`
     this.name = `Playback: ${recording.metadata.name}`
     this.sampleRateHz = recording.metadata.eegSampleRateHz || 250
+    this.sampleRatesHz = { eeg: recording.metadata.eegSampleRateHz, emg: recording.metadata.emgSampleRateHz }
     this.supportsRawSamples = recording.emgSamples.some(s => s.raw !== null)
     this.psdAnalyzer = new WelchBandPowerAnalyzer(this.sampleRateHz, 256)
   }
@@ -164,7 +166,7 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
   }
 
   isFresh(nowMs = Date.now()): boolean {
-    if (this.lastSampleTimestampMs === null) return false
+    if (!this.playing || this.lastSampleTimestampMs === null || nowMs < this.lastSampleTimestampMs) return false
     return nowMs - this.lastSampleTimestampMs <= SIGNAL_MAX_AGE_MS
   }
 

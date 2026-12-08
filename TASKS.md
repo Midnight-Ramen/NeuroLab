@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | `main` | Prototype (`v0-prototype` @ `171a5c5`) | Protected | 🔒 Frozen pending Vercel guard confirmation | https://neuro-lab-chi.vercel.app (Aug 7 build) |
 | `feat/phase-01-foundation` | Phase 0 & 1 | Released | ✅ PR #1 open (`30a52a9`) | https://github.com/Midnight-Ramen/NeuroLab/pull/1 |
-| `feat/phase-02-signal-lab` | Phase 2 | Released (`None`) | 🔴 Audit RED; remediation requires authorization (PR #2 open) | https://github.com/Midnight-Ramen/NeuroLab/pull/2 |
+| `feat/phase-02-signal-lab` | Phase 2 | Released (`None`) | 🔴 Audit RED; remediation authorized on dedicated fix branch (PR #2 open) | https://github.com/Midnight-Ramen/NeuroLab/pull/2 |
 | `fix/phase-02-acceptance` | Phase 2 remediation | **Codex** | **Exclusive implementation lock; WIP** | Base audit checkpoint `93376a0` |
 | `feat/phase-02a-game-studio` | Phase 2A | Unassigned | ⏸️ Not yet authorized (depends on Phase 2 acceptance) | — |
 
@@ -37,7 +37,7 @@
 | `T-12` | Group A: A01 per-stream freshness, A02 headless lifecycle, A12 persistent STOP | 2 | Explicit authorization received | Codex | Self-verified; independent review pending |
 | `T-13` | Group B: A03–A05 calibration validation, capture lifecycle and threshold events | 2 | `T-12` | Codex | Self-verified; independent review pending |
 | `T-14` | Group C: A06–A11 recording, playback and workflow integrity | 2 | `T-12` | Codex | Self-verified; independent review pending |
-| `T-15` | Group D: A13–A15 type checking, dependency security, attribution/docs | 2 | `T-12..14` | Codex | WIP |
-| `T-16` | All 42 audit cases, full regression/CI/performance, independent review handoff | 2 | `T-12..15` | Codex / future independent reviewer | Pending |
+| `T-15` | Group D: A13–A15 type checking, dependency security, attribution/docs | 2 | `T-12..14` | Codex | Self-verified; final CI pending |
+| `T-16` | All 42 audit cases, full regression/CI/performance, independent review handoff | 2 | `T-12..15` | Codex / future independent reviewer | WIP — final browser/CI and independent review |
 
 GAME-01 is separately authorized in private `Midnight-Ramen/NeuroLab-Games` after this audit checkpoint. It does not authorize changes to NeuroLab or Phase 2A integration here.

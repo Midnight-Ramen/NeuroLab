@@ -54,3 +54,7 @@ Records significant technical and coordination decisions and their rationale. De
 ## ADR-011 — Shared Recording Clock and Strict Local Imports
 - **Status:** Implemented, self-verified (Group C)
 - **Decision:** Share epoch milliseconds and an exclusive end across streams; preserve gaps, derive duration/counts, compact using one cutoff. Snapshot calibration at capture start and clone input. Reject invalid samples/rates/provenance as a complete file; v1 advisory counts/duration normalize to sample truth. Playback remaps delivery timestamps while retaining original epochs, honors rates/elapsed time and clears seek history. Local storage failure is visible and memory export remains available.
+
+## ADR-012 — Reproducible Remediation Verification
+- **Status:** Implemented; final CI pending (Group D)
+- **Decision:** Force TypeScript project traversal, upgrade compatible development tools to remove advisories, preserve production versions and immutable original audit assertions. Portable runners copy probe sources verbatim with SHA-256 inventory and Linux CI verifies unit/numerical/browser/security checks. Quality is per stream; timed acquisition advances on the sample clock with bounded catch-up and gaps after long stalls, preventing overlapping recordings.

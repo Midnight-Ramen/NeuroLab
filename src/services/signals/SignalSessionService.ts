@@ -4,6 +4,7 @@ import type {
   EMGSample,
   FrequencyBandPower,
   SignalQualityReport,
+  SignalQuality,
 } from '@/common/types/signal.types'
 import type { SafetySnapshot } from '@/common/types/safety.types'
 import { diagnosticsService } from '@/services/diagnostics/DiagnosticsService'
@@ -17,7 +18,11 @@ export type SignalStreamSourceKind = 'idle' | 'synthetic' | 'playback' | 'hardwa
 export interface SignalTelemetrySnapshot {
   readonly contractVersion: 1
   readonly sessionId: string
+  publishedAt: number
+  requiredStreams: ('eeg' | 'emg')[]
+  sampleRatesHz: { eeg: number | null; emg: number | null }
   streamFreshness: { eeg: boolean; emg: boolean }
+  streamQuality: { eeg: SignalQuality; emg: SignalQuality }
   sourceKind: SignalStreamSourceKind
   isSimulated: boolean
   quality: SignalQualityReport
@@ -41,6 +46,8 @@ export interface SignalTelemetrySnapshot {
 
 export interface PublishTelemetryInput {
   requiredStreams?: ('eeg' | 'emg')[]
+  sampleRatesHz?: { eeg: number | null; emg: number | null }
+  streamQuality?: { eeg: SignalQuality; emg: SignalQuality }
   sourceKind: SignalStreamSourceKind
   isSimulated: boolean
   quality: Omit<SignalQualityReport, 'freshnessAgeMs' | 'isFresh'>
@@ -73,7 +80,11 @@ function buildDefaultTelemetry(): SignalTelemetrySnapshot {
   return {
     contractVersion: 1,
     sessionId: crypto.randomUUID(),
+    publishedAt: Date.now(),
+    requiredStreams: [],
+    sampleRatesHz: { eeg: null, emg: null },
     streamFreshness: { eeg: false, emg: false },
+    streamQuality: { eeg: 'no-contact', emg: 'no-contact' },
     sourceKind: 'idle',
     isSimulated: true,
     quality: DEFAULT_REPORT,
@@ -144,12 +155,20 @@ class SignalSessionService {
         sourceKind: frame ? (provider.id.startsWith('playback:') ? 'playback' : provider.isSimulated ? 'synthetic' : 'hardware') : 'idle',
         isSimulated: provider.isSimulated,
         requiredStreams: this.requiredStreams,
+        streamQuality: {
+          eeg: hasEEG ? frame?.quality ?? 'no-contact' : this.telemetry.streamQuality.eeg,
+          emg: hasEMG ? frame?.quality ?? 'no-contact' : this.telemetry.streamQuality.emg,
+        },
+        sampleRatesHz: {
+          eeg: hasEEG ? provider.sampleRatesHz?.eeg ?? provider.sampleRateHz : this.telemetry.sampleRatesHz.eeg,
+          emg: hasEMG ? provider.sampleRatesHz?.emg ?? provider.sampleRateHz : this.telemetry.sampleRatesHz.emg,
+        },
         eeg, emg,
         bands: frame?.bands,
         peakFreqHz: frame?.bandResult?.peakFreqHz,
         quality: {
           overall: frame?.quality ?? 'no-contact',
-          channels: provider.getChannelQuality(),
+          channels: hasEEG || !this.requiredStreams.includes('eeg') ? provider.getChannelQuality() : this.report.channels,
           artifactMode: frame?.artifactMode ?? 'none',
           artifactScore: frame?.artifactScore ?? 0,
           dropoutActive: frame?.artifactMode === 'dropout',
@@ -228,11 +247,17 @@ class SignalSessionService {
       eeg: input.eeg === undefined ? this.telemetry.eeg : input.eeg,
       emg: input.emg === undefined ? this.telemetry.emg.sample : input.emg,
       requiredStreams: input.requiredStreams ?? (input.eeg !== undefined && input.emg !== undefined ? ['eeg', 'emg'] : input.emg !== undefined ? ['emg'] : ['eeg']),
+      streamQuality: input.streamQuality ?? {
+        eeg: input.quality.dropoutActive ? 'no-contact' : input.quality.overall,
+        emg: input.quality.dropoutActive ? 'no-contact' : input.quality.overall,
+      },
     }
     const { isFresh: effectiveFresh, ageMs, eegFresh, emgFresh } = this.currentFreshness(nowMs)
 
     this.report = {
       ...input.quality,
+      overall: (this.input.requiredStreams ?? []).map(stream => this.input!.streamQuality![stream])
+        .sort((a, b) => ['good', 'fair', 'poor', 'no-contact'].indexOf(b) - ['good', 'fair', 'poor', 'no-contact'].indexOf(a))[0] ?? 'no-contact',
       freshnessAgeMs: ageMs,
       isFresh: effectiveFresh,
     }
@@ -262,7 +287,11 @@ class SignalSessionService {
     this.telemetry = {
       contractVersion: 1,
       sessionId: this.telemetry.sessionId,
+      publishedAt: nowMs,
+      requiredStreams: this.input.requiredStreams ?? [],
+      sampleRatesHz: input.sampleRatesHz ?? this.telemetry.sampleRatesHz,
       streamFreshness: { eeg: eegFresh, emg: emgFresh },
+      streamQuality: this.input.streamQuality!,
       sourceKind: input.sourceKind,
       isSimulated: input.isSimulated,
       quality: this.report,
@@ -290,20 +319,21 @@ class SignalSessionService {
 
   private currentFreshness(nowMs: number) {
     const input = this.input
-    const valid = !!input && input.sourceKind !== 'idle' && !input.quality.dropoutActive &&
-      input.quality.overall !== 'poor' && input.quality.overall !== 'no-contact' &&
+    const valid = !!input && input.sourceKind !== 'idle' &&
       evaluateSignalFreshness(input.quality.lastSampleTimestamp, nowMs, false).isFresh
-    const eegFresh = valid && !!input?.eeg && input.eeg.channels.length === 8 && input.eeg.channels.every(Number.isFinite) &&
+    const goodQuality = (stream: 'eeg' | 'emg') => input?.streamQuality?.[stream] === 'good' || input?.streamQuality?.[stream] === 'fair'
+    const eegFresh = valid && goodQuality('eeg') && !!input?.eeg && input.eeg.channels.length === 8 && input.eeg.channels.every(Number.isFinite) &&
       evaluateSignalFreshness(input.eeg.timestamp, nowMs, false).isFresh
     const sample = input?.emg
-    const emgFresh = valid && !!sample && Number.isFinite(sample.musclePower) && sample.musclePower >= 0 && sample.musclePower <= 1023 &&
+    const emgFresh = valid && goodQuality('emg') && !!sample && Number.isFinite(sample.musclePower) && sample.musclePower >= 0 && sample.musclePower <= 1023 &&
       Number.isFinite(sample.normalizedActivation) && sample.normalizedActivation >= 0 && sample.normalizedActivation <= 1 &&
       (sample.raw === null || Number.isFinite(sample.raw)) && evaluateSignalFreshness(sample.timestamp, nowMs, false).isFresh
     const streams = input?.requiredStreams ?? []
+    const ages = streams.map(stream => evaluateSignalFreshness(stream === 'eeg' ? input?.eeg?.timestamp ?? null : sample?.timestamp ?? null, nowMs, false).ageMs)
     return {
       eegFresh, emgFresh,
       isFresh: streams.length > 0 && streams.every(stream => stream === 'eeg' ? eegFresh : emgFresh),
-      ageMs: evaluateSignalFreshness(input?.quality.lastSampleTimestamp ?? null, nowMs, !valid).ageMs,
+      ageMs: ages.length && ages.every((age): age is number => age !== null) ? Math.max(...ages) : null,
     }
   }
 

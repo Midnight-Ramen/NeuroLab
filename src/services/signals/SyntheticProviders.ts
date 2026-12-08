@@ -44,6 +44,15 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v))
 }
 
+/** Deliver on the sample clock, not overlapping backdated wall-clock batches after timer jitter. */
+function timedBatch(previousMs: number | null, nowMs: number, rateHz: number) {
+  const period = 1000 / rateHz
+  const due = Math.floor((nowMs - (previousMs ?? nowMs)) / period)
+  if (due <= 0) return null
+  const limit = Math.round(rateHz * 0.16)
+  return { count: Math.min(limit, due), endMs: due > limit ? nowMs : previousMs! + due * period }
+}
+
 function getPresetBandGains(preset: EEGWavePreset): {
   delta: number
   theta: number
@@ -151,8 +160,8 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
     this.running = true
     this.lastSampleTimestampMs = Date.now()
     this.timerId = globalThis.setInterval(() => {
-      // 10 samples * 25 Hz tick = exact 250 Hz effective sample delivery
-      this.stepSamples(10, Date.now(), true)
+      const batch = timedBatch(this.lastSampleTimestampMs, Date.now(), this.sampleRateHz)
+      if (batch) this.stepSamples(batch.count, batch.endMs, true)
     }, 40) as unknown as number
   }
 
@@ -170,7 +179,7 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
   }
 
   isFresh(nowMs = Date.now()): boolean {
-    if (this.lastSampleTimestampMs === null) return false
+    if (!this.running || this.lastSampleTimestampMs === null || nowMs < this.lastSampleTimestampMs) return false
     return nowMs - this.lastSampleTimestampMs <= SIGNAL_MAX_AGE_MS
   }
 
@@ -451,8 +460,8 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
     this.running = true
     this.lastSampleTimestampMs = Date.now()
     this.timerId = globalThis.setInterval(() => {
-      // 20 samples * 25 Hz tick = exact 500 Hz effective sample rate
-      this.stepSamples(20, Date.now(), true)
+      const batch = timedBatch(this.lastSampleTimestampMs, Date.now(), this.sampleRateHz)
+      if (batch) this.stepSamples(batch.count, batch.endMs, true)
     }, 40) as unknown as number
   }
 
@@ -471,7 +480,7 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
   }
 
   isFresh(nowMs = Date.now()): boolean {
-    if (this.lastSampleTimestampMs === null) return false
+    if (!this.running || this.lastSampleTimestampMs === null || nowMs < this.lastSampleTimestampMs) return false
     return nowMs - this.lastSampleTimestampMs <= SIGNAL_MAX_AGE_MS
   }
 

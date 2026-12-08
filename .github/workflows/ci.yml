@@ -2,14 +2,15 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'feat/phase-02-signal-lab']
   push:
-    branches: ['feat/**']
+    branches: ['feat/**', 'fix/**']
 
 jobs:
   verify:
     name: Clean Linux Build & Tests (Node 24)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,3 +27,20 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+      - name: Original independent service/UI/numerical audit cases
+        run: npm run test:audit:unit
+      - name: Install Chrome for browser acceptance
+        run: npx playwright install --with-deps chrome
+      - name: Browser workflows and lifecycle at three viewports
+        run: npm run test:e2e
+      - name: Original independent browser audit cases at three viewports
+        run: npm run test:audit:e2e
+      - name: Dependency security audit
+        run: npm audit --audit-level=moderate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase2-verification
+          path: |
+            logs/phase2-audit
+            test-results

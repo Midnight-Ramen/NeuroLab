@@ -200,7 +200,15 @@ export default function SignalLabPage() {
       setRecordingFramesCount(stats.eegCount + stats.emgCount)
     }
     updateDisplay()
-    return signalSessionService.subscribeTelemetry(updateDisplay)
+    let pendingFrame: number | null = null
+    const unsubscribe = signalSessionService.subscribeTelemetry(() => {
+      if (pendingFrame !== null) return
+      pendingFrame = requestAnimationFrame(() => { pendingFrame = null; updateDisplay() })
+    })
+    return () => {
+      unsubscribe()
+      if (pendingFrame !== null) cancelAnimationFrame(pendingFrame)
+    }
   }, [copyLiveWindowsToDisplay])
 
   useEffect(() => { signalRuntime.setMode(mode) }, [mode])
@@ -467,7 +475,7 @@ export default function SignalLabPage() {
           <div className={styles.staleBanner} role="alert">
             <ShieldAlert size={16} />
             <div>
-              <strong>Signal Stale / Dropout Detected (&gt; 750 ms).</strong> SafetyManager has
+              <strong>Signal Stale / Dropout Detected.</strong> SafetyManager has
               inhibited armed output commands and blocked re-arming until fresh frames resume.
               Connection/signal recovery never automatically rearms outputs.
             </div>
