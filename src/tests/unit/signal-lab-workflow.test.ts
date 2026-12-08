@@ -1,19 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { calibrationStore } from '@/services/signals/SignalProcessing'
-import { SIGNAL_MAX_AGE_MS } from '@/services/signals/SignalProvider'
 import {
+  PlaybackSignalProvider,
   SignalSessionRecorder,
-  recordingStorage,
-  validateRecordingJson,
-} from '@/services/signals/SignalRecorder'
-import {
-  evaluateSignalFreshness,
-  signalSessionService,
-} from '@/services/signals/SignalSessionService'
-import {
   SyntheticEEGProvider,
   SyntheticEMGProvider,
-} from '@/services/signals/SyntheticProviders'
+  buildCalibrationProfile,
+  calibrationStore,
+  SIGNAL_MAX_AGE_MS,
+  evaluateSignalFreshness,
+  recordingStorage,
+  signalSessionService,
+  validateRecordingJson,
+} from '@/services/signals'
 import { safetyManager } from '@/services/safety/SafetyManager'
 
 describe('Phase 2 Providers, Calibration, Recording, and Safety Integration', () => {
@@ -130,5 +128,74 @@ describe('Phase 2 Providers, Calibration, Recording, and Safety Integration', ()
     const badSchema = validateRecordingJson('{"version": 99}')
     expect(badSchema.recording).toBeNull()
     expect(badSchema.error).toBeTruthy()
+  })
+
+  it('provides headless access to calibrated EMG, threshold edges, EEG bands, playback, and STOP state', () => {
+    const eeg = new SyntheticEEGProvider({ preset: 'alpha-relaxed', noiseLevel: 0.05 })
+    const emg = new SyntheticEMGProvider({ preset: 'strong', contractionLevel: 0.9 })
+    const recorder = new SignalSessionRecorder()
+
+    recorder.start()
+    recorder.appendEEG(eeg.stepSamples(128, 1000, false))
+    recorder.appendEMG(emg.stepSamples(200, 1000, false))
+    const saved = recorder.stop('Headless Consumer Recording')
+
+    const emgProfile = buildCalibrationProfile('emg', [60, 70, 65], [700, 740, 720], true)
+    calibrationStore.saveProfile(emgProfile)
+
+    const playback = new PlaybackSignalProvider(saved)
+    playback.setSpeed(2)
+    let frame = null
+    for (let step = 0; step < 4; step += 1) {
+      frame = playback.stepPlayback(2000 + step * 40, false)
+    }
+    expect(frame).not.toBeNull()
+    expect(playback.getLatestEEG()).not.toBeNull()
+    expect(playback.getLatestEMG()).not.toBeNull()
+
+    const snapshots: boolean[] = []
+    const unsub = signalSessionService.subscribeTelemetry(() => {
+      snapshots.push(signalSessionService.getTelemetry().emg.thresholdJustTriggered)
+    })
+
+    const t1 = signalSessionService.publishTelemetry(
+      {
+        sourceKind: 'playback',
+        isSimulated: true,
+        quality: {
+          overall: 'good',
+          channels: playback.getChannelQuality(),
+          artifactMode: 'none',
+          artifactScore: 0.04,
+          dropoutActive: false,
+          lastSampleTimestamp: 2000,
+        },
+        eeg: playback.getLatestEEG(),
+        bands: playback.getLatestBandResult().bands,
+        peakFreqHz: playback.getLatestBandResult().peakFreqHz,
+        emg: {
+          timestamp: 2000,
+          raw: 32,
+          musclePower: 680,
+          normalizedActivation: 0.94,
+          thresholdActive: true,
+          rms: 34,
+        },
+      },
+      2010,
+    )
+
+    expect(t1.calibration.emg?.id).toBe(emgProfile.id)
+    expect(t1.emg.calibratedActivation).toBe(0.94)
+    expect(t1.emg.thresholdJustTriggered).toBe(true)
+    expect(t1.emg.thresholdEventCount).toBe(1)
+    expect(t1.bands.find(b => b.band === 'alpha')?.power).toBeGreaterThan(0.5)
+    expect(t1.quality.isFresh).toBe(true)
+    expect(snapshots).toContain(true)
+
+    safetyManager.emergencyStop('Headless STOP verification')
+    expect(signalSessionService.getTelemetry().safety.stopLatch).toBe(true)
+    expect(signalSessionService.getTelemetry().safety.isStopped).toBe(true)
+    unsub()
   })
 })

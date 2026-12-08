@@ -1,4 +1,5 @@
 import type {
+  BandPowerResult,
   ChannelQuality,
   EEGSample,
   EMGSample,
@@ -17,14 +18,15 @@ export interface SignalStreamFrame {
   eeg?: EEGSample
   emg?: EMGSample
   bands?: FrequencyBandPower[]
+  bandResult?: BandPowerResult
   quality: SignalQuality
 }
 
 /**
  * Hardware-independent input signal interface.
- * Both synthetic sources (Phase 2) and physical sensors (BrainBit Phase 5,
- * Spiker:bit Phase 6, or additional EMG hardware) implement this contract so student
- * programs remain source-agnostic.
+ * Both synthetic sources (Phase 2), recorded playback (Phase 2), and physical sensors
+ * (BrainBit Phase 5, Spiker:bit Phase 6, or additional EMG hardware) implement this contract
+ * so student programs, Game Studio (Phase 2A), and Blockly rules (Phase 3) remain source-agnostic.
  */
 export interface SignalProvider {
   readonly id: string
@@ -42,11 +44,20 @@ export interface SignalProvider {
 }
 
 /**
+ * Hardware-independent EEG capability contract exposing raw multi-channel frames and Welch band powers.
+ */
+export interface EEGSignalProvider extends SignalProvider {
+  readonly kind: 'eeg' | 'combined'
+  getLatestEEG(): EEGSample | null
+  getLatestBandResult(): BandPowerResult
+}
+
+/**
  * Hardware-independent EMG capability contract accommodating Backyard Brains Spiker:bit
  * (envelope-only default firmware vs. custom raw-streaming firmware) and future EMG sensors.
  */
 export interface EMGSignalProvider extends SignalProvider {
-  readonly kind: 'emg'
+  readonly kind: 'emg' | 'combined'
   readonly supportsRawSamples: boolean
   getLatestEMG(): EMGSample | null
 }
@@ -145,3 +156,4 @@ export {
   type SyntheticEEGConfig,
   type SyntheticEMGConfig,
 } from './SyntheticProviders'
+export { PlaybackSignalProvider } from './PlaybackProvider'

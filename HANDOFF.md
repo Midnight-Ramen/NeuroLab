@@ -2,7 +2,8 @@
 
 **Last updated:** 2026-12-07  
 **Active Branch:** `feat/phase-02-signal-lab` (branched from validated `feat/phase-01-foundation` @ `30a52a9`)  
-**PR #1 (`feat/phase-01-foundation` -> `main`):** Held open (not merged due to Vercel deployment guard blocker noted below)  
+**PR #1 (`feat/phase-01-foundation` -> `main`):** Open (not merged due to Vercel deployment guard blocker noted below)  
+**PR #2 (`feat/phase-02-signal-lab` -> `feat/phase-01-foundation`):** https://github.com/Midnight-Ramen/NeuroLab/pull/2  
 **Base Prototype Commit:** `171a5c5` (untouched on `main` and preserved with tag `v0-prototype`)  
 
 ---
@@ -28,11 +29,11 @@
   - Quantitative unit tests verify Parseval energy conservation (<4% error), >85% band dominance across all 5 bands, 4:1 composite amplitude-squared ratio, and >88% alpha retention with >80% artifact reduction under 60 Hz notch filtering.
 - **Local Baseline Calibration (`CalibrationModal.tsx`, `calibrationStore`):**
   - Interactive resting-baseline vs. active-target capture modal for both EEG (alpha %) and EMG (muscle power), persisting `CalibrationProfile` entries strictly to `localStorage` (`neurolab:calibration:eeg`, `neurolab:calibration:emg`) and reflected in Code Studio's Baseline Calibration dialog.
-- **Recording & Playback (`SignalRecorder.ts`, `PlaybackBar.tsx`):**
-  - Continuous local session recording, compact `localStorage` persistence (`neurolab:recordings`, max 5 sessions), schema-validated JSON export/import (`validateRecordingJson`), and `0.5x` / `1x` / `2x` scrub playback driving live waveforms and Welch PSD analysis.
-- **Freshness Watchdog & Safety Integration (`SignalSessionService.ts`, `SafetyManager.ts`, `Header.tsx`):**
-  - Monitors stream timestamp freshness against `SIGNAL_MAX_AGE_MS = 750`.
-  - Simulating signal dropout automatically marks signals stale, updates the global Header pill (`Signal Stale (>750ms)`), displays an alert banner, disarms armed outputs via `SafetyManager.setSignalFreshness(false)`, blocks re-arming until fresh frames resume, and never auto-rearms on recovery.
+- **Recording & Playback (`SignalRecorder.ts`, `PlaybackProvider.ts`, `PlaybackBar.tsx`):**
+  - Continuous local session recording, compact `localStorage` persistence (`neurolab:recordings`, max 5 sessions), schema-validated JSON export/import (`validateRecordingJson`), and `PlaybackSignalProvider` (`EEGSignalProvider` & `EMGSignalProvider`) driving `0.5x` / `1x` / `2x` scrub playback, Welch PSD, and calibrated EMG activation.
+- **Headless Telemetry, Freshness Watchdog & Safety (`SignalSessionService.ts`, `src/services/signals/index.ts`, `SafetyManager.ts`, `Header.tsx`):**
+  - Publishes hardware-independent `SignalTelemetrySnapshot` (`getTelemetry()`, `subscribeTelemetry()`) giving future consumers (such as Phase 2A Game Studio and Phase 3 Blockly) direct UI-independent access to calibrated EMG activation, EMG threshold triggers/counters, EEG band powers, quality/freshness, calibration state, synthetic/playback providers, and `SafetyManager` STOP state.
+  - Monitors stream timestamp freshness against `SIGNAL_MAX_AGE_MS = 750`, updates the global Header pill (`Signal Stale (>750ms)`), disarms armed outputs via `SafetyManager.setSignalFreshness(false)`, blocks re-arming until fresh frames resume, and never auto-rearms on recovery.
 - **Canvas Visualization (`WaveformDisplay.tsx`, `SpectrumChart.tsx`):**
   - `requestAnimationFrame` `<canvas>` waveform and 0.5–65 Hz Welch PSD rendering using zero-GC `Float64Array` display windows; zero horizontal overflow across `1366×768`, `1600×900`, and `1920×1080`.
 
@@ -41,11 +42,12 @@
 ## Current Limitations
 
 1. **No physical hardware connectivity (Phases 4–6, 12):** BrainBit Headband Pro (3 units shipped), Backyard Brains Spiker:bit (`SpikerBitProvider`), micro:bit V2, Hummingbird Bit, Finch 2, ESP32, and AiHand remain disconnected/planned.
-2. **No proprietary EEG mental-state metrics:** Spectral calculations expose objective band powers and peak frequencies only; BrainBit focus/relaxation indices remain deferred to Phase 5 (experimental-only labeling).
-3. **Google Blockly execution is not installed (Phase 3):** Code Studio prepares the workspace shell and reads saved local calibration thresholds without running Blockly yet.
-4. **3D prosthetic hand simulator is not installed (Phase 8A):** Three.js / React Three Fiber remains deferred until Phase 8A, prior to Phase 12 physical robotic hand integration.
-5. **Vercel deployment guard unverified on `main`:** Cannot inspect or modify NeuroLab Vercel Dashboard settings from local GitHub/CLI tooling.
-6. **Windows Smart App Control Rollup workaround:** `package.json` retains `rollup` override to `npm:@rollup/wasm-node@4.68.9`.
+2. **No Game Studio / NeuroJump integration yet (Phase 2A):** Game Studio navigation, universal game adapter, Phaser, and Pillowfort game dependencies are intentionally deferred until separate Phase 2A authorization.
+3. **No proprietary EEG mental-state metrics:** Spectral calculations expose objective band powers and peak frequencies only; BrainBit focus/relaxation indices remain deferred to Phase 5 (experimental-only labeling).
+4. **Google Blockly execution is not installed (Phase 3):** Code Studio prepares the workspace shell and reads saved local calibration thresholds without running Blockly yet.
+5. **3D prosthetic hand simulator is not installed (Phase 8A):** Three.js / React Three Fiber remains deferred until Phase 8A, prior to Phase 12 physical robotic hand integration.
+6. **Vercel deployment guard unverified on `main`:** Cannot inspect or modify NeuroLab Vercel Dashboard settings from local GitHub/CLI tooling.
+7. **Windows Smart App Control Rollup workaround:** `package.json` retains `rollup` override to `npm:@rollup/wasm-node@4.68.9`.
 
 ---
 
@@ -60,12 +62,7 @@
 ## Files Added / Modified in Phase 2
 
 - `src/common/types/signal.types.ts`
-- `src/services/signals/RingBuffer.ts` (new)
-- `src/services/signals/SignalProcessing.ts`
-- `src/services/signals/SyntheticProviders.ts` (new)
-- `src/services/signals/SignalProvider.ts`
-- `src/services/signals/SignalRecorder.ts` (new)
-- `src/services/signals/SignalSessionService.ts` (new)
+- `src/services/signals/RingBuffer.ts` (new), `SignalProvider.ts`, `SignalProcessing.ts`, `SyntheticProviders.ts` (new), `PlaybackProvider.ts` (new), `SignalRecorder.ts` (new), `SignalSessionService.ts` (new), `src/services/signals/index.ts` (new)
 - `src/services/safety/SafetyManager.ts`, `src/app/providers/SafetyContext.ts`, `src/app/providers/SafetyProvider.tsx`
 - `src/features/signal-lab/SignalLabPage.tsx`, `src/features/signal-lab/SignalLabPage.module.css`
 - `src/features/signal-lab/components/WaveformDisplay.tsx`, `SpectrumChart.tsx` (new), `FrequencyBands.tsx`, `ElectrodeContactPanel.tsx`, `SignalQualityPanel.tsx`, `CalibrationModal.tsx` (new), `PlaybackBar.tsx` (new), `SignalLabComponents.module.css`
@@ -81,19 +78,19 @@
 |---|---|---|
 | TypeScript | `npm run type-check` (`tsc --noEmit`) | ✅ Pass (0 errors) |
 | ESLint | `npm run lint` (`--max-warnings 0`) | ✅ Pass (0 errors, 0 warnings) |
-| Unit & DSP Tests | `npm test` (`vitest run`) | ✅ Pass — 6 files, 32 tests passed |
-| Production Build | `npm run build` (`tsc -b && vite build`) | ✅ Pass (`dist/` built cleanly in 4.35s) |
+| Unit & DSP Tests | `npm test` (`vitest run`) | ✅ Pass — 6 files, 33 tests passed |
+| Production Build | `npm run build` (`tsc -b && vite build`) | ✅ Pass — built cleanly into `dist/` |
 | Browser E2E | `npx playwright test` (`1366×768`, `1600×900`, `1920×1080`) | ✅ Pass — 24 / 24 Chrome tests passed |
-| DSP CPU Benchmark | 250 ticks (10s @ 250 Hz EEG + Welch PSD + 500 Hz EMG) | ✅ `46.75 ms` total (`0.187 ms` / 40 ms tick) |
-| Chrome Runtime Perf | 4.0s live Combined stream via CDP on `vite preview` | ✅ `298.32 ms` script time over 4s (`6.77 MB` JS heap, `-0.24 MB` delta, 0 console errors) |
-| Clean Linux CI | `.github/workflows/ci.yml` (`ubuntu-latest`, Node 24) | Verify URL from Phase 2 PR below |
+| DSP CPU Benchmark | 250 ticks (10s @ 250 Hz EEG + Welch PSD + 500 Hz EMG) | ✅ `74.72 ms` total (`0.2989 ms` / 40 ms tick) |
+| Chrome Runtime Perf | 4.0s live Combined stream via CDP on `vite preview` | ✅ `318.06 ms` script time over 4s (`9.39 MB` JS heap end, `0` console errors) |
+| Clean Linux CI | `.github/workflows/ci.yml` (`ubuntu-latest`, Node 24) | Verify on PR #2 (`https://github.com/Midnight-Ramen/NeuroLab/pull/2`) |
 
 ---
 
-## Exact Next Milestone — Phase 3
+## Exact Next Milestone — Phase 2A (Before Phase 3)
 
-**Branch:** `feat/phase-03-blockly` (after Phase 2 PR review/approval and Vercel `main` guard confirmation)  
+**Branch:** `feat/phase-02a-game-studio` (after Phase 2 independent acceptance & separate Phase 2A specification)  
 **Scope:**
-1. Integrate Google Blockly into Code Studio (`BlocklyBridge`, `RuleEngine`, `ActionEngine`)
-2. Bind hardware-independent synthetic/calibrated EEG & EMG streams into live rule evaluation
-3. Control interactive Virtual LED and Virtual Servo outputs gated strictly by `SafetyManager`
+1. Integrate the Google Pillowfort-generated TypeScript/Phaser game **NeuroJump** via its external JavaScript controller (`jump`, `speed`, `difficulty`, `pause`, `reset`, level selection, gameplay events).
+2. Implement a universal hardware-independent game adapter consuming `@/services/signals` (`SignalSessionService` calibrated EMG activation, EMG threshold events, EEG band powers, quality/freshness, calibration state, synthetic/playback providers) and `SafetyManager` STOP state with zero direct Signal Lab UI coupling.
+3. Subsequent milestone after Phase 2A: **Phase 3** (`feat/phase-03-blockly` — Blockly runtime + Virtual LED/Servo).

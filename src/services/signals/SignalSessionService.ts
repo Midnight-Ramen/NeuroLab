@@ -1,7 +1,48 @@
-import type { SignalQualityReport } from '@/common/types/signal.types'
+import type {
+  CalibrationProfile,
+  EEGSample,
+  EMGSample,
+  FrequencyBandPower,
+  SignalQualityReport,
+} from '@/common/types/signal.types'
+import type { SafetySnapshot } from '@/common/types/safety.types'
 import { diagnosticsService } from '@/services/diagnostics/DiagnosticsService'
 import { safetyManager } from '@/services/safety/SafetyManager'
+import { calibrationStore } from './SignalProcessing'
 import { SIGNAL_MAX_AGE_MS } from './SignalProvider'
+
+export type SignalStreamSourceKind = 'idle' | 'synthetic' | 'playback' | 'hardware'
+
+export interface SignalTelemetrySnapshot {
+  sourceKind: SignalStreamSourceKind
+  isSimulated: boolean
+  quality: SignalQualityReport
+  calibration: {
+    eeg: CalibrationProfile | null
+    emg: CalibrationProfile | null
+  }
+  eeg: EEGSample | null
+  bands: FrequencyBandPower[]
+  peakFreqHz: number
+  emg: {
+    sample: EMGSample | null
+    calibratedActivation: number
+    thresholdActive: boolean
+    thresholdJustTriggered: boolean
+    thresholdEventCount: number
+  }
+  safety: SafetySnapshot
+}
+
+export interface PublishTelemetryInput {
+  sourceKind: SignalStreamSourceKind
+  isSimulated: boolean
+  quality: Omit<SignalQualityReport, 'freshnessAgeMs' | 'isFresh'>
+  eeg?: EEGSample | null
+  bands?: FrequencyBandPower[]
+  peakFreqHz?: number
+  emg?: EMGSample | null
+}
 
 const DEFAULT_REPORT: SignalQualityReport = {
   overall: 'good',
@@ -12,6 +53,34 @@ const DEFAULT_REPORT: SignalQualityReport = {
   lastSampleTimestamp: null,
   freshnessAgeMs: null,
   isFresh: true,
+}
+
+const DEFAULT_BANDS: FrequencyBandPower[] = [
+  { band: 'delta', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+  { band: 'theta', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+  { band: 'alpha', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+  { band: 'beta', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+  { band: 'gamma', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+]
+
+function buildDefaultTelemetry(): SignalTelemetrySnapshot {
+  return {
+    sourceKind: 'idle',
+    isSimulated: true,
+    quality: DEFAULT_REPORT,
+    calibration: calibrationStore.getSnapshot(),
+    eeg: null,
+    bands: DEFAULT_BANDS,
+    peakFreqHz: 0,
+    emg: {
+      sample: null,
+      calibratedActivation: 0,
+      thresholdActive: false,
+      thresholdJustTriggered: false,
+      thresholdEventCount: 0,
+    },
+    safety: safetyManager.getSnapshot(),
+  }
 }
 
 type SessionListener = () => void
@@ -33,40 +102,97 @@ export function evaluateSignalFreshness(
 }
 
 /**
- * Coordinates signal freshness watchdog updates into the singleton SafetyManager
- * and notifies Signal Lab / shell status subscribers without coupling features directly.
+ * Headless runtime hub publishing calibrated EEG/EMG telemetry, threshold rising-edge
+ * events, freshness watchdog state, calibration snapshots, and SafetyManager state so any
+ * future consumer (Game Studio Phase 2A / NeuroJump, Blockly Phase 3) remains UI-independent.
  */
 class SignalSessionService {
   private report: SignalQualityReport = DEFAULT_REPORT
-  private listeners = new Set<SessionListener>()
+  private telemetry: SignalTelemetrySnapshot = buildDefaultTelemetry()
+  private qualityListeners = new Set<SessionListener>()
+  private telemetryListeners = new Set<SessionListener>()
   private wasFresh = true
+  private prevThresholdActive = false
+  private thresholdEventCount = 0
+
+  constructor() {
+    calibrationStore.subscribe(() => {
+      this.telemetry = {
+        ...this.telemetry,
+        calibration: calibrationStore.getSnapshot(),
+      }
+      this.notifyTelemetry()
+    })
+    safetyManager.subscribe(() => {
+      this.telemetry = {
+        ...this.telemetry,
+        safety: safetyManager.getSnapshot(),
+      }
+      this.notifyTelemetry()
+    })
+  }
 
   getSnapshot = (): SignalQualityReport => {
     return this.report
   }
 
+  getTelemetry = (): SignalTelemetrySnapshot => {
+    return this.telemetry
+  }
+
+  getCalibrationState(): { eeg: CalibrationProfile | null; emg: CalibrationProfile | null } {
+    return calibrationStore.getSnapshot()
+  }
+
+  getSafetySnapshot(): SafetySnapshot {
+    return safetyManager.getSnapshot()
+  }
+
   subscribe = (listener: SessionListener): () => void => {
-    this.listeners.add(listener)
+    this.qualityListeners.add(listener)
     return () => {
-      this.listeners.delete(listener)
+      this.qualityListeners.delete(listener)
     }
   }
 
-  updateReport(next: Omit<SignalQualityReport, 'freshnessAgeMs' | 'isFresh'>, nowMs = Date.now()): SignalQualityReport {
-    const { isFresh, ageMs } = evaluateSignalFreshness(
-      next.lastSampleTimestamp,
+  subscribeTelemetry = (listener: SessionListener): () => void => {
+    this.telemetryListeners.add(listener)
+    return () => {
+      this.telemetryListeners.delete(listener)
+    }
+  }
+
+  /** Backward-compatible quality-only update helper. */
+  updateReport(
+    next: Omit<SignalQualityReport, 'freshnessAgeMs' | 'isFresh'>,
+    nowMs = Date.now(),
+  ): SignalQualityReport {
+    return this.publishTelemetry(
+      {
+        sourceKind: next.lastSampleTimestamp !== null ? 'synthetic' : 'idle',
+        isSimulated: true,
+        quality: next,
+      },
       nowMs,
-      next.dropoutActive,
+    ).quality
+  }
+
+  /** Publishes unified calibrated telemetry and updates SafetyManager freshness atomically. */
+  publishTelemetry(input: PublishTelemetryInput, nowMs = Date.now()): SignalTelemetrySnapshot {
+    const { isFresh, ageMs } = evaluateSignalFreshness(
+      input.quality.lastSampleTimestamp,
+      nowMs,
+      input.quality.dropoutActive,
     )
 
-    // Only treat aged timestamps (> 750 ms) or explicit dropout as stale when a stream was active
     const effectiveFresh =
-      next.dropoutActive || (next.lastSampleTimestamp !== null && ageMs !== null && ageMs > SIGNAL_MAX_AGE_MS)
+      input.quality.dropoutActive ||
+      (input.quality.lastSampleTimestamp !== null && ageMs !== null && ageMs > SIGNAL_MAX_AGE_MS)
         ? false
         : isFresh
 
     this.report = {
-      ...next,
+      ...input.quality,
       freshnessAgeMs: ageMs,
       isFresh: effectiveFresh,
     }
@@ -86,23 +212,63 @@ class SignalSessionService {
       safetyManager.setSignalFreshness(effectiveFresh)
     }
 
-    this.notify()
-    return this.report
+    const emgSample = input.emg === undefined ? this.telemetry.emg.sample : input.emg
+    const currentThresh = Boolean(emgSample?.thresholdActive) && effectiveFresh
+    const justTriggered = !this.prevThresholdActive && currentThresh
+    if (justTriggered) {
+      this.thresholdEventCount += 1
+    }
+    this.prevThresholdActive = currentThresh
+
+    this.telemetry = {
+      sourceKind: input.sourceKind,
+      isSimulated: input.isSimulated,
+      quality: this.report,
+      calibration: calibrationStore.getSnapshot(),
+      eeg: input.eeg === undefined ? this.telemetry.eeg : input.eeg,
+      bands: input.bands ?? this.telemetry.bands,
+      peakFreqHz: input.peakFreqHz ?? this.telemetry.peakFreqHz,
+      emg: {
+        sample: emgSample,
+        calibratedActivation: effectiveFresh ? (emgSample?.normalizedActivation ?? 0) : 0,
+        thresholdActive: currentThresh,
+        thresholdJustTriggered: justTriggered,
+        thresholdEventCount: this.thresholdEventCount,
+      },
+      safety: safetyManager.getSnapshot(),
+    }
+
+    this.notifyQuality()
+    this.notifyTelemetry()
+    return this.telemetry
   }
 
-  /** Restores neutral non-stale state when Signal Lab stream is not running or tests reset. */
+  /** Restores neutral non-stale state when streams are torn down or tests reset. */
   resetToIdle(): void {
     this.wasFresh = true
+    this.prevThresholdActive = false
+    this.thresholdEventCount = 0
     this.report = DEFAULT_REPORT
     safetyManager.setSignalFreshness(true)
-    this.notify()
+    this.telemetry = buildDefaultTelemetry()
+    this.notifyQuality()
+    this.notifyTelemetry()
   }
 
-  private notify(): void {
-    for (const listener of this.listeners) {
+  private notifyQuality(): void {
+    for (const listener of this.qualityListeners) {
+      listener()
+    }
+  }
+
+  private notifyTelemetry(): void {
+    for (const listener of this.telemetryListeners) {
       listener()
     }
   }
 }
 
 export const signalSessionService = new SignalSessionService()
+
+// FUTURE: Phase 2A — Universal GameInputBridge consuming signalSessionService telemetry without UI imports
+// FUTURE: Phase 3 — Blockly RuleEngine consuming signalSessionService telemetry & EMG threshold events

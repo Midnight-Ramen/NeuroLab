@@ -15,12 +15,8 @@ import { Button } from '@/common/components/Button'
 import { useProject } from '@/app/providers/ProjectContext'
 import { useSafety } from '@/app/providers/SafetyContext'
 import { EEG_CHANNEL_LABELS } from '@/services/signals/SignalProvider'
-import { Float64RingBuffer } from '@/services/signals/RingBuffer'
-import {
-  WelchBandPowerAnalyzer,
-  calibrationStore,
-  computeArtifactScore,
-} from '@/services/signals/SignalProcessing'
+import { calibrationStore } from '@/services/signals/SignalProcessing'
+import { PlaybackSignalProvider } from '@/services/signals/PlaybackProvider'
 import {
   SyntheticEEGProvider,
   SyntheticEMGProvider,
@@ -48,6 +44,8 @@ const subscribeCalibration = calibrationStore.subscribe
 const getCalibrationSnapshot = calibrationStore.getSnapshot
 const subscribeSession = signalSessionService.subscribe
 const getSessionSnapshot = signalSessionService.getSnapshot
+const subscribeTelemetry = signalSessionService.subscribeTelemetry
+const getTelemetrySnapshot = signalSessionService.getTelemetry
 
 export default function SignalLabPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -59,6 +57,7 @@ export default function SignalLabPage() {
   const { isArmed, isStopped, arm, disarm } = useSafety()
   const calibration = useSyncExternalStore(subscribeCalibration, getCalibrationSnapshot)
   const qualityReport = useSyncExternalStore(subscribeSession, getSessionSnapshot)
+  const telemetry = useSyncExternalStore(subscribeTelemetry, getTelemetrySnapshot)
 
   // Live synthetic generator configuration
   const [streaming, setStreaming] = useState(true)
@@ -98,7 +97,6 @@ export default function SignalLabPage() {
     thresholdActive: false,
     rms: 4.1,
   })
-  const [emgEventCount, setEmgEventCount] = useState(0)
   const [bandResult, setBandResult] = useState<BandPowerResult>(() => ({
     bands: [
       { band: 'delta', power: 0.14, powerDb: -8.5 },
@@ -127,14 +125,8 @@ export default function SignalLabPage() {
     Array.from({ length: 8 }, () => new Float64Array(EEG_DISPLAY_SAMPLES)),
   )
   const emgWindowRef = useRef<Float64Array>(new Float64Array(EMG_DISPLAY_SAMPLES))
-  const playbackEegBufsRef = useRef<Float64RingBuffer[]>(
-    Array.from({ length: 8 }, () => new Float64RingBuffer(512)),
-  )
-  const playbackEmgBufRef = useRef<Float64RingBuffer>(new Float64RingBuffer(EMG_DISPLAY_SAMPLES))
-  const playbackAnalyzerRef = useRef(new WelchBandPowerAnalyzer(250, 256))
-  const playbackCursorRef = useRef({ eegIdx: 0, emgIdx: 0 })
+  const playbackProviderRef = useRef<PlaybackSignalProvider | null>(null)
   const recorderRef = useRef(new SignalSessionRecorder())
-  const prevThreshRef = useRef(false)
 
   useEffect(() => {
     const paramMode = searchParams.get('mode')
@@ -191,10 +183,6 @@ export default function SignalLabPage() {
     const emgSample = emgProv.getLatestEMG()
     if (emgSample) {
       setLatestEmgSample(emgSample)
-      if (!prevThreshRef.current && emgSample.thresholdActive) {
-        setEmgEventCount(cnt => cnt + 1)
-      }
-      prevThreshRef.current = emgSample.thresholdActive
     }
     setFrameRevision(r => (r + 1) % 1_000_000)
   }, [])
@@ -207,6 +195,7 @@ export default function SignalLabPage() {
     return () => {
       void eegProv?.stop()
       void emgProv?.stop()
+      void playbackProviderRef.current?.stop()
       signalSessionService.resetToIdle()
     }
   }, [copyLiveWindowsToDisplay])
@@ -220,14 +209,22 @@ export default function SignalLabPage() {
     if (!eegProv || !emgProv) return
 
     if (!streaming) {
-      signalSessionService.updateReport(
+      signalSessionService.publishTelemetry(
         {
-          overall: eegProv.getOverallQuality(),
-          channels: eegProv.getChannelQuality(),
-          artifactMode,
-          artifactScore: eegProv.getArtifactScore(),
-          dropoutActive: artifactMode === 'dropout',
-          lastSampleTimestamp: null,
+          sourceKind: 'idle',
+          isSimulated: true,
+          quality: {
+            overall: eegProv.getOverallQuality(),
+            channels: eegProv.getChannelQuality(),
+            artifactMode,
+            artifactScore: eegProv.getArtifactScore(),
+            dropoutActive: artifactMode === 'dropout',
+            lastSampleTimestamp: null,
+          },
+          eeg: eegProv.getLatestEEG(),
+          bands: eegProv.getLatestBandResult().bands,
+          peakFreqHz: eegProv.getLatestBandResult().peakFreqHz,
+          emg: emgProv.getLatestEMG(),
         },
         Date.now(),
       )
@@ -252,15 +249,24 @@ export default function SignalLabPage() {
       const lastTs = mode === 'emg'
         ? emgProv.getLastSampleTimestamp()
         : eegProv.getLastSampleTimestamp()
+      const currentBands = eegProv.getLatestBandResult()
 
-      signalSessionService.updateReport(
+      signalSessionService.publishTelemetry(
         {
-          overall: eegProv.getOverallQuality(),
-          channels: eegProv.getChannelQuality(),
-          artifactMode,
-          artifactScore: eegProv.getArtifactScore(),
-          dropoutActive: artifactMode === 'dropout',
-          lastSampleTimestamp: lastTs,
+          sourceKind: 'synthetic',
+          isSimulated: true,
+          quality: {
+            overall: eegProv.getOverallQuality(),
+            channels: eegProv.getChannelQuality(),
+            artifactMode,
+            artifactScore: eegProv.getArtifactScore(),
+            dropoutActive: artifactMode === 'dropout',
+            lastSampleTimestamp: lastTs,
+          },
+          eeg: eegProv.getLatestEEG(),
+          bands: currentBands.bands,
+          peakFreqHz: currentBands.peakFreqHz,
+          emg: emgProv.getLatestEMG(),
         },
         now,
       )
@@ -269,72 +275,79 @@ export default function SignalLabPage() {
     return () => window.clearInterval(stepId)
   }, [activePlayback, artifactMode, copyLiveWindowsToDisplay, mode, streaming])
 
-  // Playback loop for recorded local sessions
+  // Playback loop delegated cleanly to PlaybackSignalProvider
   useEffect(() => {
-    if (!activePlayback || !playbackPlaying) return
+    const provider = playbackProviderRef.current
+    if (!activePlayback || !provider) return
 
-    const id = window.setInterval(() => {
-      const rec = activePlayback
-      const eegStep = Math.max(1, Math.round(10 * playbackSpeed))
-      const emgStep = Math.max(1, Math.round(20 * playbackSpeed))
-      const eegLen = rec.eegSamples.length
-      const emgLen = rec.emgSamples.length
-
-      if (eegLen > 0) {
-        for (let s = 0; s < eegStep; s += 1) {
-          const idx = playbackCursorRef.current.eegIdx % eegLen
-          const frame = rec.eegSamples[idx]
-          playbackCursorRef.current.eegIdx = (idx + 1) % eegLen
-          if (frame) {
-            for (let c = 0; c < 8; c += 1) {
-              playbackEegBufsRef.current[c]?.push(frame.channels[c] ?? 0)
-            }
-            if (s === eegStep - 1) setLatestEegValues([...frame.channels])
-          }
-        }
-        for (let c = 0; c < 8; c += 1) {
-          const target = eegWindowsRef.current[c]
-          const buf = playbackEegBufsRef.current[c]
-          if (target && buf) buf.copyLatestInto(target)
-        }
-        const o1 = playbackEegBufsRef.current[4]?.toArray(512) ?? []
-        if (o1.length >= 64) {
-          const res = playbackAnalyzerRef.current.analyzeChannel(o1, false)
-          setBandResult(res)
-        }
-      }
-
-      if (emgLen > 0) {
-        for (let s = 0; s < emgStep; s += 1) {
-          const idx = playbackCursorRef.current.emgIdx % emgLen
-          const frame = rec.emgSamples[idx]
-          playbackCursorRef.current.emgIdx = (idx + 1) % emgLen
-          if (frame) {
-            playbackEmgBufRef.current.push(frame.raw ?? (frame.musclePower / 1023) * 60)
-            if (s === emgStep - 1) setLatestEmgSample(frame)
-          }
-        }
-        playbackEmgBufRef.current.copyLatestInto(emgWindowRef.current)
-      }
-
-      const ratio = eegLen > 0
-        ? playbackCursorRef.current.eegIdx / eegLen
-        : emgLen > 0
-          ? playbackCursorRef.current.emgIdx / emgLen
-          : 0
-      setPlaybackProgress(ratio)
-      setFrameRevision(r => (r + 1) % 1_000_000)
-
-      signalSessionService.updateReport(
+    if (!playbackPlaying) {
+      signalSessionService.publishTelemetry(
         {
-          overall: 'good',
-          channels: EEG_CHANNEL_LABELS.map((_, channel) => ({ channel, quality: 'good', impedance: 9000 })),
-          artifactMode: 'none',
-          artifactScore: computeArtifactScore(eegWindowsRef.current[0] ?? [], []),
-          dropoutActive: false,
-          lastSampleTimestamp: Date.now(),
+          sourceKind: 'playback',
+          isSimulated: true,
+          quality: {
+            overall: 'good',
+            channels: provider.getChannelQuality(),
+            artifactMode: 'none',
+            artifactScore: provider.getArtifactScore(),
+            dropoutActive: false,
+            lastSampleTimestamp: null,
+          },
+          eeg: provider.getLatestEEG(),
+          bands: provider.getLatestBandResult().bands,
+          peakFreqHz: provider.getLatestBandResult().peakFreqHz,
+          emg: provider.getLatestEMG(),
         },
         Date.now(),
+      )
+      return
+    }
+
+    provider.setSpeed(playbackSpeed)
+
+    const id = window.setInterval(() => {
+      const now = Date.now()
+      provider.stepPlayback(now, true)
+
+      for (let c = 0; c < 8; c += 1) {
+        const target = eegWindowsRef.current[c]
+        const buf = provider.getEEGChannelBuffer(c)
+        if (target && buf) buf.copyLatestInto(target)
+      }
+      provider.getEMGRawBuffer().copyLatestInto(emgWindowRef.current)
+
+      const eegLatest = provider.getLatestEEG()
+      if (eegLatest) setLatestEegValues([...eegLatest.channels])
+
+      const nextBandResult = provider.getLatestBandResult()
+      if (nextBandResult.sampleCount > 0) {
+        setBandResult(nextBandResult)
+      }
+
+      const emgLatest = provider.getLatestEMG()
+      if (emgLatest) setLatestEmgSample(emgLatest)
+
+      setPlaybackProgress(provider.getProgress())
+      setFrameRevision(r => (r + 1) % 1_000_000)
+
+      signalSessionService.publishTelemetry(
+        {
+          sourceKind: 'playback',
+          isSimulated: true,
+          quality: {
+            overall: 'good',
+            channels: provider.getChannelQuality(),
+            artifactMode: 'none',
+            artifactScore: provider.getArtifactScore(),
+            dropoutActive: false,
+            lastSampleTimestamp: now,
+          },
+          eeg: eegLatest,
+          bands: nextBandResult.bands,
+          peakFreqHz: nextBandResult.peakFreqHz,
+          emg: emgLatest,
+        },
+        now,
       )
     }, 40)
 
@@ -382,9 +395,7 @@ export default function SignalLabPage() {
     const rec = savedRecordings.find(r => r.metadata.id === id)
     if (!rec) return
     if (isRecording) handleToggleRecording()
-    for (const buf of playbackEegBufsRef.current) buf.clear()
-    playbackEmgBufRef.current.clear()
-    playbackCursorRef.current = { eegIdx: 0, emgIdx: 0 }
+    playbackProviderRef.current = new PlaybackSignalProvider(rec)
     setActivePlayback(rec)
     setPlaybackPlaying(true)
     setPlaybackProgress(0)
@@ -392,6 +403,7 @@ export default function SignalLabPage() {
   }
 
   function handleExitPlayback() {
+    playbackProviderRef.current = null
     setActivePlayback(null)
     setPlaybackPlaying(false)
     setPlaybackProgress(0)
@@ -399,11 +411,9 @@ export default function SignalLabPage() {
   }
 
   function handleSeekPlayback(progress: number) {
-    if (!activePlayback) return
-    const clamped = Math.max(0, Math.min(0.99, progress))
-    playbackCursorRef.current.eegIdx = Math.floor(clamped * activePlayback.eegSamples.length)
-    playbackCursorRef.current.emgIdx = Math.floor(clamped * activePlayback.emgSamples.length)
-    setPlaybackProgress(clamped)
+    if (!activePlayback || !playbackProviderRef.current) return
+    playbackProviderRef.current.seek(progress)
+    setPlaybackProgress(playbackProviderRef.current.getProgress())
   }
 
   function handleDeleteRecording(id: string) {
@@ -808,7 +818,7 @@ export default function SignalLabPage() {
                       <strong>
                         {latestEmgSample.thresholdActive
                           ? `Active (≥ ${activeCalibrationThreshold.toFixed(2)})`
-                          : 'Idle'} · #{emgEventCount}
+                          : 'Idle'} · #{telemetry.emg.thresholdEventCount}
                       </strong>
                     </div>
                   </div>

@@ -61,14 +61,21 @@ src/common/     ──▶ reusable UI primitives, hooks, shared types
 
 ---
 
-## Signal Architecture (Phase 2 / 5 / 6)
+## Signal Architecture (Phase 2 / 2A / 3 / 5 / 6)
 
 ```
-SignalProvider / EMGSignalProvider (hardware-independent interfaces)
-  ├── SyntheticEEGProvider (Phase 1 preview / Phase 2 ring-buffered)
-  ├── SyntheticEMGProvider (Phase 1 preview / Phase 2 ring-buffered)
+SignalProvider / EEGSignalProvider / EMGSignalProvider (hardware-independent interfaces via src/services/signals/index.ts)
+  ├── SyntheticEEGProvider (Phase 2: ring-buffered 250 Hz EEG + Welch PSD)
+  ├── SyntheticEMGProvider (Phase 2: ring-buffered 500 Hz EMG + RMS/calibrated activation)
+  ├── PlaybackSignalProvider (Phase 2: combined EEG/EMG local recording playback)
   ├── BrainBitProvider (Phase 5: Web Bluetooth, 3 shipped units)
   └── SpikerBitProvider (Phase 6: direct micro:bit BLE UART/custom GATT; no BlueBird)
+
+SignalSessionService (src/services/signals/SignalSessionService.ts — headless telemetry hub)
+  ├── Exposes SignalTelemetrySnapshot (calibrated EMG activation, EMG threshold edge/count, EEG bands, quality/freshness, calibration snapshot, SafetyManager state)
+  ├── consumed by SignalLabPage UI (Phase 2)
+  ├── FUTURE: Phase 2A — Universal Game Adapter & NeuroJump external controller (no Signal Lab UI coupling)
+  └── FUTURE: Phase 3 — Blockly RuleEngine
 ```
 
 EMG measurements strictly distinguish four layers (`EMGSample` in `src/common/types/signal.types.ts`):
@@ -99,10 +106,10 @@ OutputDeviceAdapter + DeviceRouter (hardware-independent interfaces)
 | Project Persistence | `src/services/project/ProjectStorage.ts` | Implemented (`localStorage`, JSON export/import, schema validation) |
 | Diagnostics & Station | `src/services/diagnostics/DiagnosticsService.ts` | Implemented (64-entry bounded log + station config) |
 | Signal Ring Buffers | `src/services/signals/RingBuffer.ts` | Implemented (`Float64RingBuffer`, `ObjectRingBuffer`) |
-| Signal Acquisition | `src/services/signals/SyntheticProviders.ts` & `SignalProvider.ts` | Implemented Phase 2 ring-buffered 250 Hz EEG & 500 Hz EMG providers + Phase 5/6 interfaces |
+| Signal Acquisition | `src/services/signals/SyntheticProviders.ts`, `PlaybackProvider.ts` & `SignalProvider.ts` | Implemented Phase 2 ring-buffered 250 Hz EEG, 500 Hz EMG, & local playback providers + Phase 5/6 interfaces |
 | Signal Processing | `src/services/signals/SignalProcessing.ts` | Implemented Radix-2 FFT, Welch PSD, 60 Hz IIR notch, EMG RMS, CalibrationStore (`// FUTURE: Phase 10`) |
-| Recording & Playback | `src/services/signals/SignalRecorder.ts` | Implemented local recording, validated JSON export/import, playback storage |
-| Freshness Watchdog | `src/services/signals/SignalSessionService.ts` | Implemented `SIGNAL_MAX_AGE_MS = 750` watchdog bridged to `SafetyManager` |
+| Recording & Playback | `src/services/signals/SignalRecorder.ts` & `PlaybackProvider.ts` | Implemented local recording, validated JSON export/import, reusable playback provider |
+| Freshness & Telemetry Hub | `src/services/signals/SignalSessionService.ts` & `src/services/signals/index.ts` | Implemented `SIGNAL_MAX_AGE_MS = 750` watchdog, calibrated/spectral telemetry snapshot & EMG threshold events wired to `SafetyManager` (`// FUTURE: Phase 2A`, `// FUTURE: Phase 3`) |
 | Device Adapters | `src/services/devices/DeviceAdapter.ts` | Boundary interfaces (`DeviceRouter`, `HardwareRequestGate`, `// FUTURE: Phase 4/12`) |
 | Blockly Programming | `src/services/programming/BlocklyBridge.ts` | Boundary interfaces (`// FUTURE: Phase 3`) |
 | Simulation Registry | `src/services/simulation/SimulationEnvironment.ts` | Boundary interfaces (`// FUTURE: Phase 3/8A/8B`) |

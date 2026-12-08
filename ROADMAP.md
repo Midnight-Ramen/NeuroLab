@@ -5,7 +5,8 @@
 | 0 | `feat/phase-01-foundation` | Architecture audit and repository foundation | ✅ Complete |
 | 1 | `feat/phase-01-foundation` | Modern application shell and design system | ✅ Complete |
 | 2 | `feat/phase-02-signal-lab` | Functional synthetic EEG/EMG Signal Lab and calibration | ✅ Complete |
-| 3 | `feat/phase-03-blockly` | Blockly runtime and basic virtual LED/servo outputs | 🔜 Next |
+| 2A | `feat/phase-02a-game-studio` | Game Studio & external game integration (`NeuroJump` via Pillowfort/Phaser + universal game adapter) | 🔜 Next (After Phase 2 Review) |
+| 3 | `feat/phase-03-blockly` | Blockly runtime and basic virtual LED/servo outputs | 📅 Planned |
 | 4 | `feat/phase-04-hardware` | Hummingbird, Finch (via BlueBird), and micro:bit V2 integration | 📅 Planned |
 | 5 | `feat/phase-05-brainbit` | BrainBit Headband Pro Web Bluetooth integration (3 units shipped) | 📅 Planned |
 | 6 | `feat/phase-06-spikerbit` | Backyard Brains Spiker:bit EMG (`SpikerBitProvider`, micro:bit BLE firmware, onboard `P0` servo) | 📅 Planned |
@@ -24,7 +25,13 @@
 - **No BlueBird for Spiker:bit:** Phase 6 uses direct micro:bit BLE (UART or custom GATT) via `SpikerBitProvider`, while Phase 4 preserves BlueBird Connector for Hummingbird and Finch hardware.
 - **No phase merges without approval.**
 
-## Phase 3 Scope (Next After Phase 2 Approval)
+## Phase 2A Scope (Next After Phase 2 Acceptance, Before Phase 3)
+
+- Separate authorization and detailed specification forthcoming.
+- Integrate the Google Pillowfort-generated TypeScript/Phaser game **NeuroJump** via its external JavaScript controller (`jump`, `speed`, `difficulty`, `pause`, `reset`, level selection, gameplay events).
+- Introduce a universal hardware-independent game adapter interface consuming NeuroLab's Phase 2 signal telemetry (`@services/signals`: calibrated EMG activation, EMG threshold events, EEG band power, quality/freshness, calibration state, synthetic/playback providers) and global `SafetyManager` STOP state without importing Signal Lab UI modules.
+
+## Phase 3 Scope (After Phase 2A)
 
 - Google Blockly workspace integration (`BlocklyBridge`) inside Code Studio
 - RuleEngine & ActionEngine runtime consuming hardware-independent EEG/EMG streams & calibrations

@@ -21,8 +21,8 @@ import {
   EEG_CHANNEL_LABELS,
   SIGNAL_MAX_AGE_MS,
   classifyImpedanceQuality,
+  type EEGSignalProvider,
   type EMGSignalProvider,
-  type SignalProvider,
   type SignalStreamFrame,
 } from './SignalProvider'
 
@@ -75,7 +75,7 @@ export interface SyntheticEEGConfig {
  * Ring-buffered 8-channel synthetic EEG acquisition provider running at 250 Hz.
  * Pre-computes true Hz multi-band oscillations, artifact injection, and Welch PSD.
  */
-export class SyntheticEEGProvider implements SignalProvider {
+export class SyntheticEEGProvider implements EEGSignalProvider {
   readonly id = 'synthetic-eeg'
   readonly name = 'Synthetic EEG (250 Hz)'
   readonly kind = 'eeg' as const
@@ -147,16 +147,16 @@ export class SyntheticEEGProvider implements SignalProvider {
     if (this.running) return
     this.running = true
     this.lastSampleTimestampMs = Date.now()
-    this.timerId = window.setInterval(() => {
+    this.timerId = globalThis.setInterval(() => {
       // 10 samples * 25 Hz tick = exact 250 Hz effective sample delivery
       this.stepSamples(10, Date.now(), true)
-    }, 40)
+    }, 40) as unknown as number
   }
 
   async stop(): Promise<void> {
     this.running = false
     if (this.timerId !== null) {
-      window.clearInterval(this.timerId)
+      globalThis.clearInterval(this.timerId)
       this.timerId = null
     }
   }
@@ -172,6 +172,10 @@ export class SyntheticEEGProvider implements SignalProvider {
 
   getLastSampleTimestamp(): number | null {
     return this.lastSampleTimestampMs
+  }
+
+  getLatestEEG(): EEGSample | null {
+    return this.latestSample
   }
 
   getLatestSample(): EEGSample | null {
@@ -434,16 +438,16 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
     if (this.running) return
     this.running = true
     this.lastSampleTimestampMs = Date.now()
-    this.timerId = window.setInterval(() => {
+    this.timerId = globalThis.setInterval(() => {
       // 20 samples * 25 Hz tick = exact 500 Hz effective sample rate
       this.stepSamples(20, Date.now(), true)
-    }, 40)
+    }, 40) as unknown as number
   }
 
   async stop(): Promise<void> {
     this.running = false
     if (this.timerId !== null) {
-      window.clearInterval(this.timerId)
+      globalThis.clearInterval(this.timerId)
       this.timerId = null
     }
   }
