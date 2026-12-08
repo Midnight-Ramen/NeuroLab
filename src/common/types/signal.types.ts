@@ -2,6 +2,8 @@ export type FrequencyBand = 'delta' | 'theta' | 'alpha' | 'beta' | 'gamma'
 
 export interface EEGSample {
   timestamp: number
+  /** Original recording epoch; playback timestamp is mapped to the current delivery clock. */
+  recordedTimestamp?: number
   /** 8-channel sample values in microvolts */
   channels: [number, number, number, number, number, number, number, number]
 }
@@ -15,6 +17,7 @@ export interface EEGSample {
  */
 export interface EMGSample {
   timestamp: number
+  recordedTimestamp?: number
   /** Raw ADC or millivolt sample when supported by hardware/firmware; null when envelope-only */
   raw: number | null
   /** Processed muscle power / envelope value (e.g. Spiker:bit 0..1023) */
@@ -98,6 +101,8 @@ export interface CalibrationProfile {
   activeMean: number
   activePeak: number
   threshold: number
+  /** Normalized release threshold; strictly below the rising threshold. */
+  releaseThreshold?: number
   baselineMean: number
   baselineStd: number
   capturedAt: string

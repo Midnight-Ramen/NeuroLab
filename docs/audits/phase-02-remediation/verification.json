@@ -1,0 +1,74 @@
+{
+  "kind": "Codex self-verification; independent acceptance pending",
+  "codeSha": "37ae83b6f93df20814e7cda124736bb56961c40b",
+  "baselineAuditSha": "93376a0458a92486d0d9d15c4aa519eca7024240",
+  "unit": {
+    "passed": 46,
+    "failed": 0
+  },
+  "originalAuditServiceUiNumerical": {
+    "passed": 36,
+    "failed": 0
+  },
+  "originalAuditBrowser": {
+    "passed": 18,
+    "failed": 0,
+    "casesPerViewport": 6,
+    "viewports": [
+      "1366x768",
+      "1600x900",
+      "1920x1080"
+    ]
+  },
+  "fullBrowser": {
+    "passed": 34,
+    "failed": 0,
+    "skipped": 2,
+    "skipReason": "One sustained 60-second case measured at 1366; functional cases run at all sizes"
+  },
+  "effectiveTypeCheck": "pass; one deliberate source error rejected and removed",
+  "lint": "pass",
+  "build": "pass",
+  "npmAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0
+  },
+  "sustainedWindows": {
+    "elapsedMs": 60094,
+    "scriptMilliseconds": 7302.691999999999,
+    "heapBefore": 5192884,
+    "heapAfter": 8260372,
+    "external": [],
+    "errors": []
+  },
+  "sustainedLinux": {
+    "elapsedMs": 60035,
+    "scriptMilliseconds": 3940.7850000000003,
+    "heapBefore": 4446640,
+    "heapAfter": 7949496,
+    "external": [],
+    "errors": [],
+    "runId": 47995623965,
+    "jobId": 147238138880
+  },
+  "linuxSuccessfulRuns": [
+    47995623965,
+    47995676101
+  ],
+  "scientific": {
+    "fftMaxError": 3.312905505481467e-13,
+    "welchMaxError": 1.3322676295501878e-15,
+    "parsevalError": 7.105427357601002e-15,
+    "dspPrefixSha256": "aa4783f2cb3aa3c583f4140deeab4cf7c73dc4622f051290fa6044eef2a0f129"
+  },
+  "privacy": "No unexpected requests or browser errors; existing Google Fonts GET requests contain no signal payload",
+  "limitations": [
+    "One-minute measurement and bounded-memory assertions are not a long-duration leak or low-end hardware certification",
+    "No controlled like-for-like performance comparison; final 1920px short sample differs from baseline 1366px workload",
+    "STOP durability requires available browser localStorage",
+    "Future external transport/adapters remain unimplemented and unauthorized"
+  ]
+}

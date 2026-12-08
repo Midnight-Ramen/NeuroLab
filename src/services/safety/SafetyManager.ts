@@ -6,6 +6,11 @@ import type {
 } from '@/common/types/safety.types'
 
 const MAX_SAFETY_EVENTS = 50
+const STOP_STORAGE_KEY = 'neurolab:safety:stop:v1'
+
+function readStopLatch(): boolean {
+  try { return localStorage.getItem(STOP_STORAGE_KEY) === 'stopped' } catch { return false }
+}
 
 type SafetyListener = (snapshot: SafetySnapshot) => void
 
@@ -19,12 +24,27 @@ type SafetyListener = (snapshot: SafetySnapshot) => void
  * - Stale or disconnected signals inhibit physical output commands.
  */
 class SafetyManager {
-  private safetyState: SafetyState = 'safe'
-  private stopLatch = false
-  private signalFresh = true
+  private stopLatch = readStopLatch()
+  private safetyState: SafetyState = this.stopLatch ? 'stopped' : 'safe'
+  private signalFresh = false
+  private freshnessCheck: (() => boolean) | null = null
   private events: SafetyEvent[] = []
   private listeners = new Set<SafetyListener>()
   private cachedSnapshot: SafetySnapshot | null = null
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', event => {
+        if (event.key === STOP_STORAGE_KEY && event.newValue === 'stopped') this.emergencyStop('STOP activated in another tab')
+      })
+    }
+  }
+
+  setFreshnessCheck(check: () => boolean): void { this.freshnessCheck = check }
+
+  private checkFreshness(): void {
+    if (this.freshnessCheck && !this.freshnessCheck()) this.setSignalFreshness(false)
+  }
 
   getSnapshot(): SafetySnapshot {
     if (!this.cachedSnapshot) {
@@ -71,12 +91,14 @@ class SafetyManager {
   emergencyStop(detail = 'User activated emergency STOP'): void {
     this.stopLatch = true
     this.safetyState = 'stopped'
+    try { localStorage.setItem(STOP_STORAGE_KEY, 'stopped') } catch { /* In-memory STOP still applies when browser storage is unavailable. */ }
     this.recordEvent('emergency-stop', detail)
     this.notify()
   }
 
   /** Attempt to arm outputs. Blocked if STOP latch is active or signal is stale. */
   arm(): boolean {
+    this.checkFreshness()
     if (this.stopLatch) {
       this.recordEvent('manual-arm', 'Arm rejected: STOP latch is active')
       this.notify()
@@ -97,6 +119,7 @@ class SafetyManager {
   reset(): void {
     this.stopLatch = false
     this.safetyState = 'safe'
+    try { localStorage.removeItem(STOP_STORAGE_KEY) } catch { /* Reload may remain stopped until storage can be cleared. */ }
     this.recordEvent('manual-reset', 'Safety state manually reset to safe (inactive)')
     this.notify()
   }
@@ -125,6 +148,7 @@ class SafetyManager {
    * Connection recovery NEVER automatically rearms physical movement.
    */
   handleDeviceDisconnected(deviceName: string): void {
+    this.signalFresh = false
     if (this.safetyState === 'armed') {
       this.safetyState = 'safe'
     }
@@ -133,6 +157,7 @@ class SafetyManager {
   }
 
   isOutputPermitted(): boolean {
+    this.checkFreshness()
     return this.safetyState === 'armed' && !this.stopLatch && this.signalFresh
   }
 
@@ -140,7 +165,8 @@ class SafetyManager {
   resetForTests(): void {
     this.safetyState = 'safe'
     this.stopLatch = false
-    this.signalFresh = true
+    this.signalFresh = false
+    try { localStorage.removeItem(STOP_STORAGE_KEY) } catch { /* Test storage may be unavailable. */ }
     this.events = []
     this.notify()
   }

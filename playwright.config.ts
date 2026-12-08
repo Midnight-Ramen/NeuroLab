@@ -7,7 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: 2,
   timeout: 45_000,
-  reporter: 'list',
+  reporter: [['list'], ['json', { outputFile: 'logs/phase2-audit/workflow-results.json' }]],
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'on-first-retry',

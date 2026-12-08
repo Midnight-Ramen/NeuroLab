@@ -15,6 +15,7 @@ interface CalibrationModalProps {
   onSignalTypeChange: (next: 'eeg' | 'emg') => void
   overallQuality: SignalQuality
   isFresh: boolean
+  sourceKey?: string
   existingProfile: CalibrationProfile | null
   readCurrentMetric: (signalType: 'eeg' | 'emg') => number
   onApplyPresetHint?: (phase: 'rest' | 'active', signalType: 'eeg' | 'emg') => void
@@ -30,6 +31,7 @@ export function CalibrationModal({
   onSignalTypeChange,
   overallQuality,
   isFresh,
+  sourceKey,
   existingProfile,
   readCurrentMetric,
   onApplyPresetHint,
@@ -42,9 +44,12 @@ export function CalibrationModal({
   const [savedProfile, setSavedProfile] = useState<CalibrationProfile | null>(null)
   const timerRef = useRef<number | null>(null)
   const restSamplesRef = useRef<number[]>([])
+  const currentRef = useRef({ readCurrentMetric, isFresh, overallQuality, signalType, open })
+  currentRef.current = { readCurrentMetric, isFresh, overallQuality, signalType, open }
+  const [captureError, setCaptureError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!open) {
+    {
       if (timerRef.current !== null) {
         window.clearInterval(timerRef.current)
         timerRef.current = null
@@ -56,8 +61,27 @@ export function CalibrationModal({
       setActiveSamples([])
       restSamplesRef.current = []
       setSavedProfile(null)
+      setCaptureError(null)
     }
-  }, [open])
+    return () => {
+      if (timerRef.current !== null) window.clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+  }, [open, signalType, sourceKey])
+
+  useEffect(() => {
+    if (!isFresh || overallQuality === 'no-contact' || overallQuality === 'poor') {
+      if (timerRef.current !== null) window.clearInterval(timerRef.current)
+      timerRef.current = null
+      restSamplesRef.current = []
+      setRestSamples([])
+      setActiveSamples([])
+      setCapturing(null)
+      setPhase('idle')
+      setProgress(0)
+      setCaptureError('Capture invalidated by signal loss or poor contact. Recapture both stages.')
+    }
+  }, [isFresh, overallQuality])
 
   function stopCaptureTimer() {
     if (timerRef.current !== null) {
@@ -68,6 +92,8 @@ export function CalibrationModal({
 
   function startCapture(stage: 'rest' | 'active') {
     stopCaptureTimer()
+    if (!contactReady || (stage === 'active' && !restSamplesRef.current.length)) return
+    setCaptureError(null)
     setCapturing(stage)
     setPhase(stage)
     setProgress(0)
@@ -75,7 +101,20 @@ export function CalibrationModal({
     const startedAt = Date.now()
 
     timerRef.current = window.setInterval(() => {
-      collected.push(readCurrentMetric(signalType))
+      const current = currentRef.current
+      const metric = current.readCurrentMetric(signalType)
+      if (!current.open || current.signalType !== signalType || !current.isFresh || current.overallQuality === 'poor' || current.overallQuality === 'no-contact' ||
+        !Number.isFinite(metric) || metric < 0 || metric > (signalType === 'emg' ? 1023 : 100)) {
+        stopCaptureTimer()
+        restSamplesRef.current = []
+        setRestSamples([])
+        setActiveSamples([])
+        setCapturing(null)
+        setPhase('idle')
+        setCaptureError('Invalid signal sample. Recapture both calibration stages.')
+        return
+      }
+      collected.push(metric)
       const elapsed = Date.now() - startedAt
       const pct = Math.min(100, Math.round((elapsed / CAPTURE_DURATION_MS) * 100))
       setProgress(pct)
@@ -90,6 +129,7 @@ export function CalibrationModal({
           setPhase('active')
         } else {
           setActiveSamples(collected)
+          try {
           const profile = buildCalibrationProfile(signalType, restSamplesRef.current, collected, true)
           calibrationStore.saveProfile(profile)
           setSavedProfile(profile)
@@ -100,6 +140,12 @@ export function CalibrationModal({
             `Rest ${profile.restMean.toFixed(1)}, active ${profile.activeMean.toFixed(1)}, threshold ${profile.threshold}`,
             'good',
           )
+          } catch (error) {
+            restSamplesRef.current = []
+            setRestSamples([])
+            setPhase('idle')
+            setCaptureError(error instanceof Error ? error.message : 'Invalid calibration. Recapture both stages.')
+          }
         }
       }
     }, SAMPLE_STEP_MS)
@@ -109,6 +155,7 @@ export function CalibrationModal({
     calibrationStore.clearProfile(signalType)
     setSavedProfile(null)
     setRestSamples([])
+    restSamplesRef.current = []
     setActiveSamples([])
     setPhase('idle')
     diagnosticsService.log(
@@ -119,7 +166,7 @@ export function CalibrationModal({
     )
   }
 
-  const contactReady = isFresh && overallQuality !== 'no-contact'
+  const contactReady = isFresh && overallQuality !== 'no-contact' && overallQuality !== 'poor'
   const restStats = restSamples.length > 0 ? computeMeanAndStd(restSamples) : null
   const activeStats = activeSamples.length > 0 ? computeMeanAndStd(activeSamples) : null
   const unitLabel = signalType === 'emg' ? 'power (0–1023)' : 'alpha %'
@@ -133,6 +180,7 @@ export function CalibrationModal({
       size="md"
     >
       <div className={styles.calBody}>
+        {captureError && <p role="alert">{captureError}</p>}
         <div className={styles.calHeaderRow}>
           <div className={styles.calModeTabs} role="tablist" aria-label="Calibration signal target">
             <button

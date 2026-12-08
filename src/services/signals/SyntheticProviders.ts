@@ -9,6 +9,8 @@ import type {
   SignalQuality,
 } from '@/common/types/signal.types'
 import { Float64RingBuffer } from './RingBuffer'
+import { providerRegistry } from './ProviderRegistry'
+import { ThresholdHysteresis } from './ThresholdHysteresis'
 import {
   BiquadNotchFilter,
   WelchBandPowerAnalyzer,
@@ -40,6 +42,15 @@ function deterministicNoise(sampleIndex: number, channel: number): number {
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v))
+}
+
+/** Deliver on the sample clock, not overlapping backdated wall-clock batches after timer jitter. */
+function timedBatch(previousMs: number | null, nowMs: number, rateHz: number) {
+  const period = 1000 / rateHz
+  const due = Math.floor((nowMs - (previousMs ?? nowMs)) / period)
+  if (due <= 0) return null
+  const limit = Math.round(rateHz * 0.16)
+  return { count: Math.min(limit, due), endMs: due > limit ? nowMs : previousMs! + due * period }
 }
 
 function getPresetBandGains(preset: EEGWavePreset): {
@@ -145,16 +156,18 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
 
   async start(): Promise<void> {
     if (this.running) return
+    providerRegistry.connect(this)
     this.running = true
     this.lastSampleTimestampMs = Date.now()
     this.timerId = globalThis.setInterval(() => {
-      // 10 samples * 25 Hz tick = exact 250 Hz effective sample delivery
-      this.stepSamples(10, Date.now(), true)
+      const batch = timedBatch(this.lastSampleTimestampMs, Date.now(), this.sampleRateHz)
+      if (batch) this.stepSamples(batch.count, batch.endMs, true)
     }, 40) as unknown as number
   }
 
   async stop(): Promise<void> {
     this.running = false
+    providerRegistry.disconnect(this)
     if (this.timerId !== null) {
       globalThis.clearInterval(this.timerId)
       this.timerId = null
@@ -166,7 +179,7 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
   }
 
   isFresh(nowMs = Date.now()): boolean {
-    if (this.lastSampleTimestampMs === null) return false
+    if (!this.running || this.lastSampleTimestampMs === null || nowMs < this.lastSampleTimestampMs) return false
     return nowMs - this.lastSampleTimestampMs <= SIGNAL_MAX_AGE_MS
   }
 
@@ -254,6 +267,7 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
       }
       if (notifyListeners) {
         this.latestBandResult = this.psdAnalyzer.analyzeChannel(new Float64Array(256), false)
+        for (const listener of this.listeners) listener({ timestamp: nowMs, isSimulated: true, quality: 'no-contact', artifactMode: 'dropout' })
       }
       return []
     }
@@ -334,6 +348,10 @@ export class SyntheticEEGProvider implements EEGSignalProvider {
         timestamp: nowMs,
         isSimulated: true,
         eeg: this.latestSample,
+        eegSamples: generated,
+        bandResult: this.latestBandResult,
+        artifactMode: this.config.artifactMode,
+        artifactScore: this.getArtifactScore(),
         bands: this.latestBandResult.bands,
         quality: this.getOverallQuality(),
       }
@@ -365,6 +383,7 @@ export interface SyntheticEMGConfig {
   contractionLevel: number
   noiseLevel: number
   thresholdNormalized: number
+  releaseThresholdNormalized?: number
   artifactMode: ArtifactSimulationMode
   notch60Hz: boolean
 }
@@ -375,6 +394,7 @@ export interface SyntheticEMGConfig {
  * calibrated normalized activation (0..1), and threshold event triggers.
  */
 export class SyntheticEMGProvider implements EMGSignalProvider {
+  private thresholdLatch = new ThresholdHysteresis()
   readonly id = 'synthetic-emg'
   readonly name = 'Synthetic EMG (500 Hz)'
   readonly kind = 'emg' as const
@@ -436,16 +456,19 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
 
   async start(): Promise<void> {
     if (this.running) return
+    providerRegistry.connect(this)
     this.running = true
     this.lastSampleTimestampMs = Date.now()
     this.timerId = globalThis.setInterval(() => {
-      // 20 samples * 25 Hz tick = exact 500 Hz effective sample rate
-      this.stepSamples(20, Date.now(), true)
+      const batch = timedBatch(this.lastSampleTimestampMs, Date.now(), this.sampleRateHz)
+      if (batch) this.stepSamples(batch.count, batch.endMs, true)
     }, 40) as unknown as number
   }
 
   async stop(): Promise<void> {
     this.running = false
+    this.thresholdLatch.reset()
+    providerRegistry.disconnect(this)
     if (this.timerId !== null) {
       globalThis.clearInterval(this.timerId)
       this.timerId = null
@@ -457,7 +480,7 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
   }
 
   isFresh(nowMs = Date.now()): boolean {
-    if (this.lastSampleTimestampMs === null) return false
+    if (!this.running || this.lastSampleTimestampMs === null || nowMs < this.lastSampleTimestampMs) return false
     return nowMs - this.lastSampleTimestampMs <= SIGNAL_MAX_AGE_MS
   }
 
@@ -498,6 +521,7 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
 
   stepSamples(count: number, nowMs = Date.now(), notifyListeners = true): EMGSample[] {
     if (this.config.artifactMode === 'dropout') {
+      this.thresholdLatch.reset()
       for (let s = 0; s < count; s += 1) {
         this.rawBuffer.push(0)
       }
@@ -509,6 +533,9 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
         normalizedActivation: 0,
         thresholdActive: false,
         rms: 0,
+      }
+      if (notifyListeners) {
+        for (const listener of this.listeners) listener({ timestamp: nowMs, isSimulated: true, quality: 'no-contact', artifactMode: 'dropout' })
       }
       return []
     }
@@ -580,7 +607,7 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
         raw,
         musclePower,
         normalizedActivation,
-        thresholdActive: normalizedActivation >= effectiveThreshold,
+        thresholdActive: this.thresholdLatch.update(normalizedActivation, effectiveThreshold, activeCal?.releaseThreshold ?? this.config.releaseThresholdNormalized ?? Math.max(0, effectiveThreshold - 0.05)),
         rms: Number(rms.toFixed(2)),
       }
       generated.push(emgSample)
@@ -595,6 +622,8 @@ export class SyntheticEMGProvider implements EMGSignalProvider {
         timestamp: nowMs,
         isSimulated: true,
         emg: this.latestSample,
+        emgSamples: generated,
+        artifactMode: this.config.artifactMode,
         quality: chQ,
       }
       for (const listener of this.listeners) {

@@ -7,6 +7,9 @@ import type {
   SignalRecording,
 } from '@/common/types/signal.types'
 import { Float64RingBuffer } from './RingBuffer'
+import { providerRegistry } from './ProviderRegistry'
+import { ThresholdHysteresis } from './ThresholdHysteresis'
+import { recordingTimeline } from './SignalRecorder'
 import {
   WelchBandPowerAnalyzer,
   calibrationStore,
@@ -44,11 +47,13 @@ const EMPTY_BAND_RESULT: BandPowerResult = {
  * Phase 2A) replay local recordings through one unified provider contract.
  */
 export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvider {
+  private thresholdLatch = new ThresholdHysteresis()
   readonly id: string
   readonly name: string
   readonly kind = 'combined' as const
   readonly isSimulated = true
   readonly sampleRateHz: number
+  readonly sampleRatesHz: { eeg: number; emg: number }
   readonly supportsRawSamples: boolean
 
   private readonly recording: SignalRecording
@@ -63,6 +68,11 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
   private timerId: number | null = null
   private playing = false
   private speed: 0.5 | 1 | 2 = 1
+  private positionMs = 0
+  private lastTickMs: number | null = null
+  private readonly durationMs: number
+  private readonly eegOffsets: number[]
+  private readonly emgOffsets: number[]
   private eegIdx = 0
   private emgIdx = 0
   private lastSampleTimestampMs: number | null = null
@@ -71,16 +81,29 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
   private latestBandResult: BandPowerResult = EMPTY_BAND_RESULT
 
   constructor(recording: SignalRecording) {
-    this.recording = recording
+    this.recording = structuredClone(recording)
+    const timeline = recordingTimeline(recording)
+    // JSON imports require strictly increasing timestamps. Trusted in-process legacy callers
+    // may supply repeated timestamps; use their declared sampling clock for that stream.
+    const offsets = (samples: { timestamp: number }[], rate: number) => {
+      const increasing = samples.every((sample, i) => !i || sample.timestamp > samples[i - 1]!.timestamp)
+      return samples.map((sample, i) => increasing ? sample.timestamp - timeline.startMs : i * 1000 / rate)
+    }
+    this.eegOffsets = offsets(recording.eegSamples, recording.metadata.eegSampleRateHz)
+    this.emgOffsets = offsets(recording.emgSamples, recording.metadata.emgSampleRateHz)
+    this.durationMs = Math.max(timeline.durationMs,
+      this.eegOffsets.length ? this.eegOffsets.at(-1)! + 1000 / recording.metadata.eegSampleRateHz : 0,
+      this.emgOffsets.length ? this.emgOffsets.at(-1)! + 1000 / recording.metadata.emgSampleRateHz : 0)
     this.id = `playback:${recording.metadata.id}`
     this.name = `Playback: ${recording.metadata.name}`
     this.sampleRateHz = recording.metadata.eegSampleRateHz || 250
+    this.sampleRatesHz = { eeg: recording.metadata.eegSampleRateHz, emg: recording.metadata.emgSampleRateHz }
     this.supportsRawSamples = recording.emgSamples.some(s => s.raw !== null)
     this.psdAnalyzer = new WelchBandPowerAnalyzer(this.sampleRateHz, 256)
   }
 
   getRecording(): SignalRecording {
-    return this.recording
+    return structuredClone(this.recording)
   }
 
   getSpeed(): 0.5 | 1 | 2 {
@@ -88,27 +111,40 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
   }
 
   setSpeed(nextSpeed: 0.5 | 1 | 2): void {
+    if (![0.5, 1, 2].includes(nextSpeed)) throw new Error('Playback speed must be 0.5, 1 or 2.')
     this.speed = nextSpeed
   }
 
-  getProgress(): number {
-    const eegLen = this.recording.eegSamples.length
-    const emgLen = this.recording.emgSamples.length
-    if (eegLen > 0) return this.eegIdx / eegLen
-    if (emgLen > 0) return this.emgIdx / emgLen
-    return 0
-  }
+  getProgress(): number { return this.durationMs > 0 ? this.positionMs / this.durationMs : 0 }
 
   seek(progressRatio: number): void {
-    const clamped = Math.max(0, Math.min(0.99, progressRatio))
-    this.eegIdx = Math.floor(clamped * this.recording.eegSamples.length)
-    this.emgIdx = Math.floor(clamped * this.recording.emgSamples.length)
+    if (!Number.isFinite(progressRatio)) throw new Error('Seek position must be finite.')
+    this.positionMs = Math.max(0, Math.min(1, progressRatio)) * this.durationMs
+    this.eegIdx = this.eegOffsets.findIndex(time => time >= this.positionMs)
+    this.emgIdx = this.emgOffsets.findIndex(time => time >= this.positionMs)
+    if (this.eegIdx < 0) this.eegIdx = this.eegOffsets.length
+    if (this.emgIdx < 0) this.emgIdx = this.emgOffsets.length
+    this.clearWindows()
+    this.lastTickMs = null
+    for (const listener of this.listeners) listener({ timestamp: Date.now(), isSimulated: true,
+      quality: 'no-contact', bands: [], bandResult: EMPTY_BAND_RESULT })
+  }
+
+  private clearWindows(): void {
+    for (const buffer of this.eegBuffers) buffer.clear()
+    this.emgBuffer.clear()
+    this.latestEegSample = null
+    this.latestEmgSample = null
+    this.latestBandResult = EMPTY_BAND_RESULT
+    this.lastSampleTimestampMs = null
+    this.thresholdLatch.reset()
   }
 
   async start(): Promise<void> {
     if (this.playing) return
+    providerRegistry.connect(this)
     this.playing = true
-    this.lastSampleTimestampMs = Date.now()
+    this.lastTickMs = Date.now()
     this.timerId = globalThis.setInterval(() => {
       this.stepPlayback(Date.now())
     }, 40) as unknown as number
@@ -116,6 +152,9 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
 
   async stop(): Promise<void> {
     this.playing = false
+    this.lastTickMs = null
+    this.thresholdLatch.reset()
+    providerRegistry.disconnect(this)
     if (this.timerId !== null) {
       globalThis.clearInterval(this.timerId)
       this.timerId = null
@@ -127,7 +166,7 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
   }
 
   isFresh(nowMs = Date.now()): boolean {
-    if (this.lastSampleTimestampMs === null) return false
+    if (!this.playing || this.lastSampleTimestampMs === null || nowMs < this.lastSampleTimestampMs) return false
     return nowMs - this.lastSampleTimestampMs <= SIGNAL_MAX_AGE_MS
   }
 
@@ -180,56 +219,53 @@ export class PlaybackSignalProvider implements EEGSignalProvider, EMGSignalProvi
    * and applying current active EMG calibration dynamically.
    */
   stepPlayback(nowMs = Date.now(), notifyListeners = true): SignalStreamFrame | null {
-    const eegLen = this.recording.eegSamples.length
-    const emgLen = this.recording.emgSamples.length
-    if (eegLen === 0 && emgLen === 0) return null
-
-    const eegStep = Math.max(1, Math.round(10 * this.speed))
-    const emgStep = Math.max(1, Math.round(20 * this.speed))
-
-    if (eegLen > 0) {
-      for (let s = 0; s < eegStep; s += 1) {
-        const frame = this.recording.eegSamples[this.eegIdx % eegLen]
-        this.eegIdx = (this.eegIdx + 1) % eegLen
-        if (frame) {
-          for (let c = 0; c < 8; c += 1) {
-            this.eegBuffers[c]?.push(frame.channels[c] ?? 0)
-          }
-          if (s === eegStep - 1) {
-            this.latestEegSample = { timestamp: nowMs, channels: [...frame.channels] }
-          }
-        }
-      }
-      const o1 = this.eegBuffers[4]?.toArray(512) ?? []
-      if (o1.length >= 64) {
-        this.latestBandResult = this.psdAnalyzer.analyzeChannel(o1, false)
-      }
+    if (this.durationMs <= 0) return null
+    const elapsedMs = this.lastTickMs === null || nowMs <= this.lastTickMs ? 40 : nowMs - this.lastTickMs
+    this.lastTickMs = nowMs
+    const advanceMs = elapsedMs * this.speed
+    let targetMs = this.positionMs + advanceMs
+    if (this.positionMs >= this.durationMs) {
+      this.positionMs = 0; this.eegIdx = 0; this.emgIdx = 0; this.clearWindows()
+      targetMs = advanceMs
     }
-
-    if (emgLen > 0) {
+    // A delayed tab can skip complete loops; process at most the tail and one current loop.
+    if (targetMs > this.durationMs && targetMs - this.durationMs >= this.durationMs) {
+      targetMs = this.durationMs + (targetMs % this.durationMs)
+    }
+    const consume = (endMs: number, wallEndMs: number) => {
+      let delivered = false
+      while (this.eegIdx < this.eegOffsets.length && this.eegOffsets[this.eegIdx]! < endMs) {
+        const index = this.eegIdx++
+        const recorded = this.recording.eegSamples[index]!
+        for (let c = 0; c < 8; c++) this.eegBuffers[c]?.push(recorded.channels[c]!)
+        this.latestEegSample = { ...recorded, channels: [...recorded.channels],
+          recordedTimestamp: recorded.timestamp, timestamp: wallEndMs - (endMs - this.eegOffsets[index]!) / this.speed }
+        delivered = true
+      }
       const emgCal = calibrationStore.getActiveProfile('emg')
-      for (let s = 0; s < emgStep; s += 1) {
-        const recorded = this.recording.emgSamples[this.emgIdx % emgLen]
-        this.emgIdx = (this.emgIdx + 1) % emgLen
-        if (recorded) {
-          this.emgBuffer.push(recorded.raw ?? (recorded.musclePower / 1023) * 60)
-          if (s === emgStep - 1) {
-            const norm = emgCal
-              ? Number(normalizeWithCalibration(recorded.musclePower, emgCal, 1023).toFixed(3))
-              : recorded.normalizedActivation
-            const threshold = emgCal?.threshold ?? 0.35
-            this.latestEmgSample = {
-              ...recorded,
-              timestamp: nowMs,
-              normalizedActivation: norm,
-              thresholdActive: norm >= threshold,
-            }
-          }
-        }
+      while (this.emgIdx < this.emgOffsets.length && this.emgOffsets[this.emgIdx]! < endMs) {
+        const index = this.emgIdx++
+        const recorded = this.recording.emgSamples[index]!
+        this.emgBuffer.push(recorded.raw ?? (recorded.musclePower / 1023) * 60)
+        const norm = emgCal ? Number(normalizeWithCalibration(recorded.musclePower, emgCal, 1023).toFixed(3)) : recorded.normalizedActivation
+        this.latestEmgSample = { ...recorded, recordedTimestamp: recorded.timestamp,
+          timestamp: wallEndMs - (endMs - this.emgOffsets[index]!) / this.speed,
+          normalizedActivation: norm,
+          thresholdActive: this.thresholdLatch.update(norm, emgCal?.threshold ?? 0.35, emgCal?.releaseThreshold) }
+        delivered = true
       }
+      if (delivered) this.lastSampleTimestampMs = Math.max(this.latestEegSample?.timestamp ?? -Infinity, this.latestEmgSample?.timestamp ?? -Infinity)
     }
-
-    this.lastSampleTimestampMs = nowMs
+    if (targetMs > this.durationMs) {
+      const remainder = targetMs - this.durationMs
+      consume(this.durationMs, nowMs - remainder / this.speed)
+      this.eegIdx = 0; this.emgIdx = 0; this.clearWindows()
+      targetMs = remainder
+    }
+    consume(targetMs, nowMs)
+    this.positionMs = targetMs
+    const o1 = this.eegBuffers[4]?.toArray(512) ?? []
+    if (o1.length >= 64) this.latestBandResult = this.psdAnalyzer.analyzeChannel(o1, false)
     const outFrame: SignalStreamFrame = {
       timestamp: nowMs,
       isSimulated: true,

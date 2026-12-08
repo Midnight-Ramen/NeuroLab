@@ -493,8 +493,17 @@ export function buildCalibrationProfile(
   activeSamples: ArrayLike<number>,
   isSimulated = true,
 ): CalibrationProfile {
+  const max = signalType === 'eeg' ? 100 : 1023
+  for (const samples of [restSamples, activeSamples]) {
+    if (!samples.length || Array.from(samples).some(v => !Number.isFinite(v) || v < 0 || v > max)) {
+      throw new Error(`Calibration requires finite ${signalType.toUpperCase()} samples in 0–${max}.`)
+    }
+  }
   const rest = computeMeanAndStd(restSamples)
   const active = computeMeanAndStd(activeSamples)
+  if (active.mean - rest.mean <= Math.max(0.01, 2 * rest.std)) {
+    throw new Error('Active baseline must exceed rest by more than the resting noise margin. Recapture both stages.')
+  }
 
   // Normalized threshold positioned safely above resting noise floor and below active mean
   let threshold = 0.35
@@ -509,9 +518,10 @@ export function buildCalibrationProfile(
     signalType,
     restMean: Number(rest.mean.toFixed(3)),
     restStd: Number(rest.std.toFixed(3)),
-    activeMean: Number(Math.max(rest.mean + 1e-2, active.mean).toFixed(3)),
+    activeMean: Number(active.mean.toFixed(3)),
     activePeak: Number(Math.max(active.mean, active.peak).toFixed(3)),
     threshold: Number(threshold.toFixed(2)),
+    releaseThreshold: Number(Math.max(0, threshold - 0.05).toFixed(2)),
     baselineMean: Number(rest.mean.toFixed(3)),
     baselineStd: Number(rest.std.toFixed(3)),
     capturedAt: new Date().toISOString(),
@@ -526,6 +536,20 @@ const CAL_STORAGE_KEYS: Record<'eeg' | 'emg', string> = {
 
 type CalibrationListener = () => void
 
+export function isValidCalibrationProfile(value: unknown, target?: 'eeg' | 'emg'): value is CalibrationProfile {
+  if (!value || typeof value !== 'object') return false
+  const p = value as CalibrationProfile
+  if ((p.signalType !== 'eeg' && p.signalType !== 'emg') || (target && target !== p.signalType)) return false
+  const max = p.signalType === 'eeg' ? 100 : 1023
+  return typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 200 &&
+    [p.restMean, p.activeMean, p.activePeak, p.baselineMean, p.restStd, p.baselineStd].every(n => Number.isFinite(n) && n >= 0 && n <= max) &&
+    p.activeMean - p.restMean > Math.max(0.01, 2 * p.restStd) && p.activePeak >= p.activeMean &&
+    p.baselineMean === p.restMean && p.baselineStd === p.restStd &&
+    Number.isFinite(p.threshold) && p.threshold > 0 && p.threshold <= 1 &&
+    (p.releaseThreshold === undefined || (Number.isFinite(p.releaseThreshold) && p.releaseThreshold >= 0 && p.releaseThreshold < p.threshold)) &&
+    typeof p.capturedAt === 'string' && Number.isFinite(Date.parse(p.capturedAt)) && p.isSimulated === true
+}
+
 export interface CalibrationSnapshot {
   eeg: CalibrationProfile | null
   emg: CalibrationProfile | null
@@ -535,28 +559,8 @@ function loadCalibrationFromStorage(signalType: 'eeg' | 'emg'): CalibrationProfi
   try {
     const raw = localStorage.getItem(CAL_STORAGE_KEYS[signalType])
     if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<CalibrationProfile>
-    if (
-      typeof parsed.id !== 'string' ||
-      typeof parsed.restMean !== 'number' ||
-      typeof parsed.activeMean !== 'number' ||
-      typeof parsed.threshold !== 'number'
-    ) {
-      return null
-    }
-    return {
-      id: parsed.id,
-      signalType,
-      restMean: parsed.restMean,
-      restStd: typeof parsed.restStd === 'number' ? parsed.restStd : 0,
-      activeMean: parsed.activeMean,
-      activePeak: typeof parsed.activePeak === 'number' ? parsed.activePeak : parsed.activeMean,
-      threshold: parsed.threshold,
-      baselineMean: typeof parsed.baselineMean === 'number' ? parsed.baselineMean : parsed.restMean,
-      baselineStd: typeof parsed.baselineStd === 'number' ? parsed.baselineStd : 0,
-      capturedAt: typeof parsed.capturedAt === 'string' ? parsed.capturedAt : new Date().toISOString(),
-      isSimulated: parsed.isSimulated ?? true,
-    }
+    const parsed: unknown = JSON.parse(raw)
+    return isValidCalibrationProfile(parsed, signalType) ? Object.freeze({ ...parsed }) : null
   } catch {
     return null
   }
@@ -580,6 +584,8 @@ class LocalCalibrationStore {
   }
 
   saveProfile(profile: CalibrationProfile): CalibrationProfile {
+    if (!isValidCalibrationProfile(profile)) throw new Error('Invalid synthetic calibration profile.')
+    profile = Object.freeze({ ...profile })
     if (profile.signalType === 'eeg') {
       this.eegProfile = profile
     } else {

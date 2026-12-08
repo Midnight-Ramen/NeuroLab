@@ -19,6 +19,8 @@ export {
   type SyntheticEMGConfig,
 } from './SyntheticProviders'
 export { PlaybackSignalProvider } from './PlaybackProvider'
+export { signalRuntime } from './SignalRuntime'
+export { ThresholdHysteresis } from './ThresholdHysteresis'
 export {
   Float64RingBuffer,
   ObjectRingBuffer,
@@ -45,6 +47,7 @@ export {
   SignalSessionRecorder,
   recordingStorage,
   validateRecordingJson,
+  recordingTimeline,
 } from './SignalRecorder'
 export {
   evaluateSignalFreshness,

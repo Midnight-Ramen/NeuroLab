@@ -63,6 +63,8 @@ src/common/     ──▶ reusable UI primitives, hooks, shared types
 
 ## Signal Architecture (Phase 2 / 2A / 3 / 5 / 6)
 
+Remediation adds an application-lifetime `SignalRuntime` and a single-owner `ProviderRegistry` between acquisition and `SignalSessionService`. Routes only configure and subscribe; they never acquire or tear down the application session. The hub independently tracks each stream's quality/validity/age, expires stale frames without a render, and gates the selected streams through SafetyManager. See [the versioned telemetry and recording contract](docs/SIGNAL_TELEMETRY.md). Phase 2A consumers and hardware providers below remain future boundaries.
+
 ```
 SignalProvider / EEGSignalProvider / EMGSignalProvider (hardware-independent interfaces via src/services/signals/index.ts)
   ├── SyntheticEEGProvider (Phase 2: ring-buffered 250 Hz EEG + Welch PSD)
@@ -141,3 +143,4 @@ Storage keys:
 - `neurolab:sidebar-collapsed` — sidebar collapse preference
 - `neurolab:calibration:eeg` / `neurolab:calibration:emg` — local baseline calibration profiles (Phase 2)
 - `neurolab:recordings` — saved synthetic session recordings (Phase 2)
+- `neurolab:safety:stop:v1` — stopped marker only; never armed (Phase 2 remediation)

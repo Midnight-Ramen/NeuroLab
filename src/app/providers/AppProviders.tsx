@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
 import { ProjectProvider } from './ProjectProvider'
 import { SafetyProvider } from './SafetyProvider'
 
@@ -7,6 +8,10 @@ interface AppProvidersProps {
 }
 
 export function AppProviders({ children }: AppProvidersProps) {
+  useEffect(() => {
+    signalRuntime.start()
+    return () => signalRuntime.stop()
+  }, [])
   return (
     <SafetyProvider>
       <ProjectProvider>

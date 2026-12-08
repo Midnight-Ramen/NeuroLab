@@ -2,7 +2,18 @@
 
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.
 
-## Current Independent Verdict — RED (2026-12-07)
+## Authorized remediation — self-verified, independent acceptance pending
+
+Verified code `37ae83b6f93df20814e7cda124736bb56961c40b`, draft [PR #3](https://github.com/Midnight-Ramen/NeuroLab/pull/3), readiness **YELLOW pending independent review**. Codex ownership is released. All A01–A15 fixes are implemented and self-verified; this does not replace independent acceptance. The final documentation/evidence checkpoint preserves identical implementation.
+
+- Unit/DSP/workflow/lifecycle: **46/46**. Original independent service/UI/numerical cases: **36/36**.
+- Original browser audit: **18/18** (six unchanged cases at each viewport); all 42 original cases retained. Full workflow browser suite: **34 pass, 2 intentional duplicate sustained-test skips**, zero failures.
+- Clean install, effective TypeScript with a deliberate negative control, ESLint and production build: pass. Full dependency audit: **0 vulnerabilities**; production versions unchanged.
+- One-minute Combined capture/navigation and headless lifecycle checks pass; three viewport screenshots inspected. Exact performance, source hashes, privacy observations, limits and all finding-by-finding results are in [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md) and [versioned evidence](docs/audits/phase-02-remediation/verification.json).
+- Clean Linux push and PR CI: [47995623965](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/47995623965), [47995676101](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/47995676101), both successful.
+- Exact next action: another reviewer independently inspects/reproduces the final pushed remediation tip and issues a verdict. No known A01–A15 test remains failing. No main merge, deployment or Phase 2A integration is authorized.
+
+## Historical independent audit verdict — RED (2026-12-07)
 
 Codex independently audited tip `ab5b6fb4365f6b78b46f9babfddf7023ae5b9d23` (code `84110547b934835eb8ac417c77a58b4ce8887446`) and PR #1 at `30a52a9`. Full findings, severity, reproductions and recommendations are in [PHASE2_AUDIT.md](PHASE2_AUDIT.md), with versioned evidence in [docs/audits/phase-02/](docs/audits/phase-02/).
 

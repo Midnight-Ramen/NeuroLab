@@ -1,0 +1,90 @@
+import { test, expect } from '@playwright/test'
+
+test('records full-rate data on other routes and preserves configuration on return', async ({ page }, testInfo) => {
+  await page.goto('/signal-lab?mode=combined')
+  await page.getByLabel('EEG waveform preset').selectOption('beta-focused')
+  await page.getByRole('button', { name: 'Record Local Session' }).click()
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
+  await page.waitForTimeout(1200)
+  await page.getByRole('link', { name: 'Signal Lab', exact: true }).click()
+  await expect(page.getByLabel('EEG waveform preset')).toHaveValue('beta-focused')
+  await page.getByRole('button', { name: /Stop & Save/ }).click()
+  const result = await page.evaluate(() => JSON.parse(localStorage.getItem('neurolab:recordings') ?? '[]')[0])
+  expect(result.eegSamples.length).toBeGreaterThanOrEqual(250)
+  expect(result.emgSamples.length).toBeGreaterThanOrEqual(500)
+  expect(result.metadata.durationMs).toBeGreaterThan(1000)
+  await page.getByRole('tab', { name: 'COMBINED' }).click()
+  await page.screenshot({ path: testInfo.outputPath('combined.png'), fullPage: true })
+})
+
+test('reload preserves STOP and explicit reset returns safe without arming', async ({ page }) => {
+  await page.goto('/signal-lab')
+  await page.getByRole('button', { name: /Arm Test Output/ }).click()
+  await page.getByRole('button', { name: /Emergency stop/ }).click()
+  await page.reload()
+  await page.getByRole('button', { name: /Safety stopped/ }).click()
+  await expect(page.getByText('Safe (Disabled)', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Safe (Disabled)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Armed', { exact: true })).toHaveCount(0)
+})
+
+test('playback and its pause state survive route navigation', async ({ page }) => {
+  await page.goto('/signal-lab')
+  await page.getByRole('button', { name: 'Record Local Session' }).click()
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: /Stop & Save/ }).click()
+  await page.getByRole('button', { name: 'Play Session' }).click()
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
+  await page.waitForTimeout(200)
+  await page.getByRole('link', { name: 'Signal Lab', exact: true }).click()
+  const playback = page.getByRole('region', { name: 'Recorded session playback' })
+  await expect(playback).toBeVisible()
+  await playback.getByRole('button', { name: /Pause/ }).click()
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
+  await page.getByRole('link', { name: 'Signal Lab', exact: true }).click()
+  await expect(playback.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+  await expect(page.getByText('Safe (Disabled)', { exact: true })).toBeVisible()
+})
+
+test('sustained Combined acquisition and navigation stay bounded with no data uploads or browser errors', async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome-1366', 'One sustained measurement; functional checks cover all three viewports.')
+  test.setTimeout(110_000)
+  const external: string[] = [], errors: string[] = []
+  page.on('request', request => {
+    if (!request.url().startsWith('http://127.0.0.1:4173') && !(request.method() === 'GET' && !request.postData() && /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(request.url()))) external.push(request.url())
+  })
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/signal-lab?mode=combined')
+  await page.getByRole('button', { name: 'Record Local Session' }).click()
+  const cdp = await context.newCDPSession(page)
+  await cdp.send('Performance.enable')
+  await cdp.send('HeapProfiler.collectGarbage')
+  const before = await cdp.send('Performance.getMetrics')
+  const started = Date.now()
+  for (let i = 0; i < 6; i++) {
+    await page.getByRole('link', { name: 'Home', exact: true }).click()
+    await page.waitForTimeout(2500)
+    await page.getByRole('link', { name: 'Signal Lab', exact: true }).click()
+    await page.getByRole('tab', { name: 'COMBINED' }).click()
+    await page.waitForTimeout(2500)
+  }
+  await page.waitForTimeout(Math.max(0, 60_000 - (Date.now() - started)))
+  await cdp.send('HeapProfiler.collectGarbage')
+  const after = await cdp.send('Performance.getMetrics')
+  const metric = (data: typeof before, name: string) => data.metrics.find(entry => entry.name === name)?.value ?? 0
+  const evidence = { elapsedMs: Date.now() - started,
+    scriptMilliseconds: 1000 * (metric(after, 'ScriptDuration') - metric(before, 'ScriptDuration')),
+    heapBefore: metric(before, 'JSHeapUsedSize'), heapAfter: metric(after, 'JSHeapUsedSize'), external, errors }
+  console.log('Sustained Combined performance:', JSON.stringify(evidence))
+  await testInfo.attach('sustained-performance', { body: JSON.stringify(evidence, null, 2), contentType: 'application/json' })
+  await page.getByRole('button', { name: /Stop & Save/ }).click()
+  const recording = await page.evaluate(() => JSON.parse(localStorage.getItem('neurolab:recordings') ?? '[]')[0])
+  expect(recording.eegSamples.length).toBeLessThanOrEqual(2500)
+  expect(recording.emgSamples.length).toBeLessThanOrEqual(4000)
+  expect(recording.metadata.durationMs).toBeGreaterThan(7000)
+  expect(evidence.heapAfter - evidence.heapBefore).toBeLessThan(8_000_000)
+  expect(errors).toEqual([])
+  expect(external).toEqual([])
+  await page.screenshot({ path: testInfo.outputPath('combined-sustained.png'), fullPage: true })
+})

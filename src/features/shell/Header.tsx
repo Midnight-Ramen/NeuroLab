@@ -72,7 +72,7 @@ export function Header() {
 
   const workspaceTitle = WORKSPACE_TITLES[pathname] ?? 'NeuroLab'
   const inputMeta = !signalQuality.isFresh
-    ? { name: 'Signal Stale (>750ms)', status: 'error' as const }
+    ? { name: signalQuality.lastSampleTimestamp === null ? 'Signal Unavailable / Paused' : 'Signal Stale / Invalid', status: 'error' as const }
     : getSignalStatusMeta(activeSignalSource)
   const outputMeta = getOutputStatusMeta(activeOutputDevice, isStopped)
 

@@ -1,224 +1,161 @@
-import type {
-  CalibrationProfile,
-  EEGSample,
-  EMGSample,
-  SignalRecording,
-  SignalRecordingMetadata,
-} from '@/common/types/signal.types'
+import type { CalibrationProfile, EEGSample, EMGSample, SignalRecording } from '@/common/types/signal.types'
+import { calibrationStore, isValidCalibrationProfile } from './SignalProcessing'
+import { ObjectRingBuffer } from './RingBuffer'
 
 const RECORDINGS_STORAGE_KEY = 'neurolab:recordings'
 const MAX_SAVED_RECORDINGS = 5
-const MAX_RECORDED_EEG_FRAMES = 6000 // ~24 s @ 250 Hz or ~4 min @ 25 Hz batches
-const MAX_RECORDED_EMG_FRAMES = 12000 // ~24 s @ 500 Hz
-const MAX_IMPORT_BYTES = 1_500_000
+const MAX_RECORDED_EEG_FRAMES = 6000
+const MAX_RECORDED_EMG_FRAMES = 12000
+const MAX_IMPORT_BYTES = 5_000_000
+const SYNTHETIC_NOTE = 'Synthetic preview recording — generated locally, not physiological data.'
+type CalibrationSnapshot = { eeg: CalibrationProfile | null; emg: CalibrationProfile | null }
+const copyCalibration = (snapshot: CalibrationSnapshot): CalibrationSnapshot => ({
+  eeg: snapshot.eeg ? { ...snapshot.eeg } : null, emg: snapshot.emg ? { ...snapshot.emg } : null,
+})
+const copyEEG = (sample: EEGSample): EEGSample => ({ ...sample, channels: [...sample.channels] })
 
-const SYNTHETIC_NOTE =
-  'Synthetic preview recording — mathematically generated in local browser storage, not physiological data.'
+/** Epoch milliseconds shared across streams. End is exclusive (last sample + its period). Gaps remain gaps. */
+export function recordingTimeline(recording: Pick<SignalRecording, 'metadata' | 'eegSamples' | 'emgSamples'>) {
+  const { eegSamples: eeg, emgSamples: emg, metadata: meta } = recording
+  const starts = [eeg[0]?.timestamp, emg[0]?.timestamp].filter((v): v is number => v !== undefined)
+  const ends = [eeg.length ? eeg[eeg.length - 1]!.timestamp + 1000 / meta.eegSampleRateHz : undefined,
+    emg.length ? emg[emg.length - 1]!.timestamp + 1000 / meta.emgSampleRateHz : undefined].filter((v): v is number => v !== undefined)
+  const startMs = starts.length ? Math.min(...starts) : 0
+  const endMs = ends.length ? Math.max(...ends) : startMs
+  return { startMs, endMs, durationMs: endMs - startMs }
+}
 
 export class SignalSessionRecorder {
-  private eegSamples: EEGSample[] = []
-  private emgSamples: EMGSample[] = []
+  private eegSamples = new ObjectRingBuffer<EEGSample>(MAX_RECORDED_EEG_FRAMES)
+  private emgSamples = new ObjectRingBuffer<EMGSample>(MAX_RECORDED_EMG_FRAMES)
   private startTimeMs = 0
   private recording = false
-
-  isRecording(): boolean {
-    return this.recording
-  }
-
+  private calibration: CalibrationSnapshot = { eeg: null, emg: null }
+  isRecording(): boolean { return this.recording }
   start(): void {
-    this.eegSamples = []
-    this.emgSamples = []
+    this.eegSamples.clear(); this.emgSamples.clear()
     this.startTimeMs = Date.now()
+    this.calibration = copyCalibration(calibrationStore.getSnapshot())
     this.recording = true
   }
-
   appendEEG(samples: EEGSample[]): void {
-    if (!this.recording || samples.length === 0) return
-    for (const sample of samples) {
-      if (this.eegSamples.length >= MAX_RECORDED_EEG_FRAMES) break
-      this.eegSamples.push(sample)
-    }
+    if (this.recording) for (const sample of samples) this.eegSamples.push(copyEEG(sample))
   }
-
   appendEMG(samples: EMGSample[]): void {
-    if (!this.recording || samples.length === 0) return
-    for (const sample of samples) {
-      if (this.emgSamples.length >= MAX_RECORDED_EMG_FRAMES) break
-      this.emgSamples.push(sample)
-    }
+    if (this.recording) for (const sample of samples) this.emgSamples.push({ ...sample })
   }
-
-  getStats(nowMs = Date.now()): { durationMs: number; eegCount: number; emgCount: number } {
-    return {
-      durationMs: this.recording ? Math.max(0, nowMs - this.startTimeMs) : 0,
-      eegCount: this.eegSamples.length,
-      emgCount: this.emgSamples.length,
-    }
+  getStats(nowMs = Date.now()) {
+    return { durationMs: this.recording ? Math.max(0, nowMs - this.startTimeMs) : 0,
+      eegCount: this.eegSamples.length, emgCount: this.emgSamples.length }
   }
-
-  stop(
-    name?: string,
-    calibrationSnapshot?: { eeg: CalibrationProfile | null; emg: CalibrationProfile | null },
-  ): SignalRecording {
+  stop(name?: string): SignalRecording {
     this.recording = false
     const now = Date.now()
-    const durationMs = Math.max(250, now - this.startTimeMs)
-    const cleanName =
-      name?.trim() || `Synthetic Session ${new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
-
-    const metadata: SignalRecordingMetadata = {
-      id: `rec_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-      name: cleanName,
-      recordedAt: new Date(now).toISOString(),
-      durationMs,
-      eegSampleRateHz: 250,
-      emgSampleRateHz: 500,
-      eegFrameCount: this.eegSamples.length,
-      emgFrameCount: this.emgSamples.length,
-      isSimulated: true,
-      ...(calibrationSnapshot ? { calibrationSnapshot } : {}),
-    }
-
-    return {
-      version: 1,
-      metadata,
-      note: SYNTHETIC_NOTE,
-      eegSamples: this.eegSamples.slice(),
-      emgSamples: this.emgSamples.slice(),
-    }
+    const recording: SignalRecording = { version: 1, note: SYNTHETIC_NOTE,
+      metadata: { id: `rec_${crypto.randomUUID()}`, name: name?.trim() || `Synthetic Session ${new Date(now).toLocaleTimeString()}`,
+        recordedAt: new Date(now).toISOString(), durationMs: 0, eegSampleRateHz: 250, emgSampleRateHz: 500,
+        eegFrameCount: this.eegSamples.length, emgFrameCount: this.emgSamples.length, isSimulated: true,
+        calibrationSnapshot: copyCalibration(this.calibration) },
+      eegSamples: this.eegSamples.toArray(), emgSamples: this.emgSamples.toArray() }
+    recording.metadata.durationMs = recordingTimeline(recording).durationMs
+    return recording
   }
 }
 
+function validTime(timestamp: unknown): timestamp is number {
+  return typeof timestamp === 'number' && Number.isFinite(timestamp) && timestamp >= 0 && timestamp <= Number.MAX_SAFE_INTEGER
+}
 function isValidEEGSample(item: unknown): item is EEGSample {
   if (!item || typeof item !== 'object') return false
-  const rec = item as Partial<EEGSample>
-  if (typeof rec.timestamp !== 'number' || !Array.isArray(rec.channels)) return false
-  if (rec.channels.length !== 8) return false
-  return rec.channels.every(v => typeof v === 'number' && Number.isFinite(v))
+  const s = item as EEGSample
+  return validTime(s.timestamp) && Array.isArray(s.channels) && s.channels.length === 8 &&
+    s.channels.every(v => Number.isFinite(v) && Math.abs(v) <= 10000)
 }
-
 function isValidEMGSample(item: unknown): item is EMGSample {
   if (!item || typeof item !== 'object') return false
-  const rec = item as Partial<EMGSample>
-  return (
-    typeof rec.timestamp === 'number' &&
-    (rec.raw === null || (typeof rec.raw === 'number' && Number.isFinite(rec.raw))) &&
-    typeof rec.musclePower === 'number' &&
-    Number.isFinite(rec.musclePower) &&
-    typeof rec.normalizedActivation === 'number' &&
-    Number.isFinite(rec.normalizedActivation) &&
-    typeof rec.thresholdActive === 'boolean'
-  )
+  const s = item as EMGSample
+  return validTime(s.timestamp) && (s.raw === null || (Number.isFinite(s.raw) && Math.abs(s.raw) <= 10000)) &&
+    Number.isFinite(s.musclePower) && s.musclePower >= 0 && s.musclePower <= 1023 &&
+    Number.isFinite(s.normalizedActivation) && s.normalizedActivation >= 0 && s.normalizedActivation <= 1 &&
+    typeof s.thresholdActive === 'boolean' && (s.rms === undefined || (Number.isFinite(s.rms) && s.rms >= 0 && s.rms <= 10000))
+}
+function monotonic(samples: { timestamp: number }[]): boolean {
+  return samples.every((s, i) => i === 0 || s.timestamp > samples[i - 1]!.timestamp)
+}
+function validRate(rate: unknown): rate is number {
+  return typeof rate === 'number' && Number.isFinite(rate) && rate > 0 && rate <= 10000
 }
 
-export function validateRecordingJson(rawJson: string): {
-  recording: SignalRecording | null
-  error: string | null
-} {
-  if (rawJson.length > MAX_IMPORT_BYTES) {
-    return { recording: null, error: 'Recording file exceeds 1.5 MB local import limit.' }
-  }
-
+export function validateRecordingJson(rawJson: string): { recording: SignalRecording | null; error: string | null } {
+  const reject = (error: string) => ({ recording: null, error })
+  if (new TextEncoder().encode(rawJson).byteLength > MAX_IMPORT_BYTES) return reject('Recording exceeds the 5 MB local import limit.')
   try {
-    const parsed = JSON.parse(rawJson) as Partial<SignalRecording>
-    if (!parsed || parsed.version !== 1 || !parsed.metadata || typeof parsed.metadata.id !== 'string') {
-      return { recording: null, error: 'Unrecognized NeuroLab recording schema (expected version 1).' }
+    const r = JSON.parse(rawJson) as SignalRecording
+    if (!r || r.version !== 1 || !r.metadata) return reject('Unrecognized NeuroLab recording schema (expected version 1).')
+    const m = r.metadata
+    if (m.isSimulated !== true) return reject('Only explicitly synthetic recordings are supported in this phase.')
+    if (typeof m.id !== 'string' || !m.id.trim() || m.id.length > 200 || typeof m.name !== 'string' || !m.name.trim() || m.name.length > 200 ||
+      typeof m.recordedAt !== 'string' || !Number.isFinite(Date.parse(m.recordedAt)) || !Number.isFinite(m.durationMs) || m.durationMs <= 0 ||
+      !validRate(m.eegSampleRateHz) || !validRate(m.emgSampleRateHz)) return reject('Invalid recording metadata, date or sampling rate.')
+    if (!Array.isArray(r.eegSamples) || !Array.isArray(r.emgSamples) || r.eegSamples.length > MAX_RECORDED_EEG_FRAMES || r.emgSamples.length > MAX_RECORDED_EMG_FRAMES ||
+      !r.eegSamples.every(isValidEEGSample) || !r.emgSamples.every(isValidEMGSample) || !monotonic(r.eegSamples) || !monotonic(r.emgSamples)) {
+      return reject('Invalid signal values, frame limits or non-increasing timestamps. The complete file was rejected.')
     }
-    const eegSamples = Array.isArray(parsed.eegSamples)
-      ? parsed.eegSamples.filter(isValidEEGSample).slice(0, MAX_RECORDED_EEG_FRAMES)
-      : []
-    const emgSamples = Array.isArray(parsed.emgSamples)
-      ? parsed.emgSamples.filter(isValidEMGSample).slice(0, MAX_RECORDED_EMG_FRAMES)
-      : []
-
-    if (eegSamples.length === 0 && emgSamples.length === 0) {
-      return { recording: null, error: 'Recording contains no valid EEG or EMG frames.' }
-    }
-
-    const meta = parsed.metadata
-    const recording: SignalRecording = {
-      version: 1,
-      metadata: {
-        id: meta.id,
-        name: typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : 'Imported Synthetic Recording',
-        recordedAt: typeof meta.recordedAt === 'string' ? meta.recordedAt : new Date().toISOString(),
-        durationMs: typeof meta.durationMs === 'number' && meta.durationMs > 0 ? meta.durationMs : 1000,
-        eegSampleRateHz: typeof meta.eegSampleRateHz === 'number' ? meta.eegSampleRateHz : 250,
-        emgSampleRateHz: typeof meta.emgSampleRateHz === 'number' ? meta.emgSampleRateHz : 500,
-        eegFrameCount: eegSamples.length,
-        emgFrameCount: emgSamples.length,
-        isSimulated: true,
-      },
-      note: typeof parsed.note === 'string' ? parsed.note : SYNTHETIC_NOTE,
-      eegSamples,
-      emgSamples,
-    }
-    return { recording, error: null }
-  } catch {
-    return { recording: null, error: 'Invalid JSON file format.' }
-  }
+    if (!r.eegSamples.length && !r.emgSamples.length) return reject('Recording contains no signal frames.')
+    const snapshot = m.calibrationSnapshot
+    if (snapshot !== undefined && (!snapshot || !['eeg', 'emg'].every(target => {
+      const key = target as 'eeg' | 'emg'
+      return snapshot[key] === null || isValidCalibrationProfile(snapshot[key], key)
+    }))) return reject('Invalid recorded calibration snapshot.')
+    if (typeof r.note !== 'string' || r.note.length > 2000) return reject('Invalid recording note.')
+    const timeline = recordingTimeline(r)
+    if (!Number.isFinite(timeline.durationMs) || timeline.durationMs <= 0 || timeline.durationMs > 3_600_000) return reject('Invalid recording timeline (maximum one hour including gaps).')
+    // Version 1 counts/duration were advisory. Canonicalize from the validated sample timeline.
+    return { recording: { version: 1, note: r.note,
+      metadata: { id: m.id, name: m.name.trim(), recordedAt: m.recordedAt, durationMs: timeline.durationMs,
+        eegSampleRateHz: m.eegSampleRateHz, emgSampleRateHz: m.emgSampleRateHz,
+        eegFrameCount: r.eegSamples.length, emgFrameCount: r.emgSamples.length, isSimulated: true,
+        ...(snapshot ? { calibrationSnapshot: copyCalibration(snapshot) } : {}) },
+      eegSamples: r.eegSamples.map(copyEEG), emgSamples: r.emgSamples.map(s => ({ ...s })) }, error: null }
+  } catch { return reject('Invalid JSON file format.') }
 }
 
 class LocalRecordingStorage {
   list(): SignalRecording[] {
     try {
-      const raw = localStorage.getItem(RECORDINGS_STORAGE_KEY)
-      if (!raw) return []
-      const arr = JSON.parse(raw) as unknown
+      const arr: unknown = JSON.parse(localStorage.getItem(RECORDINGS_STORAGE_KEY) ?? '[]')
       if (!Array.isArray(arr)) return []
-      const valid: SignalRecording[] = []
-      for (const item of arr) {
-        if (item && typeof item === 'object') {
-          const check = validateRecordingJson(JSON.stringify(item))
-          if (check.recording) valid.push(check.recording)
-        }
-      }
-      return valid
-    } catch {
-      return []
-    }
+      return arr.slice(0, MAX_SAVED_RECORDINGS).flatMap(item => {
+        const check = validateRecordingJson(JSON.stringify(item))
+        return check.recording ? [check.recording] : []
+      })
+    } catch { return [] }
   }
-
   save(recording: SignalRecording): SignalRecording[] {
-    const existing = this.list().filter(r => r.metadata.id !== recording.metadata.id)
-    // Trim very large recordings to stay safely within browser localStorage limits
-    const compact: SignalRecording = {
-      ...recording,
-      eegSamples: recording.eegSamples.slice(-2500),
-      emgSamples: recording.emgSamples.slice(-4000),
-    }
-    compact.metadata.eegFrameCount = compact.eegSamples.length
-    compact.metadata.emgFrameCount = compact.emgSamples.length
-
-    let next = [compact, ...existing].slice(0, MAX_SAVED_RECORDINGS)
-    while (next.length > 0) {
-      try {
-        localStorage.setItem(RECORDINGS_STORAGE_KEY, JSON.stringify(next))
-        return next
-      } catch {
-        next = next.slice(0, -1)
+    // Use one cutoff for both streams; never truncate at different time origins.
+    const cutoff = Math.max(recording.eegSamples.at(-2500)?.timestamp ?? -Infinity,
+      recording.emgSamples.at(-4000)?.timestamp ?? -Infinity)
+    const eegSamples = recording.eegSamples.filter(s => s.timestamp >= cutoff).map(copyEEG)
+    const emgSamples = recording.emgSamples.filter(s => s.timestamp >= cutoff).map(s => ({ ...s }))
+    const compact = { ...recording, metadata: { ...recording.metadata }, eegSamples, emgSamples }
+    compact.metadata.durationMs = recordingTimeline(compact).durationMs
+    const check = validateRecordingJson(JSON.stringify(compact))
+    if (!check.recording) throw new Error(check.error ?? 'Invalid recording.')
+    const next = [check.recording, ...this.list().filter(r => r.metadata.id !== recording.metadata.id)].slice(0, MAX_SAVED_RECORDINGS)
+    while (next.length) {
+      try { localStorage.setItem(RECORDINGS_STORAGE_KEY, JSON.stringify(next)); return next }
+      catch {
+        if (next.length === 1) throw new Error('Local recording storage unavailable or full. Export the recording JSON to preserve it.')
+        next.pop()
       }
     }
     return []
   }
-
   remove(id: string): SignalRecording[] {
     const next = this.list().filter(r => r.metadata.id !== id)
-    try {
-      localStorage.setItem(RECORDINGS_STORAGE_KEY, JSON.stringify(next))
-    } catch {
-      // Storage unavailable
-    }
+    localStorage.setItem(RECORDINGS_STORAGE_KEY, JSON.stringify(next))
     return next
   }
-
-  clear(): void {
-    try {
-      localStorage.removeItem(RECORDINGS_STORAGE_KEY)
-    } catch {
-      // Storage unavailable
-    }
-  }
+  clear(): void { try { localStorage.removeItem(RECORDINGS_STORAGE_KEY) } catch { /* Storage unavailable. */ } }
 }
-
 export const recordingStorage = new LocalRecordingStorage()
