@@ -1,13 +1,26 @@
 # NeuroLab Handoff Document
 
 **Last updated:** 2026-12-07  
-**Active Phase:** Phase 2 (Complete — Awaiting Independent Review & Phase 2A Authorization)  
+**Active Phase:** Phase 2 — Independent audit complete, **RED** (remediation not authorized)
 **Active Branch:** `feat/phase-02-signal-lab` (branched from `feat/phase-01-foundation` @ `30a52a9b2e17c9ed9864b1ec0cb1c2d010c9218d`)  
 **Implementation Ownership Status:** **Released (`None`)** — safe for handoff to next reviewer or authorized implementation agent (Google Antigravity or OpenAI Codex)  
 **Verified Code Commit SHA:** `84110547b934835eb8ac417c77a58b4ce8887446` *(protocol/coordination docs commit stacked cleanly at branch tip; confirm tip via `git rev-parse HEAD`)*  
 **PR #1 (`feat/phase-01-foundation` -> `main`):** https://github.com/Midnight-Ramen/NeuroLab/pull/1 (Open — held for Vercel guard check)  
-**PR #2 (`feat/phase-02-signal-lab` -> `feat/phase-01-foundation`):** https://github.com/Midnight-Ramen/NeuroLab/pull/2 (Open for independent review)  
+**PR #2 (`feat/phase-02-signal-lab` -> `feat/phase-01-foundation`):** https://github.com/Midnight-Ramen/NeuroLab/pull/2 (Open; independent audit RED)
 **Base Prototype Commit:** `171a5c528c723089584ca3f4e36487b7572aa7ed` (untouched on `main`, tagged `v0-prototype`)  
+
+## Codex Independent Audit Checkpoint (2026-12-07)
+
+- Audited incoming remote tip: `ab5b6fb4365f6b78b46f9babfddf7023ae5b9d23`; code SHA above remains unchanged. This documentation-only checkpoint is a descendant; obtain its exact SHA with `git rev-parse HEAD` / `git ls-remote origin`.
+- **Verdict: RED.** [PHASE2_AUDIT.md](PHASE2_AUDIT.md) records A01–A15 with severity, affected files, reproductions, verified results and recommended fixes. Versioned probe sources/results are in `docs/audits/phase-02/`.
+- PR #1 baseline independently reproduced at `30a52a9`: lint/build pass, 20/20 unit, 12/12 browser. PR #2: lint/build pass, 33/33 unit/DSP/workflow, 24/24 browser.
+- Standalone `type-check` is ineffective (root references are not traversed); build does check TS. Additional probes: 10/36 service/UI pass, 26 fail; 2/6 browser pass, 4 fail. Core valid-input DSP controls pass. Full details and harness correction notes are in the audit.
+- Unfixed blockers: A01 freshness/idle safety, A02 headless session orchestration, A06 aligned recording timeline, A14 critical/high development-tool advisories. Other calibration, event, validation, playback and documentation defects are listed in the audit.
+- No application source, accepted tests, dependency, CI or deployment configuration changed. All test processes completed; no local preview server remains running. Audit scratch artifacts were preserved outside the repository; reproduction sources remain versioned as text artifacts.
+- No ownership conflict or pre-existing uncommitted work was found. Implementation ownership remains **Released (`None`)**.
+- Vercel connector could list the accessible team but no NeuroLab project; dashboard auto-deploy guard remains unverified. PRs remain open, no merge or deployment performed.
+- **Exact next NeuroLab action:** seek explicit Phase 2 remediation authorization; start A01/A02, then calibration/event and recording defects, and rerun all acceptance probes. Do not start Phase 2A.
+- **Separate assignment:** user authorized GAME-01 in new private `Midnight-Ramen/NeuroLab-Games` after this audit checkpoint. Keep workspaces/repositories separate and do not integrate it into NeuroLab.
 
 ---
 
@@ -15,8 +28,8 @@
 
 - **Uncommitted changes:** None (clean working tree expected after pushing checkpoint commit; verify via `git status -sb`).
 - **All recoverable work pushed to GitHub:** Yes (`origin/feat/phase-02-signal-lab`).
-- **Unfinished repository tasks / tests:** None on Phase 2 implementation; Phase 2 independent review (`PR #2`) and Vercel `main` guard confirmation (`PR #1`) remain open gates.
-- **Note on local preview server:** A Vite dev daemon (`http://localhost:5173/`) may be running during interactive local inspection; stop or reuse it cleanly as needed when switching branches.
+- **Unfinished repository tasks / tests:** Independent audit complete with RED verdict; A01–A15 remain unfixed pending authorization. Vercel `main` guard confirmation remains open. No unfinished audit tests.
+- **Note on local preview server:** No audit test/preview process remains running at this checkpoint.
 - **Incoming agent required steps (see `AGENTS.md` Rules 38–46):**
   1. Read `AGENTS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `SAFETY.md`, `TASKS.md`, `DECISIONS.md`, `ACCEPTANCE.md`, and this `HANDOFF.md`.
   2. Run `git fetch --all --tags`, `git status -sb`, `git log -n 5 --oneline`, and `git ls-remote origin` to inspect the exact remote commit before trusting prior summaries.
@@ -25,7 +38,7 @@
 
 ---
 
-## Completed Functionality (Phase 2 — Functional Signal Lab)
+## Delivered Functionality (Antigravity Checkpoint — Audit Qualifications Above)
 
 - **Zero-GC Circular Buffers (`src/services/signals/RingBuffer.ts`):** `Float64RingBuffer` & `ObjectRingBuffer<T>` backing 250 Hz EEG and 500 Hz EMG streams.
 - **Synthetic Acquisition (`src/services/signals/SyntheticProviders.ts`):** `SyntheticEEGProvider` (8-ch `F3..T4` @ 250 Hz, wave presets, artifact injection `mains-60hz` / `eye-blink` / `loose-contact` / `dropout`) and `SyntheticEMGProvider` (500 Hz, contraction presets, 100 ms RMS, `0..1023` muscle power, calibrated `[0, 1]` activation, threshold triggers).
@@ -55,7 +68,7 @@
 
 ---
 
-## Verification Summary
+## Historical Antigravity Verification Summary
 
 Full matrix recorded in [ACCEPTANCE.md](ACCEPTANCE.md) (against code SHA `84110547b934835eb8ac417c77a58b4ce8887446`):
 - `npm run type-check`: ✅ Pass (0 errors)
@@ -70,8 +83,9 @@ Full matrix recorded in [ACCEPTANCE.md](ACCEPTANCE.md) (against code SHA `841105
 
 ## Exact Continuation Action for Next Session
 
-1. Complete independent review of PR #1 (`feat/phase-01-foundation` -> `main`) and PR #2 (`feat/phase-02-signal-lab` -> `feat/phase-01-foundation`), and verify Vercel Dashboard `Settings -> Git` before merging `main`.
-2. Wait for explicit user authorization and **Phase 2A** specification before branching `feat/phase-02a-game-studio` to integrate **NeuroJump** via the headless `@/services/signals` & `SafetyManager` interfaces.
+1. Read [PHASE2_AUDIT.md](PHASE2_AUDIT.md). Obtain explicit Phase 2 remediation authorization before editing the implementation; prioritize A01 freshness and A02 headless lifecycle, then calibration/events and recording integrity.
+2. Reproduce failing audit cases and all original checks after authorized fixes; do not mark Phase 2 accepted until blockers are resolved.
+3. Preserve the Vercel dashboard guard and explicit merge/deployment gates. Phase 2A integration still needs separate authorization/specification. GAME-01 work belongs in its separate private repository.
 
 ---
 

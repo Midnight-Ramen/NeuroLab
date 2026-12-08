@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased] — Phase 2 (`feat/phase-02-signal-lab`)
 
+### Changed (Independent Acceptance Audit — 2026-12-07)
+- Recorded **RED** independent acceptance in `PHASE2_AUDIT.md` and updated coordination/roadmap status. Both PRs' original checks reproduced, but isolated probes found freshness, headless lifecycle, calibration, event and recording defects. Preserved reproductions and results as audit artifacts under `docs/audits/phase-02/`.
+- No implementation fixes, accepted test changes, dependency updates, merges or deployments. Phase 2 remediation and Phase 2A remain separate authorization gates; GAME-01 is authorized only in its own private repository.
+
 ### Added
 - **Zero-GC Circular Buffers (`RingBuffer.ts`):** Pre-allocated `Float64RingBuffer` and `ObjectRingBuffer<T>` backing 250 Hz EEG and 500 Hz EMG streams without array-shift churn.
 - **Synthetic Acquisition Providers (`SyntheticProviders.ts`):**

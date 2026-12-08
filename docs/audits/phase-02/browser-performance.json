@@ -1,0 +1,18 @@
+{
+  "scriptMilliseconds": 246.771,
+  "heapBefore": 6442388,
+  "heapAfter": 7644776,
+  "errors": [],
+  "externalRequests": [
+    {
+      "url": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+      "method": "GET",
+      "body": null
+    }
+  ]
+}

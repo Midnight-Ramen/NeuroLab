@@ -4,7 +4,7 @@
 |---|---|---|---|
 | 0 | `feat/phase-01-foundation` | Architecture audit and repository foundation | ✅ Complete |
 | 1 | `feat/phase-01-foundation` | Modern application shell and design system | ✅ Complete |
-| 2 | `feat/phase-02-signal-lab` | Functional synthetic EEG/EMG Signal Lab and calibration | ✅ Complete |
+| 2 | `feat/phase-02-signal-lab` | Functional synthetic EEG/EMG Signal Lab and calibration | 🔴 Implementation delivered; independent acceptance RED ([audit](PHASE2_AUDIT.md)) |
 | 2A | `feat/phase-02a-game-studio` | Game Studio & external game integration (`NeuroJump` via Pillowfort/Phaser + universal game adapter) | 🔜 Next (After Phase 2 Review) |
 | 3 | `feat/phase-03-blockly` | Blockly runtime and basic virtual LED/servo outputs | 📅 Planned |
 | 4 | `feat/phase-04-hardware` | Hummingbird, Finch (via BlueBird), and micro:bit V2 integration | 📅 Planned |

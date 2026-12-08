@@ -2,6 +2,19 @@
 
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.
 
+## Current Independent Verdict — RED (2026-12-07)
+
+Codex independently audited tip `ab5b6fb4365f6b78b46f9babfddf7023ae5b9d23` (code `84110547b934835eb8ac417c77a58b4ce8887446`) and PR #1 at `30a52a9`. Full findings, severity, reproductions and recommendations are in [PHASE2_AUDIT.md](PHASE2_AUDIT.md), with versioned evidence in [docs/audits/phase-02/](docs/audits/phase-02/).
+
+- PR #1: lint/build pass; 20/20 unit and 12/12 browser tests pass.
+- PR #2: lint/build pass; 33/33 unit/DSP/workflow and 24/24 browser tests pass.
+- Standalone type-check exits 0 but checks no source files (A13); build performs the real TypeScript checks.
+- Additional probes: 36 service/UI assertions (10 pass, 26 fail), 6 browser assertions (2 pass, 4 fail). Core valid-input DSP reference controls pass. Failures cover safety freshness, missing headless orchestration, calibration invalidation, event semantics and recording integrity.
+- `npm audit`: 9 development package entries (2 critical, 1 high, 6 moderate); production-only audit: 0. No dependencies changed and no fixes applied.
+- Vercel dashboard guard remains unverified; no merge/deploy authorization. Phase 2A remains unauthorized. GAME-01 is a separate repository assignment.
+
+The historical results below are retained as test evidence; they do not override the current RED acceptance verdict.
+
 ---
 
 ## Phase 0 & 1 — Platform Foundation and UI (`feat/phase-01-foundation`)
@@ -23,7 +36,7 @@ Only checks executed directly against the verified commit state are marked as pa
 ## Phase 2 — Functional Signal Lab (`feat/phase-02-signal-lab`)
 
 - **PR / Verified Code Commit:** https://github.com/Midnight-Ramen/NeuroLab/pull/2 (`feat/phase-02-signal-lab` -> `feat/phase-01-foundation`) · Verified code SHA: `84110547b934835eb8ac417c77a58b4ce8887446` *(protocol/docs checkpoint commit stacked cleanly on top)*
-- **Status:** ✅ Implementation & checks complete — awaiting independent review (not merged or deployed)
+- **Status:** Implementation delivered; original checks reproduced; **independent audit RED** (not accepted, merged or deployed).
 
 | Criterion | Status | Observed Evidence (After Final Code Edit) |
 |---|---|---|

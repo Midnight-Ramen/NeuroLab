@@ -33,3 +33,8 @@ Records significant technical and coordination decisions and their rationale. De
 - **Status:** Accepted
 - **Context:** Google Antigravity and OpenAI Codex alternate development across usage windows using GitHub as the sole state record.
 - **Decision:** Enforce single active owner per branch, mandatory checkpoint commits/pushes (`TASKS.md`, `DECISIONS.md`, `ACCEPTANCE.md`, `HANDOFF.md`), explicit ownership handoff, and mandatory independent test reproduction by incoming agents (`AGENTS.md` Rules 38–46).
+
+## ADR-007 — Independent Audit Is a Gate, Not Remediation Authorization
+- **Status:** Active (2026-12-07, explicit user scope)
+- **Context:** Codex reproduced both PR baselines but additional Phase 2 acceptance probes failed; see [PHASE2_AUDIT.md](PHASE2_AUDIT.md).
+- **Decision:** Record RED acceptance and preserve code unchanged. Remediation, main merges and deployments require separate authorization. GAME-01 is separately authorized in private `Midnight-Ramen/NeuroLab-Games`; it does not authorize Phase 2A integration into this application. Implementation ownership remains released.
