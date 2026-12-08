@@ -2,11 +2,18 @@
 
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.
 
-## Authorized Remediation — WIP
+## Authorized remediation — self-verified, independent acceptance pending
 
-Codex has explicit authorization for A01–A15 on `fix/phase-02-acceptance`, based on `93376a0`. Group A is self-verified: 33 baseline unit tests, four runtime regressions, original S/H cases 8/8 and B01–B03 3/3 pass; lint, effective `tsc -b` and production build pass. Group B adds validated capture/hysteresis/event identity: 39/39 unit tests and original focused C/U/H02 12/12 pass. Group C: all 42 original audit cases pass; five added recording checks pass. Lint, effective TypeScript and build pass. Group D candidate: 46/46 unit, 36/36 original service/UI/numerical audit, 34 browser pass/2 duplicate-performance skips, lint/effective TypeScript/build pass, dependency audit 0. Final original browser runner and Linux CI remain pending. The historical RED verdict remains below. See [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md); another reviewer must independently accept the remediation.
+Verified code `37ae83b6f93df20814e7cda124736bb56961c40b`, draft [PR #3](https://github.com/Midnight-Ramen/NeuroLab/pull/3), readiness **YELLOW pending independent review**. Codex ownership is released. All A01–A15 fixes are implemented and self-verified; this does not replace independent acceptance. The final documentation/evidence checkpoint preserves identical implementation.
 
-## Current Independent Verdict — RED (2026-12-07)
+- Unit/DSP/workflow/lifecycle: **46/46**. Original independent service/UI/numerical cases: **36/36**.
+- Original browser audit: **18/18** (six unchanged cases at each viewport); all 42 original cases retained. Full workflow browser suite: **34 pass, 2 intentional duplicate sustained-test skips**, zero failures.
+- Clean install, effective TypeScript with a deliberate negative control, ESLint and production build: pass. Full dependency audit: **0 vulnerabilities**; production versions unchanged.
+- One-minute Combined capture/navigation and headless lifecycle checks pass; three viewport screenshots inspected. Exact performance, source hashes, privacy observations, limits and all finding-by-finding results are in [PHASE2_REMEDIATION.md](PHASE2_REMEDIATION.md) and [versioned evidence](docs/audits/phase-02-remediation/verification.json).
+- Clean Linux push and PR CI: [47995623965](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/47995623965), [47995676101](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/47995676101), both successful.
+- Exact next action: another reviewer independently inspects/reproduces the final pushed remediation tip and issues a verdict. No known A01–A15 test remains failing. No main merge, deployment or Phase 2A integration is authorized.
+
+## Historical independent audit verdict — RED (2026-12-07)
 
 Codex independently audited tip `ab5b6fb4365f6b78b46f9babfddf7023ae5b9d23` (code `84110547b934835eb8ac417c77a58b4ce8887446`) and PR #1 at `30a52a9`. Full findings, severity, reproductions and recommendations are in [PHASE2_AUDIT.md](PHASE2_AUDIT.md), with versioned evidence in [docs/audits/phase-02/](docs/audits/phase-02/).
 

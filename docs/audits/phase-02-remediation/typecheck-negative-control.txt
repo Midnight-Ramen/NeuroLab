@@ -1,0 +1,5 @@
+
+> neurolab@0.1.0 type-check
+> tsc -b --force
+
+src/__typecheck_remediation_probe.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.

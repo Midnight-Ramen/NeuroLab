@@ -8,12 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased] — Phase 2 (`feat/phase-02-signal-lab`)
 
-### Fixed (Authorized Remediation — final verification WIP)
+### Fixed (Authorized Remediation — self-verified; independent acceptance pending)
 - Group D: effective TypeScript project checking, compatible secure development tools, portable original audit runners and Linux browser/security CI; corrected Lucide attribution and documented versioned telemetry/recording contract. Added independent stream-quality and timer-jitter regressions.
 - Group C: aligned immutable local recordings, preserved start calibration, strict synthetic JSON validation, elapsed timestamp/rate playback with gaps and seek invalidation, immediate import playback and Stop & Save during dropout.
 - Group B: strict calibration inputs/profiles, current isolated capture with cancellation/cleanup, configurable threshold hysteresis and unique event IDs.
 - Group A: app-lifetime headless acquisition, single-owner provider connections, independent per-stream freshness deadlines and authorization-time validity checks. Pause/idle/missing/poor contact fail closed and recovery requires manual rearm.
-- Persist only STOP across reloads; explicit reset releases it. No armed state is stored. Added lifecycle regressions; see `PHASE2_REMEDIATION.md` for executed checks and remaining groups. Independent review remains pending.
+- Persist only STOP across reloads; explicit reset releases it. No armed state is stored. Added lifecycle regressions; see `PHASE2_REMEDIATION.md` for executed checks and remaining groups. Independent review remains pending. Final verification: 46 unit, 36 original service/UI/numerical audit, 18 original browser executions and 34 workflow browser passes (two duplicate-performance skips); type-check/lint/build, security audit 0 and clean Linux CI pass.
 
 ### Changed (Independent Acceptance Audit — 2026-12-07)
 - Recorded **RED** independent acceptance in `PHASE2_AUDIT.md` and updated coordination/roadmap status. Both PRs' original checks reproduced, but isolated probes found freshness, headless lifecycle, calibration, event and recording defects. Preserved reproductions and results as audit artifacts under `docs/audits/phase-02/`.

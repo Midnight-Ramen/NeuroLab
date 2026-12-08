@@ -40,8 +40,8 @@ Records significant technical and coordination decisions and their rationale. De
 - **Decision:** Record RED acceptance and preserve code unchanged. Remediation, main merges and deployments require separate authorization. GAME-01 is separately authorized in private `Midnight-Ramen/NeuroLab-Games`; it does not authorize Phase 2A integration into this application. Implementation ownership remains released.
 
 ## ADR-008 — Authorized Phase 2 Remediation, Separate Review Required
-- **Status:** Active (2026-12-07)
-- **Decision:** Implement A01–A15 in the user's requested order on `fix/phase-02-acceptance`. Codex is exclusive owner. Preserve validated DSP and visuals; move acquisition/session ownership to services and keep future providers replaceable. No private game source/assets or integration are included. Record the finding-by-finding evidence in `PHASE2_REMEDIATION.md`; final independent acceptance requires another reviewer.
+- **Status:** Implemented/self-verified; ownership released under ADR-013 (2026-12-07)
+- **Decision:** Implement A01–A15 in the user's requested order on `fix/phase-02-acceptance`. Codex held exclusive ownership through verification and then released it. Preserve validated DSP and visuals; move acquisition/session ownership to services and keep future providers replaceable. No private game source/assets or integration are included. Record the finding-by-finding evidence in `PHASE2_REMEDIATION.md`; final independent acceptance requires another reviewer.
 
 ## ADR-009 — Application-Lifetime Acquisition and Fail-Closed Streams
 - **Status:** Implemented, self-verified (Group A)
@@ -56,5 +56,9 @@ Records significant technical and coordination decisions and their rationale. De
 - **Decision:** Share epoch milliseconds and an exclusive end across streams; preserve gaps, derive duration/counts, compact using one cutoff. Snapshot calibration at capture start and clone input. Reject invalid samples/rates/provenance as a complete file; v1 advisory counts/duration normalize to sample truth. Playback remaps delivery timestamps while retaining original epochs, honors rates/elapsed time and clears seek history. Local storage failure is visible and memory export remains available.
 
 ## ADR-012 — Reproducible Remediation Verification
-- **Status:** Implemented; final CI pending (Group D)
+- **Status:** Implemented/self-verified; Linux CI pass; independent acceptance pending (Group D)
 - **Decision:** Force TypeScript project traversal, upgrade compatible development tools to remove advisories, preserve production versions and immutable original audit assertions. Portable runners copy probe sources verbatim with SHA-256 inventory and Linux CI verifies unit/numerical/browser/security checks. Quality is per stream; timed acquisition advances on the sample clock with bounded catch-up and gaps after long stalls, preventing overlapping recordings.
+
+## ADR-013 — Remediation Handoff and Review Separation
+- **Status:** Implementation ownership released (2026-12-07)
+- **Decision:** All 15 fixes and preserved original audit cases pass local/Linux self-verification. Codex releases the branch for a separate reviewer; readiness remains YELLOW until independent acceptance. Preserve historical RED evidence. No merge, deployment, Phase 2A or private game transfer follows from this checkpoint.
