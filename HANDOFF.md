@@ -64,9 +64,10 @@
 |---|---|---|
 | TypeScript check | `npm run type-check` | ✅ Pass (0 errors) |
 | ESLint | `npm run lint` (`--max-warnings 0`) | ✅ Pass (0 errors, 0 warnings) |
-| Unit & component tests | `npm test` (`vitest run`) | ✅ Pass — 4 files, 20 tests passed (3.40s) |
-| Production build | `npm run build` (`tsc -b && vite build`) | ✅ Pass — built in 6.08s |
-| Browser E2E tests | `npx playwright test` (Chrome `1366×768`, `1600×900`, `1920×1080`) | ✅ Pass — 12 / 12 passed (18.1s) |
+| Unit & component tests | `npm test` (`vitest run`) | ✅ Pass — 4 files, 20 tests passed |
+| Production build | `npm run build` (`tsc -b && vite build`) | ✅ Pass — built cleanly into `dist/` |
+| Browser E2E tests | `npx playwright test` (Chrome `1366×768`, `1600×900`, `1920×1080`) | ✅ Pass — 12 / 12 passed |
+| GitHub Actions CI | `.github/workflows/ci.yml` (`ubuntu-latest`, Node `24.x`, `npm ci`) | Verified on PR #1 |
 
 ---
 
