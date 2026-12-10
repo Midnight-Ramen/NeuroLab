@@ -1,9 +1,11 @@
 # NeuroLab Handoff
 
 ## Current: Phase 2A
-Codex owns `feat/phase-02a-game-studio`, based on consolidated foundation `8f6c813`. Phase 2 independently GREEN. Below is the historical Phase 2 handoff.
+Implementation ownership released. Public mock host checkpoint `34cc10200edb7bdc9811e02773846a76a85dfadd` is pushed on `feat/phase-02a-game-studio` ([draft PR #4](https://github.com/Midnight-Ramen/NeuroLab/pull/4)). Foundation `8f6c813` contains independently GREEN Phase 2.
 
-Phase 2A WIP: routed workspace, mock registry/transport, lease and action mapping, per-stream corrections, contract and browser probes implemented. Type-check and initial production build passed locally. Run full clean CI and review screenshots before acceptance. See GAME_STUDIO_ARCHITECTURE.md for the local two-origin launch. No private game approval or Vercel release.
+Clean Linux CI passed; Windows browser tests: 40 passed, two intentional skips. The separate independent review at `b63b388` is YELLOW, not a release approval. Next: reviewer reconciliation of this handoff and protocol differences before any external-game work. See GAME_STUDIO_ARCHITECTURE.md for implementation, limitations and local two-origin launch. No private game approval or Vercel release.
+
+## Historical Phase 2 Handoff
 
 Last updated: 2026-12-07. **Authorized milestone: Phase 2 remediation A01–A15, implementation complete/self-verified. Independent acceptance pending (readiness YELLOW).**
 
