@@ -138,10 +138,20 @@ class SignalSessionService {
   private watchdog: ReturnType<typeof setTimeout> | null = null
   private publishing = false
   private requiredStreams: ('eeg' | 'emg')[] = ['eeg']
+  private artifacts = new Map<'eeg' | 'emg', Pick<SignalQualityReport, 'artifactMode' | 'artifactScore'>>()
+
+  private aggregate(streams: ('eeg' | 'emg')[]) {
+    const values = streams.flatMap(s => this.artifacts.get(s) ?? [])
+    const dropoutActive = values.some(v => v.artifactMode === 'dropout')
+    const strongest = values.filter(v => v.artifactMode !== 'none').sort((a,b) => b.artifactScore - a.artifactScore)[0]
+    return { dropoutActive, artifactMode: dropoutActive ? 'dropout' as const : strongest?.artifactMode ?? 'none',
+      artifactScore: Math.max(0, ...values.map(v => v.artifactScore)) }
+  }
 
   setRequiredStreams(streams: ('eeg' | 'emg')[]): void {
     this.requiredStreams = [...streams]
-    if (this.input) this.publishTelemetry({ ...this.input, requiredStreams: streams })
+    if (this.input) this.publishTelemetry({ ...this.input, requiredStreams: streams,
+      quality: { ...this.input.quality, ...(this.artifacts.size ? this.aggregate(streams) : {}) } })
   }
 
   constructor() {
@@ -149,6 +159,9 @@ class SignalSessionService {
     providerRegistry.subscribe((provider, frame) => {
       const hasEEG = provider.kind !== 'emg'
       const hasEMG = provider.kind !== 'eeg'
+      const artifact = { artifactMode: frame?.artifactMode ?? (frame ? 'none' : 'dropout'), artifactScore: frame?.artifactScore ?? 0 } as const
+      if (hasEEG) this.artifacts.set('eeg', artifact)
+      if (hasEMG) this.artifacts.set('emg', artifact)
       const eeg = hasEEG ? frame?.eeg ?? null : this.telemetry.eeg
       const emg = hasEMG ? frame?.emg ?? null : this.telemetry.emg.sample
       this.publishTelemetry({
@@ -169,9 +182,7 @@ class SignalSessionService {
         quality: {
           overall: frame?.quality ?? 'no-contact',
           channels: hasEEG || !this.requiredStreams.includes('eeg') ? provider.getChannelQuality() : this.report.channels,
-          artifactMode: frame?.artifactMode ?? 'none',
-          artifactScore: frame?.artifactScore ?? 0,
-          dropoutActive: frame?.artifactMode === 'dropout',
+          ...this.aggregate(this.requiredStreams),
           lastSampleTimestamp: frame ? frame.timestamp : null,
         },
       })
@@ -352,6 +363,7 @@ class SignalSessionService {
 
   /** Explicit teardown fails closed and never releases STOP. */
   resetToIdle(): void {
+    this.artifacts.clear()
     if (this.watchdog !== null) clearTimeout(this.watchdog)
     this.watchdog = null
     this.input = null

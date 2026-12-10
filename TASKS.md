@@ -2,8 +2,8 @@
 
 **Last Updated:** 2026-12-07  
 **Authoritative Remote:** `https://github.com/Midnight-Ramen/NeuroLab`  
-**Active Implementation Owner:** **None — Codex released ownership after self-verification**, `fix/phase-02-acceptance` (2026-12-07).
-**Current Authorized Phase:** Phase 2 remediation of A01–A15. Historical independent verdict remains RED; remediation self-verification cannot replace a subsequent independent review.
+**Active Implementation Owner:** None; Codex released the public host and mock checkpoint for review.
+**Current Authorized Phase:** Phase 2 independently GREEN; Phase 2A implementation. No production merge, deployment or private game distribution.
 
 ---
 
@@ -15,7 +15,7 @@
 | `feat/phase-01-foundation` | Phase 0 & 1 | Released | ✅ PR #1 open (`30a52a9`) | https://github.com/Midnight-Ramen/NeuroLab/pull/1 |
 | `feat/phase-02-signal-lab` | Phase 2 | Released (`None`) | 🔴 Audit RED; remediation authorized on dedicated fix branch (PR #2 open) | https://github.com/Midnight-Ramen/NeuroLab/pull/2 |
 | `fix/phase-02-acceptance` | Phase 2 remediation | Released (`None`) | Self-verified; independent review pending | [PR #3](https://github.com/Midnight-Ramen/NeuroLab/pull/3), code `37ae83b`, Linux CI pass |
-| `feat/phase-02a-game-studio` | Phase 2A | Unassigned | ⏸️ Not yet authorized (depends on Phase 2 acceptance) | — |
+| `feat/phase-02a-game-studio` | Phase 2A | Released | Mock host verified; independent verdict YELLOW | PR #4 |
 
 ---
 
@@ -32,7 +32,7 @@
 | `T-07` | Extract `PlaybackSignalProvider` & `SignalSessionService` headless telemetry hub for Phase 2A | 2 | `T-06` | Antigravity | ✅ Done |
 | `T-08` | Multi-agent protocol setup (`AGENTS.md`, `TASKS.md`, `DECISIONS.md`, `ACCEPTANCE.md`, `HANDOFF.md`) | 2 | `T-07` | Antigravity | ✅ Done |
 | `T-09` | Independent review of PR #1 and PR #2 | Review | `T-08` | Codex | ✅ Audit complete; 🔴 Phase 2 acceptance RED (A01–A15) |
-| `T-10` | Game Studio & **NeuroJump** integration (TypeScript/Phaser + external JS controller + universal game adapter) | 2A | `T-09` + Phase 2A authorization | Unassigned | 📅 Planned |
+| `T-10` | Game Studio public host and mock; separate NeuroJump onboarding | 2A | `T-09` | Released | Host delivered; external game blocked on protocol, acceptance and distribution approval |
 | `T-11` | Google Blockly visual runtime (`BlocklyBridge`, `RuleEngine`, `ActionEngine`) + Virtual Servo | 3 | Phase 2A complete + auth | Unassigned | 📅 Planned |
 | `T-12` | Group A: A01 per-stream freshness, A02 headless lifecycle, A12 persistent STOP | 2 | Explicit authorization received | Codex | Self-verified; independent review pending |
 | `T-13` | Group B: A03–A05 calibration validation, capture lifecycle and threshold events | 2 | `T-12` | Codex | Self-verified; independent review pending |

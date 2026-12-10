@@ -61,6 +61,19 @@ it('checks age at output authorization even before a delayed watchdog executes',
   expect(safetyManager.arm()).toBe(false)
 })
 
+it('retains required dropout independently of the latest healthy provider and recomputes on selection', () => {
+  signalRuntime.eeg.updateConfig({ artifactMode: 'dropout' })
+  try {
+    signalRuntime.start()
+    vi.advanceTimersByTime(240)
+    expect(signalSessionService.getSnapshot()).toMatchObject({dropoutActive:true,artifactMode:'dropout'})
+    signalRuntime.setMode('emg')
+    expect(signalSessionService.getSnapshot()).toMatchObject({dropoutActive:false,artifactMode:'none'})
+    signalRuntime.setMode('combined')
+    expect(signalSessionService.getSnapshot().dropoutActive).toBe(true)
+  } finally { signalRuntime.eeg.updateConfig({artifactMode:'none'}) }
+})
+
 it('retains poor EEG contact when good EMG frames continue and preserves eight EEG contact indicators', () => {
   signalRuntime.eeg.updateConfig({ artifactMode: 'loose-contact' })
   signalRuntime.emg.updateConfig({ artifactMode: 'none' })

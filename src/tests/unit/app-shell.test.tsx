@@ -1,10 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AppProviders } from '@/app/providers/AppProviders'
 import { AppRouter } from '@/app/router/AppRouter'
 import { safetyManager } from '@/services/safety/SafetyManager'
 import { projectStorage } from '@/services/project/ProjectStorage'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
+import { waitFor, within } from '@testing-library/react'
 
 function renderApp(initialRoute = '/') {
   return render(
@@ -58,5 +60,18 @@ describe('NeuroLab Application Shell', () => {
     expect(screen.getByText('Spiker:bit Onboard Servo (P0)')).toBeInTheDocument()
     expect(screen.queryByText(/Neurosity/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/MyoWare/i)).not.toBeInTheDocument()
+  })
+
+  it('uses the calibration target quality even when the workspace EEG signal is poor', async () => {
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null)
+    renderApp('/signal-lab')
+    fireEvent.click(await screen.findByRole('button',{name:/Run Calibration Wizard/i}))
+    const modal = within(screen.getByRole('dialog'))
+    try {
+      signalRuntime.eeg.updateConfig({artifactMode:'loose-contact'})
+      await waitFor(()=>expect(modal.getByRole('button',{name:/Capture Rest Baseline/i})).toBeDisabled())
+      fireEvent.click(modal.getByRole('tab',{name:/EMG Muscle Calibration/i}))
+      await waitFor(()=>expect(modal.getByRole('button',{name:/Capture Rest Baseline/i})).toBeEnabled())
+    } finally { signalRuntime.eeg.updateConfig({artifactMode:'none'}); canvas.mockRestore() }
   })
 })

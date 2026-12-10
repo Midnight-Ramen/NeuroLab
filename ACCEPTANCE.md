@@ -1,5 +1,10 @@
 # NeuroLab Acceptance Criteria & Verified Results
 
+## Phase 2A: YELLOW
+Public mock implementation `34cc102` passed [Linux verification](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/48140638955). Windows Chrome: 40 passed, two intentional skips. Signal Lab and Game Studio each measured 16.8 ms p95 host animation callback interval at all three laptop viewports (three-second samples). [Independent review and screenshot evidence](https://github.com/Midnight-Ramen/NeuroLab/tree/review/phase-02a-final-acceptance) records protocol gaps and remaining observations. Handoff documentation reconciled after review; no independent GREEN or private game approval is claimed.
+
+**Phase 2 independently accepted GREEN.** See [independent evidence](PHASE2_FINAL_ACCEPTANCE.md) for checkpoint `f960c61`. PRs #3 and #2 merged, [consolidation CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/48138287337) passed. Earlier findings below are historical.
+
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.
 
 ## Authorized remediation — self-verified, independent acceptance pending
