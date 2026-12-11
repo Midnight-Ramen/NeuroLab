@@ -41,6 +41,8 @@ const subscribeSession = signalSessionService.subscribe
 const getSessionSnapshot = signalSessionService.getSnapshot
 const subscribeTelemetry = signalSessionService.subscribeTelemetry
 const getTelemetrySnapshot = signalSessionService.getTelemetry
+const subscribeSpikerDiag = signalRuntime.spikerBit.subscribeDiagnostics
+const getSpikerDiagSnapshot = signalRuntime.spikerBit.getDiagnostics
 
 export default function SignalLabPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -53,6 +55,8 @@ export default function SignalLabPage() {
   const calibration = useSyncExternalStore(subscribeCalibration, getCalibrationSnapshot)
   const qualityReport = useSyncExternalStore(subscribeSession, getSessionSnapshot)
   const telemetry = useSyncExternalStore(subscribeTelemetry, getTelemetrySnapshot)
+  const spikerDiag = useSyncExternalStore(subscribeSpikerDiag, getSpikerDiagSnapshot)
+  const isHardwareSpikerBit = activeSignalSource === 'spikerbit'
 
   // Live synthetic generator configuration
   const [streaming, setStreaming] = useState(signalRuntime.streaming)
@@ -164,16 +168,20 @@ export default function SignalLabPage() {
       const target = eegWindowsRef.current[c]
       if (buf && target) buf.copyLatestInto(target)
     }
-    emgProv.getRawBuffer().copyLatestInto(emgWindowRef.current)
+    if (signalRuntime.getEmgSource() === 'spikerbit') {
+      emgWindowRef.current.fill(0)
+      signalRuntime.spikerBit.getPowerBuffer().copyLatestInto(emgWindowRef.current)
+      const hwEmg = signalRuntime.spikerBit.getLatestEMG()
+      if (hwEmg) setLatestEmgSample(hwEmg)
+    } else {
+      emgProv.getRawBuffer().copyLatestInto(emgWindowRef.current)
+      const emgSample = emgProv.getLatestEMG()
+      if (emgSample) setLatestEmgSample(emgSample)
+    }
 
     const eegSample = eegProv.getLatestSample()
     if (eegSample) setLatestEegValues([...eegSample.channels])
     setBandResult(eegProv.getLatestBandResult())
-
-    const emgSample = emgProv.getLatestEMG()
-    if (emgSample) {
-      setLatestEmgSample(emgSample)
-    }
     setFrameRevision(r => (r + 1) % 1_000_000)
   }, [])
 
@@ -214,6 +222,17 @@ export default function SignalLabPage() {
   useEffect(() => { signalRuntime.setMode(mode) }, [mode])
   useEffect(() => { signalRuntime.setStreaming(streaming) }, [streaming])
   useEffect(() => {
+    signalRuntime.setEmgSource(isHardwareSpikerBit ? 'spikerbit' : 'synthetic')
+    if (isHardwareSpikerBit && mode === 'eeg') {
+      setMode('emg')
+    }
+  }, [isHardwareSpikerBit, mode])
+  useEffect(() => {
+    if (isHardwareSpikerBit) {
+      signalRuntime.spikerBit.updateConfig({ thresholdNormalized: emgThreshold })
+    }
+  }, [isHardwareSpikerBit, emgThreshold])
+  useEffect(() => {
     if (!activePlayback) return
     signalRuntime.playback?.setSpeed(playbackSpeed)
     signalRuntime.setPlaying(playbackPlaying)
@@ -233,6 +252,10 @@ export default function SignalLabPage() {
   }
 
   function handleToggleRecording() {
+    if (isHardwareSpikerBit || telemetry.sourceKind === 'hardware') {
+      setToastMessage('Recording and JSON export are disabled for live hardware biosignals in EMG-01.')
+      return
+    }
     if (!isRecording) {
       recorderRef.current.start()
       setIsRecording(true)
@@ -432,11 +455,32 @@ export default function SignalLabPage() {
             <option value="brainbit" disabled>
               BrainBit Headband Pro (Disconnected — Phase 5)
             </option>
-            <option value="spikerbit" disabled>
-              Backyard Brains Spiker:bit (Disconnected — Phase 6)
+            <option value="spikerbit">
+              Backyard Brains Spiker:bit ({spikerDiag.connectionState === 'connected' ? 'Connected BLE' : 'BLE UART'})
             </option>
           </select>
-          <Badge variant="simulated" size="sm">Synthetic Preview Data</Badge>
+          {isHardwareSpikerBit ? (
+            <Badge variant={spikerDiag.connectionState === 'connected' ? 'connected' : 'disconnected'} size="sm">
+              {spikerDiag.connectionState === 'connected' ? 'Hardware BLE · Envelope' : 'Spiker:bit Disconnected'}
+            </Badge>
+          ) : (
+            <Badge variant="simulated" size="sm">Synthetic Preview Data</Badge>
+          )}
+          {isHardwareSpikerBit && (
+            <Button
+              variant={spikerDiag.connectionState === 'connected' ? 'outline' : 'primary'}
+              size="sm"
+              onClick={() => {
+                if (spikerDiag.connectionState === 'connected') {
+                  void signalRuntime.spikerBit.disconnect()
+                } else {
+                  void signalRuntime.spikerBit.connect({ autoStart: true })
+                }
+              }}
+            >
+              {spikerDiag.connectionState === 'connected' ? 'Disconnect Spiker:bit' : 'Connect Spiker:bit'}
+            </Button>
+          )}
         </div>
 
         <div className={styles.controls}>
@@ -464,10 +508,17 @@ export default function SignalLabPage() {
         <div className={styles.warningBanner} role="note">
           <AlertTriangle size={15} />
           <div>
-            <strong>Synthetic preview data only.</strong> Waveforms, Welch PSD spectra, EMG RMS
-            activation, and baseline calibrations shown here use local synthetic streams — not
-            physiological measurements. Hardware Bluetooth connections activate in Phases 5
-            (BrainBit Pro) and 6 (Spiker:bit).
+            {isHardwareSpikerBit ? (
+              <>
+                <strong>Spiker:bit Hardware BLE Mode (Envelope Only · Raw: Null).</strong> Keep Spiker:bit powered strictly by 2× AA batteries when skin electrodes are attached. Local biosignal recording/export is disabled in EMG-01.
+              </>
+            ) : (
+              <>
+                <strong>Synthetic preview data only.</strong> Waveforms, Welch PSD spectra, EMG RMS
+                activation, and baseline calibrations shown here use local synthetic streams — not
+                physiological measurements. Select Spiker:bit in Devices or Input Source to test BLE EMG.
+              </>
+            )}
           </div>
         </div>
 
@@ -589,8 +640,12 @@ export default function SignalLabPage() {
                 <div className={styles.panelHeader}>
                   <Zap size={16} className={styles.emgColor} />
                   <h2 className={styles.panelTitle}>EMG — Muscle Signal Acquisition</h2>
-                  <Badge variant="emg" size="sm">1 Channel · 500 Hz</Badge>
-                  <Badge variant="simulated" size="sm">Synthetic</Badge>
+                  <Badge variant="emg" size="sm">
+                    {isHardwareSpikerBit ? `1 Channel · ${spikerDiag.measuredHz.toFixed(0) || '25'} Hz BLE` : '1 Channel · 500 Hz'}
+                  </Badge>
+                  <Badge variant={isHardwareSpikerBit && spikerDiag.connectionState === 'connected' ? 'connected' : 'simulated'} size="sm">
+                    {isHardwareSpikerBit ? 'Spiker:bit Envelope (Raw Null)' : 'Synthetic'}
+                  </Badge>
                 </div>
 
                 {!activePlayback && (
@@ -642,12 +697,18 @@ export default function SignalLabPage() {
                       running={activePlayback ? playbackPlaying : streaming}
                       revision={frameRevision}
                       height={92}
-                      scaleMax={90}
-                      unitLabel="±90 mV (Preview)"
-                      thresholdValue={activeCalibrationThreshold * 0.65}
+                      scaleMax={isHardwareSpikerBit ? 1023 : 90}
+                      unitLabel={isHardwareSpikerBit ? '0–1023 Envelope (BLE)' : '±90 mV (Preview)'}
+                      thresholdValue={
+                        isHardwareSpikerBit
+                          ? (calibration.emg
+                              ? calibration.emg.restMean + activeCalibrationThreshold * Math.max(1, calibration.emg.activeMean - calibration.emg.restMean)
+                              : activeCalibrationThreshold * 1023)
+                          : activeCalibrationThreshold * 0.65
+                      }
                       thresholdLabel={`Threshold ${Math.round(activeCalibrationThreshold * 100)}%`}
                       dropoutActive={qualityReport.dropoutActive}
-                      label="Synthetic EMG waveform"
+                      label={isHardwareSpikerBit ? 'Spiker:bit muscle envelope graph' : 'Synthetic EMG waveform'}
                     />
                   </div>
                   <div className={styles.emgMeter}>
@@ -717,6 +778,7 @@ export default function SignalLabPage() {
             <SignalQualityPanel
               streaming={streaming}
               isPlayback={activePlayback !== null}
+              isHardwareSource={isHardwareSpikerBit}
               qualityReport={qualityReport}
               noiseLevel={noiseLevel}
               artifactMode={artifactMode}
@@ -759,6 +821,7 @@ export default function SignalLabPage() {
         onSignalTypeChange={setCalibrationTarget}
         overallQuality={qualityReport.overall}
         isFresh={telemetry.streamFreshness[calibrationTarget]}
+        isSimulated={telemetry.isSimulated}
         sourceKey={`${telemetry.sourceKind}:${telemetry.sessionId}`}
         existingProfile={calibrationTarget === 'eeg' ? calibration.eeg : calibration.emg}
         readCurrentMetric={readCurrentCalibrationMetric}
