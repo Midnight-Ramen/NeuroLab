@@ -273,9 +273,7 @@ export default function DevicesPage() {
     setActiveSignalSource('spikerbit')
     const panel = document.getElementById('station-connect')
     panel?.scrollIntoView({ block: 'center' })
-    const target = document.getElementById('station-sticker') as HTMLInputElement | null
-    if (target && !target.disabled) target.focus()
-    else document.getElementById('station-picker')?.focus()
+    document.getElementById('station-picker')?.focus()
   }
 
   function handleStationChange(field: 'stationId' | 'finchLabel' | 'bluetoothSticker', value: string) {

@@ -1,5 +1,13 @@
 # EMG-01B: classroom connection trial
 
+## No-pairing counter trial (current)
+
+Operator observed authentication failure on fresh board `pizag` with the JustWorks candidate. A connected LED does not confirm UART access. Do not ask students to pair in Windows. The encrypted JustWorks trial has not met acceptance.
+
+New [open counter-only HEX](firmware/spikerbit/ble-diagnostic-open/neurolab-ble-no-pairing.hex): use a standalone board with no electrodes or actuator. On startup it scrolls its factory name. Label the board accordingly. Click Connect Spiker:bit, select its matching name in Chrome's permission chooser, then Start Stream. No typing or board button is required for the OPEN diagnostic. If replacing a previously assigned board, explicitly forget the station assignment first. Confirm the displayed firmware ID NL-SB-DIAG-OPEN; a PIN prompt is a failed trial. Physical confirmation pending.
+
+This variant requests open BLE, not authenticated or confidential communication. Nearby clients can access diagnostic counters and LEDs. No electrode sampling or motor code. Do not use it for student EMG. Name selection prevents mistakes but is not authentication. Browser chooser consent (sometimes labeled Pair) is distinct from OS bonding and cannot be skipped on first use. Existing authenticated images are unchanged.
+
 ## Two diagnostic images, no physiological data
 
 | Image | Use | Firmware ID |
@@ -13,7 +21,7 @@ Candidate compiled with pxt-microbit 9.1.2 / pxt-core 13.2.17, Universal V1/V2. 
 
 ## Connect
 
-Label each board and its laptop with the five-letter Bluetooth name (e.g. popoz). Reject duplicate classroom stickers during inventory. On Devices, enter the sticker, select Connect Spiker:bit and select that name in Chrome's chooser. Accept any OS prompt. First-time diagnostic enrollment: press A on the board in your hand and confirm the sticker before Start Stream. On returning visits use Reconnect if offered, otherwise use Connect. Neither reconnection nor permission automatically starts streaming or arms an output. Forget station assignment clears this site's mapping, not Windows bonds or Chrome permissions.
+Label each board and its laptop with the five-letter Bluetooth name (e.g. popoz). Reject duplicate classroom stickers during inventory. On Devices, click Connect Spiker:bit and choose the matching name. Only the authenticated and JustWorks diagnostic enrollment paths request Button A. On returning visits use Reconnect if offered, otherwise use Connect. Neither reconnection nor permission automatically starts streaming or arms an output. Forget station assignment clears this site's mapping, not Windows bonds or Chrome permissions.
 
 Use the SAME origin and Chrome profile throughout each trial. Different localhost ports are different sites. Browser-initiated pairing is a trial, not a guarantee: Chrome can request GATT but cannot force Windows to bond or suppress consent. If empty, use Windows Advanced Bluetooth discovery and pairing mode; record this as a fallback, not a direct-path success. If an old bond is suspected after reflashing, record failure first, then remove that board's bond, pair and retry. A missing UART service is not proof of a bad passkey; confirm normal firmware mode and the selected HEX. No insecure fallback.
 

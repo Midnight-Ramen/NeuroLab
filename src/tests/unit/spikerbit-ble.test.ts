@@ -171,6 +171,23 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     await provider.disconnect()
   })
 
+  it('accepts the picker-selected open diagnostic without Button A and never enables EMG or motors', async () => {
+    const transport = new MockBleTransport()
+    const conn = new MockBleConnection()
+    transport.nextConnection = conn
+    const provider = new SpikerBitProvider(transport)
+    const ready = provider.connect({station:{}})
+    await vi.advanceTimersByTimeAsync(10)
+    conn.emit('H,1,diag,1.1.0,NL-SB-DIAG-OPEN,cnt:led:btn,none\n')
+    expect(await ready).toBe(true)
+    expect(provider.confirmStation(conn.deviceId)).toBe(true)
+    expect(conn.writtenLines).not.toContain('S,1\n')
+    await provider.start()
+    expect(provider.canStreamEmg()).toBe(false)
+    expect(provider.canControlPhysicalOutputs()).toBe(false)
+    await provider.disconnect()
+  })
+
   it('tracks duplicate/missing sequences, malformed frames, and forbids raw EMG fabrication', async () => {
     const transport = new MockBleTransport()
     const conn = new MockBleConnection()

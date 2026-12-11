@@ -1,0 +1,37 @@
+{
+  "name": "neurolab-counter-only-no-pairing",
+  "version": "1.0.0",
+  "description": "NeuroLab EMG-01 Variant A: Standalone BLE UART Diagnostic Firmware (explicit startup/advertising/connected states, no Spiker:bit acquisition, no motors)",
+  "dependencies": {
+    "core": "*",
+    "bluetooth": "*"
+  },
+  "files": [
+    "main.ts"
+  ],
+  "testFiles": [],
+  "targetVersions": {
+    "target": "8.0.16",
+    "targetId": "microbit"
+  },
+  "supportedTargets": [
+    "microbit"
+  ],
+  "preferredEditor": "tsprj",
+  "yotta": {
+    "config": {
+      "microbit-dal": {
+        "bluetooth": {
+          "open": 1,
+          "whitelist": 0,
+          "security_level": null,
+          "dfu_service": 0,
+          "partial_flashing": 0,
+          "event_service": 0,
+          "eddystone_url": 0,
+          "eddystone_uid": 0
+        }
+      }
+    }
+  }
+}

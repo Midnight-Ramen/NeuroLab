@@ -9,7 +9,7 @@ import {
 export type BleDiscoveryMode = 'microbit' | 'all'
 
 export interface StationSelection {
-  sticker: string
+  sticker?: string
   deviceId?: string
   reconnect?: boolean
 }
@@ -130,8 +130,8 @@ export function supportsRememberedBoards() {
 }
 
 export async function selectStationBoard(bt: WebBluetoothApi, mode: BleDiscoveryMode, optionalServices: string[], station?: StationSelection) {
-  const name = station && 'BBC micro:bit [' + station.sticker.toLowerCase() + ']'
-  if (station && !/^[a-z]{5}$/i.test(station.sticker)) throw Error('Enter the five letters on the station sticker.')
+  const name = station?.sticker && 'BBC micro:bit [' + station.sticker.toLowerCase() + ']'
+  if (station?.sticker !== undefined && !/^[a-z]{5}$/i.test(station.sticker)) throw Error('Invalid saved station name.')
   let device: WebBleDevice | undefined
   if (station?.reconnect) {
     if (!bt.getDevices || !station.deviceId) throw Error('Remembered boards unavailable. Use Connect Spiker:bit to select your board.')
@@ -141,7 +141,7 @@ export async function selectStationBoard(bt: WebBluetoothApi, mode: BleDiscovery
     device = await bt.requestDevice(mode === 'all' ? {acceptAllDevices:true, optionalServices} :
       {filters:[{namePrefix:name ?? 'BBC micro:bit'}], optionalServices})
   }
-  if (station && (device.name?.toLowerCase() !== name?.toLowerCase() || (station.deviceId && device.id !== station.deviceId))) {
+  if (station && (!/^BBC micro:bit \[[a-z]{5}\]$/i.test(device.name ?? '') || (name && device.name?.toLowerCase() !== name.toLowerCase()) || (station.deviceId && device.id !== station.deviceId))) {
     throw Error('Wrong station board. Match the sticker; explicitly forget the saved assignment before replacing a board.')
   }
   return device

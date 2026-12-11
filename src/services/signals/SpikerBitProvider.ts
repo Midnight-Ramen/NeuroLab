@@ -274,7 +274,8 @@ export class SpikerBitProvider implements EMGSignalProvider {
 
   confirmStation(deviceId: string): boolean {
     if (!this.connection || this.diagState.connectionState !== 'connected' || deviceId !== this.connection.deviceId) return false
-    if (this.pendingStationConfirmation && this.diagState.handshake?.variant === 'diag' && !this.diagState.lastButtonEvent) return false
+    if (this.pendingStationConfirmation && this.diagState.handshake?.variant === 'diag' &&
+        this.diagState.handshake.deviceId !== 'NL-SB-DIAG-OPEN' && !this.diagState.lastButtonEvent) return false
     this.pendingStationConfirmation = false
     return true
   }
@@ -719,7 +720,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
       const h = msg.handshake
       const expectedId = VALID_DEVICE_IDS[h.variant]
       const validVersion = h.protocolVersion === SPIKERBIT_PROTOCOL_VERSION
-      const validIdentity = h.deviceId === expectedId || (h.variant === 'diag' && h.deviceId === 'NL-SB-DIAG-JW')
+      const validIdentity = h.deviceId === expectedId || (h.variant === 'diag' && ['NL-SB-DIAG-JW','NL-SB-DIAG-OPEN'].includes(h.deviceId))
       const validPin = h.variant === 'diag' ? h.servoPin === 'none' : h.servoPin === 'P0'
 
       if (!validVersion || !validIdentity || !validPin) {

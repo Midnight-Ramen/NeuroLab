@@ -43,7 +43,6 @@ const getCalibrationSnapshot = calibrationStore.getSnapshot
 export function SpikerBitPanel() {
   const diag = useSyncExternalStore(subscribeDiag, getDiagSnapshot)
   const [saved, setSaved] = useState(readBoard)
-  const [sticker, setSticker] = useState(saved?.sticker ?? '')
   const [elapsed, setElapsed] = useState<number | null>(null)
   const startedAt = useRef<number | null>(null)
   const [streamElapsed, setStreamElapsed] = useState<number | null>(null)
@@ -197,7 +196,7 @@ export function SpikerBitPanel() {
   const activationPct = Math.round((latestSample?.normalizedActivation ?? 0) * 100)
 
   async function handleConnect(reconnect = false) {
-    if (busy || !/^[a-z]{5}$/i.test(sticker)) return
+    if (busy) return
     const started = performance.now()
     startedAt.current = started
     setStreamElapsed(null)
@@ -209,15 +208,18 @@ export function SpikerBitPanel() {
     signalRuntime.setEmgSource('spikerbit')
     signalRuntime.setMode('emg')
     if (await signalRuntime.spikerBit.connect({ discoveryMode: diag.discoveryMode,
-      station: {sticker, deviceId:saved?.deviceId, reconnect} })) {
+      station: {sticker:saved?.sticker, deviceId:saved?.deviceId, reconnect} })) {
       setElapsed((performance.now() - started) / 1000)
+      const selected = getDiagSnapshot()
+      if (selected.handshake?.deviceId === 'NL-SB-DIAG-OPEN') rememberSelection()
     }
   }
 
-  function confirmBoard() {
-    if (!isConnected || !diag.deviceId || diag.deviceName?.toLowerCase() !== 'bbc micro:bit ['+sticker+']') return
-    if (!signalRuntime.spikerBit.confirmStation(diag.deviceId)) return
-    const board = {sticker, deviceId:diag.deviceId}
+  function rememberSelection() {
+    const selected = getDiagSnapshot()
+    const sticker = /^BBC micro:bit \[([a-z]{5})\]$/i.exec(selected.deviceName ?? '')?.[1].toLowerCase()
+    if (!sticker || !selected.deviceId || !signalRuntime.spikerBit.confirmStation(selected.deviceId)) return
+    const board = {sticker, deviceId:selected.deviceId}
     saveBoard(board); setSaved(board); setConfirmed(true)
   }
 
@@ -325,14 +327,12 @@ export function SpikerBitPanel() {
         <div>
           <strong>{!isConnected ? '1. Select your station board' : !confirmed && saved?.deviceId !== diag.deviceId ? '2. Verify the board' : '3. Start streaming'}</strong>
           {!isConnected ? <div>
-            <label>Board sticker (five letters) <input id="station-sticker" value={sticker} maxLength={5} placeholder="e.g. popoz" autoComplete="off"
-              disabled={busy || !!saved} onChange={e => setSticker(e.target.value.trim().toLowerCase())}/></label>
-            {saved && <button type="button" disabled={busy} onClick={() => { saveBoard(null); setSaved(null); setSticker(''); setConfirmed(false) }}>Forget station assignment</button>}
+            {saved ? <><span>Assigned: {saved.sticker} </span><button type="button" disabled={busy} onClick={() => { saveBoard(null); setSaved(null); setConfirmed(false) }}>Forget station assignment</button></> : 'Choose the Bluetooth name printed on your board.'}
           </div> : <div>
             <span>{diag.deviceName} · {diag.handshake?.deviceId} </span>
             {!confirmed && saved?.deviceId !== diag.deviceId && <>
               {!isEmgVariant && <span>Press A on your board. </span>}
-              <Button size="sm" disabled={!isEmgVariant && !diag.lastButtonEvent} onClick={confirmBoard}>This matches my board sticker</Button>
+              <Button size="sm" disabled={!isEmgVariant && !diag.lastButtonEvent} onClick={rememberSelection}>This matches my board sticker</Button>
             </>}
             {elapsed !== null && <span> {attempt}: {elapsed.toFixed(1)} s to ready</span>}
             {streamElapsed !== null && <span> · {streamElapsed.toFixed(1)} s to first packet</span>}
@@ -354,7 +354,7 @@ export function SpikerBitPanel() {
               <Badge variant="disconnected" size="sm">Not Connected</Badge>
             )}
             <Badge variant="simulated" size="sm">
-              Envelope Only · Raw: Null
+              {diag.handshake?.deviceId === 'NL-SB-DIAG-OPEN' ? 'Open diagnostic · Counters only' : 'Envelope Only · Raw: Null'}
             </Badge>
           </div>
           <p className={styles.subtitle}>
@@ -380,7 +380,7 @@ export function SpikerBitPanel() {
               size="sm"
               onClick={() => void handleConnect()}
               id="station-picker"
-              disabled={!diag.supported || busy || !/^[a-z]{5}$/.test(sticker)}
+              disabled={!diag.supported || busy}
             >
               <Bluetooth size={14} />
               {diag.connectionState === 'connecting'
