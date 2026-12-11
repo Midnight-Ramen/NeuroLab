@@ -8,6 +8,12 @@ import {
 
 export type BleDiscoveryMode = 'microbit' | 'all'
 
+export interface StationSelection {
+  sticker: string
+  deviceId?: string
+  reconnect?: boolean
+}
+
 export interface BleDiscoveredCharacteristic {
   uuid: string
   label: string
@@ -48,7 +54,7 @@ export interface BleUartConnection {
 
 export interface BleUartTransport {
   isSupported(): boolean
-  requestAndConnect(options?: { discoveryMode?: BleDiscoveryMode }): Promise<BleUartConnection>
+  requestAndConnect(options?: { discoveryMode?: BleDiscoveryMode; station?: StationSelection }): Promise<BleUartConnection>
 }
 
 const KNOWN_UUID_LABELS: Record<string, string> = {
@@ -105,6 +111,7 @@ interface WebBleDevice {
 }
 
 interface WebBluetoothApi {
+  getDevices?(): Promise<WebBleDevice[]>
   requestDevice(options: {
     filters?: Array<{ namePrefix?: string; services?: string[] }>
     acceptAllDevices?: boolean
@@ -116,6 +123,28 @@ function getWebBluetoothApi(): WebBluetoothApi | null {
   if (typeof navigator === 'undefined') return null
   const nav = navigator as Navigator & { bluetooth?: WebBluetoothApi }
   return nav.bluetooth && typeof nav.bluetooth.requestDevice === 'function' ? nav.bluetooth : null
+}
+
+export function supportsRememberedBoards() {
+  return typeof getWebBluetoothApi()?.getDevices === 'function'
+}
+
+export async function selectStationBoard(bt: WebBluetoothApi, mode: BleDiscoveryMode, optionalServices: string[], station?: StationSelection) {
+  const name = station && 'BBC micro:bit [' + station.sticker.toLowerCase() + ']'
+  if (station && !/^[a-z]{5}$/i.test(station.sticker)) throw Error('Enter the five letters on the station sticker.')
+  let device: WebBleDevice | undefined
+  if (station?.reconnect) {
+    if (!bt.getDevices || !station.deviceId) throw Error('Remembered boards unavailable. Use Connect Spiker:bit to select your board.')
+    device = (await bt.getDevices()).find(d => d.id === station.deviceId)
+    if (!device) throw Error('Permission expired. Use Connect Spiker:bit and select the board matching the sticker.')
+  } else {
+    device = await bt.requestDevice(mode === 'all' ? {acceptAllDevices:true, optionalServices} :
+      {filters:[{namePrefix:name ?? 'BBC micro:bit'}], optionalServices})
+  }
+  if (station && (device.name?.toLowerCase() !== name?.toLowerCase() || (station.deviceId && device.id !== station.deviceId))) {
+    throw Error('Wrong station board. Match the sticker; explicitly forget the saved assignment before replacing a board.')
+  }
+  return device
 }
 
 function describeCharProperties(props?: WebBleCharacteristic['properties']): string[] {
@@ -235,8 +264,7 @@ async function enumerateGattProfile(
  * Lightweight direct Web Bluetooth UART transport for BBC micro:bit V2.
  *
  * Security invariants:
- * - Always requires explicit user device picker interaction (`requestDevice`); never uses
- *   `getDevices()` to silently attach to nearby classroom boards.
+ * - Explicit picker or explicit reconnect to one previously verified station ID.
  * - Serializes <=20-byte chunk writes so fragmented ATT packets arrive cleanly in order.
  */
 export class WebBluetoothUartTransport implements BleUartTransport {
@@ -244,7 +272,7 @@ export class WebBluetoothUartTransport implements BleUartTransport {
     return getWebBluetoothApi() !== null
   }
 
-  async requestAndConnect(options?: { discoveryMode?: BleDiscoveryMode }): Promise<BleUartConnection> {
+  async requestAndConnect(options?: { discoveryMode?: BleDiscoveryMode; station?: StationSelection }): Promise<BleUartConnection> {
     const bt = getWebBluetoothApi()
     if (!bt) {
       throw new Error(
@@ -260,17 +288,22 @@ export class WebBluetoothUartTransport implements BleUartTransport {
       'e95d9882-251d-470a-a062-fa1922dfa9a8',
     ]
 
-    const device = await bt.requestDevice(
-      discoveryMode === 'all'
-        ? { acceptAllDevices: true, optionalServices }
-        : { filters: [{ namePrefix: 'BBC micro:bit' }], optionalServices },
-    )
+    const device = await selectStationBoard(bt, discoveryMode, optionalServices, options?.station)
 
     if (!device.gatt) {
       throw new Error('Selected device does not expose a Bluetooth GATT server.')
     }
 
     const server = await device.gatt.connect()
+    try {
+      return await this.openUart(server, device, discoveryMode)
+    } catch (error) {
+      if (server.connected) server.disconnect()
+      throw error
+    }
+  }
+
+  private async openUart(server: WebBleServer, device: WebBleDevice, discoveryMode: BleDiscoveryMode): Promise<BleUartConnection> {
     const uartService = await server.getPrimaryService(MICROBIT_UART_SERVICE_UUID)
     const txChar = await uartService.getCharacteristic(MICROBIT_UART_TX_CHARACTERISTIC_UUID)
     const rxChar = await uartService.getCharacteristic(MICROBIT_UART_RX_CHARACTERISTIC_UUID)
@@ -302,7 +335,11 @@ export class WebBluetoothUartTransport implements BleUartTransport {
 
     txChar.addEventListener('characteristicvaluechanged', handleCharacteristicValue)
     device.addEventListener('gattserverdisconnected', handleGattDisconnected)
-    await txChar.startNotifications()
+    try { await txChar.startNotifications() } catch (error) {
+      txChar.removeEventListener('characteristicvaluechanged', handleCharacteristicValue)
+      device.removeEventListener('gattserverdisconnected', handleGattDisconnected)
+      throw error
+    }
 
     const writeChunk = async (chunk: Uint8Array): Promise<void> => {
       const buf = new ArrayBuffer(chunk.byteLength)

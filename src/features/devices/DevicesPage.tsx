@@ -270,10 +270,8 @@ export default function DevicesPage() {
       await signalRuntime.spikerBit.disconnect()
       return
     }
-    signalRuntime.setEmgSource('spikerbit')
-    signalRuntime.setMode('emg')
     setActiveSignalSource('spikerbit')
-    await signalRuntime.spikerBit.connect()
+    document.getElementById('station-connect')?.focus()
   }
 
   function handleStationChange(field: 'stationId' | 'finchLabel' | 'bluetoothSticker', value: string) {

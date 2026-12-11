@@ -1,5 +1,7 @@
 # NeuroLab Handoff
 
+EMG-01B: diagnostic candidate delivered on `feat/emg-01b-classroom-ble`, based on authenticated baseline `062a724`. Implementation ownership released at physical connectivity gate. Stage 3 paused. Run `npm run dev -- --host localhost --port 5174 --strictPort` and open /devices. See [firmware links, procedure and timing worksheet](EMG01B_CLASSROOM.md). No deployment.
+
 Last updated: 2026-12-10. **Milestone `EMG-01` — Stopped at Physical Hardware Validation Gate. Branch: [`feat/emg-01-spikerbit-ble`](https://github.com/Midnight-Ramen/NeuroLab/tree/feat/emg-01-spikerbit-ble).**
 
 - Base checkpoint: [`8f6c81305bf11ebae8c7cd498fbaef48bf7eea7b`](https://github.com/Midnight-Ramen/NeuroLab/commit/8f6c81305bf11ebae8c7cd498fbaef48bf7eea7b) (consolidated Phase 2 foundation). Does **not** depend on `feat/phase-02a-game-studio`.

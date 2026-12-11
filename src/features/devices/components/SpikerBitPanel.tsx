@@ -23,6 +23,8 @@ import {
   type BleDiscoveryMode,
 } from '@/services/signals'
 import styles from './SpikerBitPanel.module.css'
+import { readBoard, saveBoard, pairingHelp } from '@/services/signals/ClassroomStation'
+import { supportsRememberedBoards } from '@/services/signals/SpikerBitBleTransport'
 
 const LED_PRESETS: Record<string, [number, number, number, number, number]> = {
   Clear: [0, 0, 0, 0, 0],
@@ -40,6 +42,20 @@ const getCalibrationSnapshot = calibrationStore.getSnapshot
 
 export function SpikerBitPanel() {
   const diag = useSyncExternalStore(subscribeDiag, getDiagSnapshot)
+  const [saved, setSaved] = useState(readBoard)
+  const [sticker, setSticker] = useState(saved?.sticker ?? '')
+  const [elapsed, setElapsed] = useState<number | null>(null)
+  const startedAt = useRef<number | null>(null)
+  const [streamElapsed, setStreamElapsed] = useState<number | null>(null)
+  useEffect(() => {
+    if (diag.packetsReceived > 0 && startedAt.current !== null) {
+      setStreamElapsed((performance.now()-startedAt.current)/1000)
+      startedAt.current = null
+    }
+  }, [diag.packetsReceived])
+  const [attempt, setAttempt] = useState('')
+  const [confirmed, setConfirmed] = useState(false)
+  const busy = diag.connectionState === 'connecting' || diag.connectionState === 'handshaking'
   const output = useSyncExternalStore(subscribeOutput, getOutputSnapshot)
   const calibration = useSyncExternalStore(subscribeCalibration, getCalibrationSnapshot)
   const { isArmed, isStopped, arm, disarm } = useSafety()
@@ -180,12 +196,29 @@ export function SpikerBitPanel() {
   const isStreamingEmg = diag.streaming && isEmgVariant && signalRuntime.spikerBit.isFresh()
   const activationPct = Math.round((latestSample?.normalizedActivation ?? 0) * 100)
 
-  async function handleConnect() {
+  async function handleConnect(reconnect = false) {
+    if (busy || !/^[a-z]{5}$/i.test(sticker)) return
+    const started = performance.now()
+    startedAt.current = started
+    setStreamElapsed(null)
+    setElapsed(null)
+    setConfirmed(false)
+    setAttempt(reconnect ? 'Remembered reconnect' : 'Picker connection')
     setCalError(null)
     setUartCmdStatus(null)
     signalRuntime.setEmgSource('spikerbit')
     signalRuntime.setMode('emg')
-    await signalRuntime.spikerBit.connect({ discoveryMode: diag.discoveryMode })
+    if (await signalRuntime.spikerBit.connect({ discoveryMode: diag.discoveryMode,
+      station: {sticker, deviceId:saved?.deviceId, reconnect} })) {
+      setElapsed((performance.now() - started) / 1000)
+    }
+  }
+
+  function confirmBoard() {
+    if (!isConnected || !diag.deviceId || diag.deviceName?.toLowerCase() !== 'bbc micro:bit ['+sticker+']') return
+    if (!signalRuntime.spikerBit.confirmStation(diag.deviceId)) return
+    const board = {sticker, deviceId:diag.deviceId}
+    saveBoard(board); setSaved(board); setConfirmed(true)
   }
 
   async function handleSendCustomUart(rawLine: string) {
@@ -288,6 +321,24 @@ export function SpikerBitPanel() {
 
   return (
     <section className={styles.panel} aria-label="Spiker:bit Wireless BLE Testing Console">
+      <div className={styles.safetyNotice} id="station-connect" tabIndex={-1}>
+        <div>
+          <strong>{!isConnected ? '1. Select your station board' : !confirmed && saved?.deviceId !== diag.deviceId ? '2. Verify the board' : '3. Start streaming'}</strong>
+          {!isConnected ? <div>
+            <label>Board sticker (five letters) <input value={sticker} maxLength={5} placeholder="popoz" autoComplete="off"
+              disabled={busy || !!saved} onChange={e => setSticker(e.target.value.trim().toLowerCase())}/></label>
+            {saved && <button type="button" disabled={busy} onClick={() => { saveBoard(null); setSaved(null); setSticker(''); setConfirmed(false) }}>Forget station assignment</button>}
+          </div> : <div>
+            <span>{diag.deviceName} · {diag.handshake?.deviceId} </span>
+            {!confirmed && saved?.deviceId !== diag.deviceId && <>
+              {!isEmgVariant && <span>Press A on your board. </span>}
+              <Button size="sm" disabled={!isEmgVariant && !diag.lastButtonEvent} onClick={confirmBoard}>This matches my board sticker</Button>
+            </>}
+            {elapsed !== null && <span> {attempt}: {elapsed.toFixed(1)} s to ready</span>}
+            {streamElapsed !== null && <span> · {streamElapsed.toFixed(1)} s to first packet</span>}
+          </div>}
+        </div>
+      </div>
       <div className={styles.header}>
         <div>
           <div className={styles.titleRow}>
@@ -327,8 +378,8 @@ export function SpikerBitPanel() {
             <Button
               variant="primary"
               size="sm"
-              onClick={handleConnect}
-              disabled={!diag.supported || diag.connectionState === 'connecting' || diag.connectionState === 'handshaking'}
+              onClick={() => void handleConnect()}
+              disabled={!diag.supported || busy || !/^[a-z]{5}$/.test(sticker)}
             >
               <Bluetooth size={14} />
               {diag.connectionState === 'connecting'
@@ -339,7 +390,7 @@ export function SpikerBitPanel() {
             </Button>
           ) : (
             <>
-              <Button variant="secondary" size="sm" onClick={handleToggleStream}>
+              <Button variant="secondary" size="sm" disabled={!diag.streaming && !confirmed && saved?.deviceId !== diag.deviceId} onClick={handleToggleStream}>
                 {diag.streaming ? <Square size={14} /> : <Play size={14} />}
                 {diag.streaming ? 'Stop Stream' : 'Start Stream'}
               </Button>
@@ -353,6 +404,9 @@ export function SpikerBitPanel() {
               </Button>
             </>
           )}
+          {!isConnected && saved && supportsRememberedBoards() && <Button size="sm" disabled={busy} onClick={() => void handleConnect(true)}>
+            Reconnect {saved.sticker}
+          </Button>}
         </div>
       </div>
 
@@ -366,7 +420,7 @@ export function SpikerBitPanel() {
       {(diag.compatibilityReason || diag.lastError) && (
         <div className={styles.errorBanner} role="alert">
           <ShieldAlert size={14} />
-          <span>{diag.compatibilityReason ?? diag.lastError}</span>
+          <span>{diag.compatibilityReason ?? diag.lastError} {pairingHelp(diag.compatibilityReason ?? diag.lastError ?? '')}</span>
         </div>
       )}
 

@@ -1,5 +1,7 @@
 # NeuroLab Architectural Decision Log
 
+EMG-01B: trial encrypted JustWorks only for counter diagnostics, pin station selection to the browser device ID, and keep the authenticated EMG firmware unchanged. No companion app or auto-connect.
+
 Records significant technical and coordination decisions and their rationale. Deep technical details live in [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md), and [SAFETY.md](SAFETY.md).
 
 ---

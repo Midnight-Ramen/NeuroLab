@@ -22,6 +22,7 @@ import {
   type BleGattProfileSnapshot,
   type BleUartConnection,
   type BleUartTransport,
+  type StationSelection,
 } from './SpikerBitBleTransport'
 import { ThresholdHysteresis } from './ThresholdHysteresis'
 
@@ -269,12 +270,22 @@ export class SpikerBitProvider implements EMGSignalProvider {
     )
   }
 
-  async connect(options?: { autoStart?: boolean; discoveryMode?: BleDiscoveryMode }): Promise<boolean> {
+  private pendingStationConfirmation = false
+
+  confirmStation(deviceId: string): boolean {
+    if (!this.connection || this.diagState.connectionState !== 'connected' || deviceId !== this.connection.deviceId) return false
+    if (this.pendingStationConfirmation && this.diagState.handshake?.variant === 'diag' && !this.diagState.lastButtonEvent) return false
+    this.pendingStationConfirmation = false
+    return true
+  }
+
+  async connect(options?: { autoStart?: boolean; discoveryMode?: BleDiscoveryMode; station?: StationSelection }): Promise<boolean> {
     if (this.connection) {
       await this.disconnect('Replacing active Spiker:bit session')
     }
 
     const token = ++this.sessionToken
+    this.pendingStationConfirmation = !!options?.station && !options.station.deviceId
     const discoveryMode = options?.discoveryMode ?? this.diagState.discoveryMode
     this.reassembler.reset()
     this.lastAcceptedSeq = null
@@ -294,7 +305,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
     this.notifyDiagnostics()
 
     try {
-      const conn = await this.transport.requestAndConnect({ discoveryMode })
+      const conn = await this.transport.requestAndConnect({ discoveryMode, station: options?.station })
       if (token !== this.sessionToken) {
         await conn.disconnect().catch(() => undefined)
         return false
@@ -382,6 +393,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
   }
 
   async start(): Promise<void> {
+    if (this.pendingStationConfirmation) throw new Error('Confirm the station board before streaming.')
     if (!this.connection || this.diagState.compatibility !== 'compatible') {
       throw new Error('Cannot start streaming before a compatible Spiker:bit handshake completes.')
     }
@@ -485,6 +497,8 @@ export class SpikerBitProvider implements EMGSignalProvider {
       throw new Error('Cannot send empty UART line.')
     }
     const upper = trimmed.toUpperCase()
+    if (/[\r\n]/.test(trimmed)) throw new Error('Send one command at a time.')
+    if (this.pendingStationConfirmation && !/^(I|P,[^,]+|X)$/.test(upper)) throw new Error('Confirm the station board first.')
     if (upper.startsWith('M,') || upper === 'W,1') {
       if (!this.canControlPhysicalOutputs() || !safetyManager.isOutputPermitted()) {
         throw new Error('Blocked unsafe diagnostic command: Arm Physical Outputs & stream EMG first.')
@@ -558,8 +572,6 @@ export class SpikerBitProvider implements EMGSignalProvider {
   }
 
   private async awaitHandshake(token: number, conn: BleUartConnection): Promise<boolean> {
-    await conn.writeLine(spikerBitCommands.ident())
-
     return await new Promise<boolean>(resolve => {
       let settled = false
       const settle = (ok: boolean) => {
@@ -605,6 +617,13 @@ export class SpikerBitProvider implements EMGSignalProvider {
         void this.connection?.disconnect().catch(() => undefined)
         settle(false)
       }, HANDSHAKE_TIMEOUT_MS)
+      // Subscribe first: a fast board can notify before the write promise resolves.
+      void conn.writeLine(spikerBitCommands.ident()).catch(error => {
+        if (settled || token !== this.sessionToken) return
+        this.patchDiagnostics({connectionState:'error', lastError: error instanceof Error ? error.message : 'UART identification failed.'})
+        void conn.disconnect().catch(() => undefined)
+        settle(false)
+      })
     })
   }
 
@@ -700,7 +719,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
       const h = msg.handshake
       const expectedId = VALID_DEVICE_IDS[h.variant]
       const validVersion = h.protocolVersion === SPIKERBIT_PROTOCOL_VERSION
-      const validIdentity = h.deviceId === expectedId
+      const validIdentity = h.deviceId === expectedId || (h.variant === 'diag' && h.deviceId === 'NL-SB-DIAG-JW')
       const validPin = h.variant === 'diag' ? h.servoPin === 'none' : h.servoPin === 'P0'
 
       if (!validVersion || !validIdentity || !validPin) {
@@ -758,7 +777,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
         if (Number.isFinite(sentAt) && sentAt > 0 && sentAt <= nowMs) {
           this.patchDiagnostics({ lastRttMs: Math.max(0, nowMs - sentAt) })
         }
-      } else if (msg.cmd === 'BTN') {
+      } else if (msg.cmd === 'BTN' && msg.detail === 'A') {
         this.patchDiagnostics({ lastButtonEvent: `${new Date(nowMs).toLocaleTimeString()} · Button ${msg.detail}` })
         this.pushLog(`Physical board Button ${msg.detail} event received via BLE UART`)
       } else {

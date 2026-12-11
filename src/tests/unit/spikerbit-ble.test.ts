@@ -151,6 +151,26 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     expect(provider.canStreamEmg()).toBe(false)
   })
 
+  it('enrolls JustWorks only as a counter diagnostic after physical Button A', async () => {
+    const transport = new MockBleTransport()
+    const conn = new MockBleConnection()
+    transport.nextConnection = conn
+    const provider = new SpikerBitProvider(transport)
+    const ready = provider.connect({ station: {sticker:'popoz'} })
+    await vi.advanceTimersByTimeAsync(10)
+    conn.emit('H,1,diag,1.1.0,NL-SB-DIAG-JW,cnt:led:btn,none\n')
+    expect(await ready).toBe(true)
+    await expect(provider.start()).rejects.toThrow('Confirm')
+    await expect(provider.sendDiagnosticCommand('S,1')).rejects.toThrow('Confirm')
+    expect(provider.confirmStation(conn.deviceId)).toBe(false)
+    conn.emit('A,BTN,A\n')
+    expect(provider.confirmStation(conn.deviceId)).toBe(true)
+    await provider.start()
+    expect(provider.canStreamEmg()).toBe(false)
+    expect(provider.canControlPhysicalOutputs()).toBe(false)
+    await provider.disconnect()
+  })
+
   it('tracks duplicate/missing sequences, malformed frames, and forbids raw EMG fabrication', async () => {
     const transport = new MockBleTransport()
     const conn = new MockBleConnection()

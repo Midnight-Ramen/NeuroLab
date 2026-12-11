@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Activity, Zap, AlertTriangle, Radio, ShieldAlert } from 'lucide-react'
 import type {
   ArtifactSimulationMode,
@@ -46,6 +46,7 @@ const getSpikerDiagSnapshot = signalRuntime.spikerBit.getDiagnostics
 
 export default function SignalLabPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const initialMode = searchParams.get('mode')
   const [mode, setMode] = useState<SignalMode>(
     initialMode === 'emg' || initialMode === 'combined' ? initialMode : 'eeg',
@@ -474,7 +475,7 @@ export default function SignalLabPage() {
                 if (spikerDiag.connectionState === 'connected') {
                   void signalRuntime.spikerBit.disconnect()
                 } else {
-                  void signalRuntime.spikerBit.connect({ autoStart: true })
+                  navigate('/devices#station-connect')
                 }
               }}
             >

@@ -1,5 +1,7 @@
 # NeuroLab Acceptance Criteria & Verified Results
 
+EMG-01B: bench candidate, not hardware accepted. Local verification: 57 unit tests, 36 audit unit cases, 37 browser workflows (2 intentional skips), 18 audit browser cases; build, type-check and lint passed, npm audit reported zero vulnerabilities. See EMG01B_CLASSROOM.md for the outstanding browser-first, power-cycle, timing and multi-board validation gates.
+
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.
 
 ## EMG-01 — Spiker:bit Wireless BLE Integration (`feat/emg-01-spikerbit-ble`) — At Hardware Validation Gate
