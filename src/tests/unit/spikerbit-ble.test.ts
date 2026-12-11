@@ -1,0 +1,340 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { safetyManager } from '@/services/safety/SafetyManager'
+import { SpikerBitOutputAdapter } from '@/services/devices/SpikerBitOutputAdapter'
+import { buildCalibrationProfile, calibrationStore } from '@/services/signals/SignalProcessing'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
+import { signalSessionService } from '@/services/signals/SignalSessionService'
+import {
+  UartLineReassembler,
+  chunkUartPayload,
+  parseSpikerBitLine,
+  spikerBitCommands,
+} from '@/services/signals/SpikerBitProtocol'
+import { SpikerBitProvider } from '@/services/signals/SpikerBitProvider'
+import type {
+  BleGattProfileSnapshot,
+  BleUartConnection,
+  BleUartTransport,
+} from '@/services/signals/SpikerBitBleTransport'
+import { MICROBIT_UART_SERVICE_UUID, MICROBIT_UART_TX_CHARACTERISTIC_UUID, MICROBIT_UART_RX_CHARACTERISTIC_UUID } from '@/services/signals/SpikerBitProtocol'
+
+class MockBleConnection implements BleUartConnection {
+  readonly deviceId: string
+  readonly deviceName: string
+  readonly gattProfile: BleGattProfileSnapshot
+  readonly writtenLines: string[] = []
+  private receiveListeners = new Set<(chunk: Uint8Array | string) => void>()
+  private disconnectListeners = new Set<() => void>()
+  disconnected = false
+
+  constructor(deviceId = 'mock-sb-1', deviceName = 'BBC micro:bit [test]') {
+    this.deviceId = deviceId
+    this.deviceName = deviceName
+    this.gattProfile = {
+      discoveryMode: 'microbit',
+      deviceId,
+      deviceName,
+      enumeratedAt: Date.now(),
+      hasUartService: true,
+      hasUartTx: true,
+      hasUartRx: true,
+      services: [
+        {
+          uuid: MICROBIT_UART_SERVICE_UUID,
+          label: 'micro:bit / Nordic UART Service',
+          characteristics: [
+            { uuid: MICROBIT_UART_TX_CHARACTERISTIC_UUID, label: 'UART TX', properties: ['indicate'] },
+            { uuid: MICROBIT_UART_RX_CHARACTERISTIC_UUID, label: 'UART RX', properties: ['write'] },
+          ],
+        },
+      ],
+      deviceInfo: { firmwareRevision: '1.1.0' },
+    }
+  }
+
+  async writeLine(line: string): Promise<void> {
+    if (this.disconnected) throw new Error('Mock connection closed')
+    this.writtenLines.push(line)
+  }
+
+  onReceive(listener: (chunk: Uint8Array | string) => void): () => void {
+    this.receiveListeners.add(listener)
+    return () => this.receiveListeners.delete(listener)
+  }
+
+  onDisconnect(listener: () => void): () => void {
+    this.disconnectListeners.add(listener)
+    return () => this.disconnectListeners.delete(listener)
+  }
+
+  emit(chunk: Uint8Array | string): void {
+    for (const listener of this.receiveListeners) {
+      listener(chunk)
+    }
+  }
+
+  async disconnect(): Promise<void> {
+    if (this.disconnected) return
+    this.disconnected = true
+    for (const listener of this.disconnectListeners) {
+      listener()
+    }
+  }
+}
+
+class MockBleTransport implements BleUartTransport {
+  supported = true
+  nextConnection: MockBleConnection | null = null
+  failConnectError: Error | null = null
+  onConnected?: (conn: MockBleConnection) => void
+
+  isSupported(): boolean {
+    return this.supported
+  }
+
+  async requestAndConnect(): Promise<BleUartConnection> {
+    if (this.failConnectError) throw this.failConnectError
+    const conn = this.nextConnection ?? new MockBleConnection()
+    this.onConnected?.(conn)
+    return conn
+  }
+}
+
+describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    safetyManager.resetForTests()
+    calibrationStore.clearProfile('emg')
+    signalRuntime.stop()
+    signalRuntime.exitPlayback()
+    signalRuntime.setEmgSource('synthetic')
+  })
+
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  })
+
+  it('parses fragmented and coalesced BLE UART chunks and chunks outbound commands <= 20B', () => {
+    const reassembler = new UartLineReassembler()
+    expect(reassembler.push('H,1,emg,1.0.0,')).toEqual([])
+    expect(reassembler.push('NL-SB-EMG,emg-env:led:servo-p0,P0\r\nE,1,320,100\nE,2,450')).toEqual([
+      'H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0',
+      'E,1,320,100',
+    ])
+    expect(reassembler.push(',140\n')).toEqual(['E,2,450,140'])
+
+    const chunks = chunkUartPayload(spikerBitCommands.ledMask([31, 17, 21, 17, 31]))
+    expect(chunks.length).toBeGreaterThanOrEqual(1)
+    expect(chunks.every(c => c.byteLength <= 20)).toBe(true)
+
+    expect(parseSpikerBitLine('E,4,1500,200').kind).toBe('malformed')
+    expect(parseSpikerBitLine('H,1,emg,1.0.0,NL-SB-EMG,emg-env,P8').kind).toBe('malformed')
+  })
+
+  it('rejects wrong device or incompatible firmware protocol versions cleanly', async () => {
+    const transport = new MockBleTransport()
+    const conn = new MockBleConnection()
+    transport.nextConnection = conn
+    const provider = new SpikerBitProvider(transport)
+
+    const connectPromise = provider.connect()
+    await vi.advanceTimersByTimeAsync(10)
+    conn.emit('H,2,emg,2.0.0,OTHER-BOARD,emg-env,P0\n')
+    const ok = await connectPromise
+
+    expect(ok).toBe(false)
+    const diag = provider.getDiagnostics()
+    expect(diag.connectionState).toBe('incompatible')
+    expect(diag.compatibility).toBe('incompatible')
+    expect(provider.canStreamEmg()).toBe(false)
+  })
+
+  it('tracks duplicate/missing sequences, malformed frames, and forbids raw EMG fabrication', async () => {
+    const transport = new MockBleTransport()
+    const conn = new MockBleConnection()
+    transport.nextConnection = conn
+    const provider = new SpikerBitProvider(transport)
+    signalRuntime.setMode('emg')
+
+    const connectPromise = provider.connect()
+    await vi.advanceTimersByTimeAsync(10)
+    conn.emit('H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0\n')
+    expect(await connectPromise).toBe(true)
+
+    await provider.start()
+    expect(conn.writtenLines).toContain('S,1\n')
+
+    const received: number[] = []
+    const unsub = provider.subscribe(frame => {
+      expect(frame.isSimulated).toBe(false)
+      expect(frame.emg?.raw).toBeNull() // Real pxt-spikerbit emits envelope only
+      received.push(frame.emg!.musclePower)
+    })
+
+    conn.emit('E,1,220,1000\n')
+    await vi.advanceTimersByTimeAsync(40)
+    conn.emit('E,1,999,1000\n') // duplicate seq 1 -> ignored
+    conn.emit('BAD_FRAME,abc\n') // malformed -> counted
+    await vi.advanceTimersByTimeAsync(40)
+    conn.emit('E,4,510,1120\n') // skipped seq 2 & 3 -> 2 missed
+
+    expect(received).toEqual([220, 510])
+    const diag = provider.getDiagnostics()
+    expect(diag.packetsReceived).toBe(2)
+    expect(diag.duplicatePackets).toBe(1)
+    expect(diag.missedPackets).toBe(2)
+    expect(diag.malformedPackets).toBe(1)
+    expect(diag.packetLossRate).toBe(0.5)
+    expect(diag.measuredHz).toBeGreaterThan(0)
+    expect(provider.isFresh()).toBe(true)
+    unsub()
+  })
+
+  it('applies calibration to musclePower envelope and refuses real hardware recording in EMG-01', async () => {
+    calibrationStore.saveProfile(
+      buildCalibrationProfile('emg', [95, 100, 105], [490, 500, 510], false),
+    )
+
+    const transport = new MockBleTransport()
+    const conn = new MockBleConnection()
+    transport.nextConnection = conn
+    const provider = new SpikerBitProvider(transport)
+
+    const p = provider.connect()
+    await vi.advanceTimersByTimeAsync(10)
+    conn.emit('H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0\n')
+    await p
+    await provider.start()
+
+    // Simulate recorder accidentally started while hardware is running
+    signalRuntime.recorder.start()
+    conn.emit('E,1,300,1000\n') // halfway between 100 & 500 => normalized 0.500 >= 0.4 threshold
+    const sample = provider.getLatestEMG()
+    expect(sample?.raw).toBeNull()
+    expect(sample?.normalizedActivation).toBe(0.5)
+    expect(sample?.thresholdActive).toBe(true)
+
+    const recorded = signalRuntime.recorder.stop('blocked')
+    expect(recorded.emgSamples.length).toBe(0)
+  })
+
+  it('disarms outputs on stale data, disconnect, firmware watchdog, and STOP without auto-rearming', async () => {
+    const transport = new MockBleTransport()
+    const conn1 = new MockBleConnection('id-1', 'BBC micro:bit [one]')
+    transport.nextConnection = conn1
+    const provider = new SpikerBitProvider(transport)
+    const adapter = new SpikerBitOutputAdapter(provider)
+    signalRuntime.setMode('emg')
+
+    const connectP = provider.connect()
+    await vi.advanceTimersByTimeAsync(10)
+    conn1.emit('H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0\n')
+    await connectP
+    await provider.start()
+
+    // Before emitting EMG packets, stream is NOT fresh -> arm refused
+    expect(await adapter.armPhysicalOutputs()).toBe(false)
+    expect(await adapter.sendServoPosition(90)).toBe(false)
+    expect(conn1.writtenLines.some(l => l.startsWith('M,'))).toBe(false)
+
+    // After fresh EMG packet, manual arm succeeds and sends W,1 then M,120
+    conn1.emit('E,1,280,1000\n')
+    expect(provider.isFresh()).toBe(true)
+    expect(await adapter.armPhysicalOutputs()).toBe(true)
+    expect(conn1.writtenLines).toContain('W,1\n')
+    expect(await adapter.sendServoPosition(120)).toBe(true)
+    expect(conn1.writtenLines).toContain('M,120\n')
+
+    // Reject expired commands before dispatch
+    expect(await adapter.sendServoPosition(45, Date.now() - 2000)).toBe(false)
+
+    // Stale (>750 ms) inhibits physical outputs & never auto-rearms
+    await vi.advanceTimersByTimeAsync(850)
+    expect(provider.isFresh()).toBe(false)
+    expect(safetyManager.isOutputPermitted()).toBe(false)
+    expect(safetyManager.getSnapshot().isArmed).toBe(false)
+
+    // Resume fresh frame: STILL disarmed until explicit user action
+    conn1.emit('E,2,280,1900\n')
+    expect(provider.isFresh()).toBe(true)
+    expect(safetyManager.getSnapshot().isArmed).toBe(false)
+
+    // Re-arm, then engage STOP latch -> forwards X\n to board and blocks arming
+    expect(await adapter.armPhysicalOutputs()).toBe(true)
+    await provider.sendEmergencyStop()
+    expect(safetyManager.getSnapshot().isStopped).toBe(true)
+    expect(conn1.writtenLines).toContain('X\n')
+    expect(await adapter.armPhysicalOutputs()).toBe(false)
+    expect(await adapter.sendServoPosition(60)).toBe(false)
+
+    // Reset STOP -> remains safe (disarmed), disconnect -> safety handleDeviceDisconnected
+    await provider.sendResetStop()
+    expect(safetyManager.getSnapshot().isStopped).toBe(false)
+    expect(safetyManager.getSnapshot().isArmed).toBe(false)
+
+    // Unexpected BLE disconnect & reconnect never auto-rearms
+    await conn1.disconnect()
+    expect(provider.getDiagnostics().connectionState).toBe('disconnected')
+    expect(safetyManager.getSnapshot().isArmed).toBe(false)
+  })
+
+  it('ignores delayed chunks arriving after session replacement / disposal lifecycle', async () => {
+    const transport = new MockBleTransport()
+    const connOld = new MockBleConnection('old', 'BBC micro:bit [old]')
+    const connNew = new MockBleConnection('new', 'BBC micro:bit [new]')
+    const provider = new SpikerBitProvider(transport)
+
+    transport.nextConnection = connOld
+    const p1 = provider.connect()
+    await vi.advanceTimersByTimeAsync(10)
+    connOld.emit('H,1,diag,1.0.0,NL-SB-DIAG,cnt:led,none\n')
+    await p1
+    await provider.start()
+
+    // Connect a new board (replaces session & increments token)
+    transport.nextConnection = connNew
+    const p2 = provider.connect()
+    await vi.advanceTimersByTimeAsync(10)
+    connNew.emit('H,1,diag,1.0.0,NL-SB-DIAG,cnt:led,none\n')
+    await p2
+    await provider.start()
+
+    // Stale frame emitted on old connection is ignored
+    connOld.emit('D,99,99,5000\n')
+    expect(provider.getDiagnostics().packetsReceived).toBe(0)
+
+    connNew.emit('D,1,7,100\n')
+    expect(provider.getDiagnostics().packetsReceived).toBe(1)
+    expect(provider.getDiagnostics().lastDiagCounter).toBe(7)
+    expect(signalSessionService.getTelemetry().sourceKind).toBe('idle')
+  })
+
+  it('enumerates GATT UART services, traces RX/TX packets, handles Button A, and gates unsafe manual commands', async () => {
+    const transport = new MockBleTransport()
+    const conn = new MockBleConnection('diag-1', 'BBC micro:bit [diag]')
+    transport.nextConnection = conn
+    const provider = new SpikerBitProvider(transport)
+
+    const p = provider.connect({ discoveryMode: 'all' })
+    await vi.advanceTimersByTimeAsync(10)
+    conn.emit('H,1,diag,1.1.0,NL-SB-DIAG,cnt:led:btn,none\n')
+    expect(await p).toBe(true)
+
+    expect(provider.getDiagnostics().gattProfile?.hasUartService).toBe(true)
+    expect(provider.getDiagnostics().discoveryMode).toBe('all')
+
+    await provider.sendDiagnosticCommand('P,diag')
+    conn.emit('A,P,diag\n')
+    conn.emit('A,BTN,A\n')
+
+    const diag = provider.getDiagnostics()
+    expect(diag.lastButtonEvent).toContain('Button A')
+    expect(diag.recentPackets.some(pkt => pkt.direction === 'tx' && pkt.rawText.includes('P,diag'))).toBe(true)
+    expect(diag.recentPackets.some(pkt => pkt.direction === 'rx' && pkt.rawText.includes('A,BTN,A'))).toBe(true)
+
+    await expect(provider.sendDiagnosticCommand('M,90')).rejects.toThrow(/Blocked unsafe diagnostic command/i)
+    await expect(provider.sendDiagnosticCommand('W,1')).rejects.toThrow(/Blocked unsafe diagnostic command/i)
+  })
+})

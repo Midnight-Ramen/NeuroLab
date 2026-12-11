@@ -1,9 +1,9 @@
 # NeuroLab Task Ledger & Ownership
 
-**Last Updated:** 2026-12-07  
+**Last Updated:** 2026-12-10  
 **Authoritative Remote:** `https://github.com/Midnight-Ramen/NeuroLab`  
-**Active Implementation Owner:** **None — Codex released ownership after self-verification**, `fix/phase-02-acceptance` (2026-12-07).
-**Current Authorized Phase:** Phase 2 remediation of A01–A15. Historical independent verdict remains RED; remediation self-verification cannot replace a subsequent independent review.
+**Active Implementation Owner (`feat/emg-01-spikerbit-ble`):** **Stopped at Hardware Validation Gate** (`Antigravity` software/firmware/tests complete & pushed 2026-12-10; physical Windows Chrome hardware testing pending user execution of `EMG01_CHECKLIST.md`).  
+**Other Branches:** `fix/phase-02-acceptance` historical audit/remediation released; `feat/phase-02a-game-studio` remains separately tracked on its own branch without coupling.
 
 ---
 
@@ -15,7 +15,8 @@
 | `feat/phase-01-foundation` | Phase 0 & 1 | Released | ✅ PR #1 open (`30a52a9`) | https://github.com/Midnight-Ramen/NeuroLab/pull/1 |
 | `feat/phase-02-signal-lab` | Phase 2 | Released (`None`) | 🔴 Audit RED; remediation authorized on dedicated fix branch (PR #2 open) | https://github.com/Midnight-Ramen/NeuroLab/pull/2 |
 | `fix/phase-02-acceptance` | Phase 2 remediation | Released (`None`) | Self-verified; independent review pending | [PR #3](https://github.com/Midnight-Ramen/NeuroLab/pull/3), code `37ae83b`, Linux CI pass |
-| `feat/phase-02a-game-studio` | Phase 2A | Unassigned | ⏸️ Not yet authorized (depends on Phase 2 acceptance) | — |
+| `feat/phase-02a-game-studio` | Phase 2A | Tracked independently | ⏸️ Separate branch (do not depend on for `EMG-01`) | — |
+| `feat/emg-01-spikerbit-ble` | EMG-01 (Spiker:bit BLE) | User (HITL HW Gate) / Antigravity | ⏸️ **At Physical Hardware Validation Gate** (`EMG01_CHECKLIST.md`) | Branched from `8f6c813` |
 
 ---
 
@@ -39,5 +40,6 @@
 | `T-14` | Group C: A06–A11 recording, playback and workflow integrity | 2 | `T-12` | Codex | Self-verified; independent review pending |
 | `T-15` | Group D: A13–A15 type checking, dependency security, attribution/docs | 2 | `T-12..14` | Codex | Self-verified; Linux CI pass; independent review pending |
 | `T-16` | All 42 audit cases, full regression/CI/performance, independent review handoff | 2 | `T-12..15` | Codex / future independent reviewer | Codex verification complete; independent review pending |
+| `EMG-01` | Spiker:bit BLE UART firmware (`battery-power-check`, `ble-diagnostic`, `emg-streaming` + `.hex`), `SpikerBitProvider`, BLE UART Diagnostics/GATT UI, safety-gated LED/P0 servo, & HITL checklist | EMG-01 (Ph 6 HW Track) | `8f6c813` foundation | Antigravity -> User HW Gate | ⏸️ Software & mocked checks complete; physical hardware unverified |
 
 GAME-01 is separately authorized in private `Midnight-Ramen/NeuroLab-Games` after this audit checkpoint. It does not authorize changes to NeuroLab or Phase 2A integration here.

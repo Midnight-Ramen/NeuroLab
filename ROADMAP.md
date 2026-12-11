@@ -10,7 +10,7 @@
 | 3 | `feat/phase-03-blockly` | Blockly runtime and basic virtual LED/servo outputs | 📅 Planned |
 | 4 | `feat/phase-04-hardware` | Hummingbird, Finch (via BlueBird), and micro:bit V2 integration | 📅 Planned |
 | 5 | `feat/phase-05-brainbit` | BrainBit Headband Pro Web Bluetooth integration (3 units shipped) | 📅 Planned |
-| 6 | `feat/phase-06-spikerbit` | Backyard Brains Spiker:bit EMG (`SpikerBitProvider`, micro:bit BLE firmware, onboard `P0` servo) | 📅 Planned |
+| 6 (`EMG-01`) | `feat/emg-01-spikerbit-ble` | Backyard Brains Spiker:bit EMG (`SpikerBitProvider`, `NL-SB1` BLE UART firmware, device testing UI, onboard `P0` servo) | 🚧 Software implemented; stopped at physical Windows Chrome hardware validation gate (`EMG01_CHECKLIST.md`) |
 | 7 | `feat/phase-07-classroom` | Three-station classroom hardware validation | 📅 Planned |
 | 8A | `feat/phase-08a-3d-hand` | 3D prosthetic hand simulator | 📅 Planned |
 | 8B | `feat/phase-08b-environments` | Additional 3D simulation environments | 📅 Planned |

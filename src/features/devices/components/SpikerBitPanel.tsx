@@ -1,0 +1,790 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  Activity,
+  AlertTriangle,
+  Bluetooth,
+  BluetoothOff,
+  Play,
+  Shield,
+  ShieldAlert,
+  Square,
+  Zap,
+} from 'lucide-react'
+import { Badge } from '@/common/components/Badge'
+import { Button } from '@/common/components/Button'
+import { useSafety } from '@/app/providers/SafetyContext'
+import { spikerBitOutputAdapter } from '@/services/devices/SpikerBitOutputAdapter'
+import {
+  calibrationStore,
+  buildCalibrationProfile,
+  signalRuntime,
+  signalSessionService,
+  spikerBitCommands,
+  type BleDiscoveryMode,
+} from '@/services/signals'
+import styles from './SpikerBitPanel.module.css'
+
+const LED_PRESETS: Record<string, [number, number, number, number, number]> = {
+  Clear: [0, 0, 0, 0, 0],
+  Heart: [10, 31, 31, 14, 4],
+  Check: [0, 1, 2, 20, 8],
+  Flex: [4, 14, 31, 4, 4],
+}
+
+const subscribeDiag = signalRuntime.spikerBit.subscribeDiagnostics
+const getDiagSnapshot = signalRuntime.spikerBit.getDiagnostics
+const subscribeOutput = spikerBitOutputAdapter.subscribe
+const getOutputSnapshot = spikerBitOutputAdapter.getState
+const subscribeCalibration = calibrationStore.subscribe
+const getCalibrationSnapshot = calibrationStore.getSnapshot
+
+export function SpikerBitPanel() {
+  const diag = useSyncExternalStore(subscribeDiag, getDiagSnapshot)
+  const output = useSyncExternalStore(subscribeOutput, getOutputSnapshot)
+  const calibration = useSyncExternalStore(subscribeCalibration, getCalibrationSnapshot)
+  const { isArmed, isStopped, arm, disarm } = useSafety()
+
+  const config = signalRuntime.spikerBit.getConfig()
+  const [thresholdNorm, setThresholdNorm] = useState(
+    calibration.emg?.threshold ?? config.thresholdNormalized,
+  )
+  const [releaseNorm, setReleaseNorm] = useState(
+    calibration.emg?.releaseThreshold ?? config.releaseThresholdNormalized,
+  )
+  const [servoAngleInput, setServoAngleInput] = useState(0)
+  const [driveServoOnThreshold, setDriveServoOnThreshold] = useState(false)
+  const [flexServoDeg, setFlexServoDeg] = useState(140)
+  const [restServoDeg, setRestServoDeg] = useState(20)
+  const [latestSample, setLatestSample] = useState(() => signalRuntime.spikerBit.getLatestEMG())
+  const [calStage, setCalStage] = useState<'idle' | 'rest' | 'active'>('idle')
+  const [calRestSamples, setCalRestSamples] = useState<number[]>([])
+  const [calError, setCalError] = useState<string | null>(null)
+  const [calMessage, setCalMessage] = useState<string | null>(null)
+  const [uartInput, setUartInput] = useState('P,hello')
+  const [uartCmdStatus, setUartCmdStatus] = useState<string | null>(null)
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const calTimerRef = useRef<number | null>(null)
+  const lastThresholdActiveRef = useRef<boolean | null>(null)
+
+  useEffect(() => {
+    if (calibration.emg) {
+      setThresholdNorm(calibration.emg.threshold)
+      setReleaseNorm(
+        calibration.emg.releaseThreshold ??
+          Math.max(0.05, Number((calibration.emg.threshold - 0.05).toFixed(2))),
+      )
+    }
+  }, [calibration.emg])
+
+  useEffect(() => {
+    signalRuntime.spikerBit.updateConfig({
+      thresholdNormalized: thresholdNorm,
+      releaseThresholdNormalized: releaseNorm,
+    })
+  }, [thresholdNorm, releaseNorm])
+
+  // Keep UI disabled when STOP or disconnect happens so reconnection never auto-moves servo.
+  useEffect(() => {
+    if (isStopped || diag.connectionState !== 'connected' || !isArmed) {
+      setDriveServoOnThreshold(false)
+      lastThresholdActiveRef.current = null
+    }
+  }, [isStopped, diag.connectionState, isArmed])
+
+  useEffect(() => {
+    const drawGraph = () => {
+      const canvas = canvasRef.current
+      if (!canvas) return
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      const width = canvas.width
+      const height = canvas.height
+      ctx.clearRect(0, 0, width, height)
+
+      ctx.fillStyle = '#0f172a'
+      ctx.fillRect(0, 0, width, height)
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)'
+      ctx.lineWidth = 1
+      for (let i = 1; i <= 3; i += 1) {
+        const y = (height / 4) * i
+        ctx.beginPath()
+        ctx.moveTo(0, y)
+        ctx.lineTo(width, y)
+        ctx.stroke()
+      }
+
+      const values = signalRuntime.spikerBit.getPowerSnapshot(200)
+      if (values.length > 0) {
+        ctx.strokeStyle = '#14b8a6'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        values.forEach((v, idx) => {
+          const x = values.length === 1 ? width : (idx / (values.length - 1)) * width
+          const clamped = Math.max(0, Math.min(1023, v))
+          const y = height - 8 - (clamped / 1023) * (height - 16)
+          if (idx === 0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        })
+        ctx.stroke()
+      }
+
+      // Threshold guide line in normalized space (or calibrated)
+      const cal = calibrationStore.getActiveProfile('emg')
+      const approxPowerThreshold = cal
+        ? cal.restMean + thresholdNorm * Math.max(1, cal.activeMean - cal.restMean)
+        : thresholdNorm * 1023
+      const threshY = height - 8 - (Math.max(0, Math.min(1023, approxPowerThreshold)) / 1023) * (height - 16)
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.8)'
+      ctx.setLineDash([4, 4])
+      ctx.beginPath()
+      ctx.moveTo(0, threshY)
+      ctx.lineTo(width, threshY)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+
+    drawGraph()
+    const unsub = signalRuntime.spikerBit.subscribe(frame => {
+      if (frame.emg) {
+        setLatestSample(frame.emg)
+      }
+      drawGraph()
+    })
+    return () => unsub()
+  }, [thresholdNorm, calibration.emg])
+
+  // Optional explicitly-armed threshold -> Pin P0 servo reflex control
+  useEffect(() => {
+    if (!driveServoOnThreshold || !latestSample) return
+    if (!spikerBitOutputAdapter.isPhysicalPermitted()) return
+    if (lastThresholdActiveRef.current === latestSample.thresholdActive) return
+    lastThresholdActiveRef.current = latestSample.thresholdActive
+    const nextDeg = latestSample.thresholdActive ? flexServoDeg : restServoDeg
+    void spikerBitOutputAdapter.sendServoPosition(nextDeg)
+  }, [driveServoOnThreshold, latestSample, flexServoDeg, restServoDeg])
+
+  useEffect(() => {
+    return () => {
+      if (calTimerRef.current !== null) {
+        window.clearInterval(calTimerRef.current)
+        calTimerRef.current = null
+      }
+    }
+  }, [])
+
+  const isConnected = diag.connectionState === 'connected'
+  const isEmgVariant = diag.handshake?.variant === 'emg'
+  const isStreamingEmg = diag.streaming && isEmgVariant && signalRuntime.spikerBit.isFresh()
+  const activationPct = Math.round((latestSample?.normalizedActivation ?? 0) * 100)
+
+  async function handleConnect() {
+    setCalError(null)
+    setUartCmdStatus(null)
+    signalRuntime.setEmgSource('spikerbit')
+    signalRuntime.setMode('emg')
+    await signalRuntime.spikerBit.connect({ discoveryMode: diag.discoveryMode })
+  }
+
+  async function handleSendCustomUart(rawLine: string) {
+    setUartCmdStatus(null)
+    try {
+      await signalRuntime.spikerBit.sendDiagnosticCommand(rawLine)
+      setUartCmdStatus(`Sent "${rawLine.trim()}"`)
+    } catch (error) {
+      setUartCmdStatus(error instanceof Error ? error.message : 'Unable to send UART command.')
+    }
+  }
+
+  async function handleDisconnect() {
+    setDriveServoOnThreshold(false)
+    await signalRuntime.spikerBit.disconnect()
+  }
+
+  async function handleToggleStream() {
+    if (diag.streaming) {
+      await signalRuntime.spikerBit.stop()
+      signalSessionService.resetToIdle()
+    } else {
+      signalRuntime.setEmgSource('spikerbit')
+      signalRuntime.setMode('emg')
+      await signalRuntime.spikerBit.start()
+    }
+  }
+
+  async function handleTogglePhysicalArm() {
+    if (isArmed) {
+      setDriveServoOnThreshold(false)
+      await spikerBitOutputAdapter.disarmPhysicalOutputs()
+      disarm()
+    } else {
+      const ok = await spikerBitOutputAdapter.armPhysicalOutputs()
+      if (!ok) {
+        arm()
+      }
+    }
+  }
+
+  function startCalibrationCapture(stage: 'rest' | 'active') {
+    if (calTimerRef.current !== null) {
+      window.clearInterval(calTimerRef.current)
+      calTimerRef.current = null
+    }
+    if (!signalRuntime.spikerBit.isFresh()) {
+      setCalError('Live EMG packets required before calibrating.')
+      return
+    }
+    setCalError(null)
+    setCalMessage(null)
+    setCalStage(stage)
+    const collected: number[] = []
+    const startedAt = Date.now()
+    calTimerRef.current = window.setInterval(() => {
+      const sample = signalRuntime.spikerBit.getLatestEMG()
+      if (!signalRuntime.spikerBit.isFresh() || !sample) {
+        if (calTimerRef.current !== null) window.clearInterval(calTimerRef.current)
+        calTimerRef.current = null
+        setCalStage('idle')
+        setCalError('Calibration canceled: Spiker:bit signal went stale.')
+        return
+      }
+      collected.push(sample.musclePower)
+      if (Date.now() - startedAt >= 1200) {
+        if (calTimerRef.current !== null) window.clearInterval(calTimerRef.current)
+        calTimerRef.current = null
+        setCalStage('idle')
+        if (stage === 'rest') {
+          setCalRestSamples(collected)
+          setCalMessage(`Captured ${collected.length} resting samples. Flex forearm and capture Active Baseline.`)
+        } else {
+          try {
+            const profile = buildCalibrationProfile('emg', calRestSamples, collected, false)
+            calibrationStore.saveProfile(profile)
+            setThresholdNorm(profile.threshold)
+            setReleaseNorm(
+              profile.releaseThreshold ??
+                Math.max(0.05, Number((profile.threshold - 0.05).toFixed(2))),
+            )
+            setCalRestSamples([])
+            setCalMessage(
+              `Saved Spiker:bit calibration (Rest ${profile.restMean.toFixed(1)} · Active ${profile.activeMean.toFixed(1)}).`,
+            )
+          } catch (error) {
+            setCalError(error instanceof Error ? error.message : 'Unable to save calibration profile.')
+          }
+        }
+      }
+    }, 60)
+  }
+
+  function toggleVirtualCell(row: number, col: number) {
+    const bit = 1 << (4 - col)
+    const next = [...output.virtualLedMask] as [number, number, number, number, number]
+    next[row] = (next[row] ?? 0) ^ bit
+    spikerBitOutputAdapter.setVirtualLedMask(next)
+  }
+
+  return (
+    <section className={styles.panel} aria-label="Spiker:bit Wireless BLE Testing Console">
+      <div className={styles.header}>
+        <div>
+          <div className={styles.titleRow}>
+            <Zap size={18} />
+            <h2 className={styles.title}>Spiker:bit BLE Device Testing &amp; Diagnostics</h2>
+            {isConnected ? (
+              <Badge variant="connected" size="sm">
+                {diag.handshake?.variant === 'emg' ? 'Connected · EMG Stream' : 'Connected · BLE Diagnostic'}
+              </Badge>
+            ) : diag.connectionState === 'incompatible' ? (
+              <Badge variant="error" size="sm">Incompatible Firmware</Badge>
+            ) : (
+              <Badge variant="disconnected" size="sm">Not Connected</Badge>
+            )}
+            <Badge variant="simulated" size="sm">
+              Envelope Only · Raw: Null
+            </Badge>
+          </div>
+          <p className={styles.subtitle}>
+            Direct Web Bluetooth UART (`NL-SB1` v1) for micro:bit V2 + Spiker:bit (`AnalogPin.P1` EMG, `Pin P0` servo).
+          </p>
+        </div>
+
+        <div className={styles.actions}>
+          {!isConnected && (
+            <select
+              aria-label="BLE discovery filter mode"
+              className={styles.selectCompact}
+              value={diag.discoveryMode}
+              onChange={e => signalRuntime.spikerBit.setDiscoveryMode(e.target.value as BleDiscoveryMode)}
+            >
+              <option value="microbit">Discovery: BBC micro:bit Name Filter</option>
+              <option value="all">Discovery: All BLE UART Devices (Debug)</option>
+            </select>
+          )}
+          {!isConnected ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleConnect}
+              disabled={!diag.supported || diag.connectionState === 'connecting' || diag.connectionState === 'handshaking'}
+            >
+              <Bluetooth size={14} />
+              {diag.connectionState === 'connecting'
+                ? 'Selecting Device...'
+                : diag.connectionState === 'handshaking'
+                  ? 'Handshaking...'
+                  : 'Connect Spiker:bit'}
+            </Button>
+          ) : (
+            <>
+              <Button variant="secondary" size="sm" onClick={handleToggleStream}>
+                {diag.streaming ? <Square size={14} /> : <Play size={14} />}
+                {diag.streaming ? 'Stop Stream' : 'Start Stream'}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => void signalRuntime.spikerBit.sendPing()}>
+                <Activity size={14} />
+                Ping UART
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => void handleDisconnect()}>
+                <BluetoothOff size={14} />
+                Disconnect
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {!diag.supported && (
+        <div className={styles.errorBanner} role="alert">
+          <AlertTriangle size={14} />
+          <span>Web Bluetooth API is unavailable in this browser. Open NeuroLab in Google Chrome on Windows (HTTPS or localhost).</span>
+        </div>
+      )}
+
+      {(diag.compatibilityReason || diag.lastError) && (
+        <div className={styles.errorBanner} role="alert">
+          <ShieldAlert size={14} />
+          <span>{diag.compatibilityReason ?? diag.lastError}</span>
+        </div>
+      )}
+
+      <div className={styles.safetyNotice} role="note">
+        <AlertTriangle size={15} />
+        <div>
+          <strong>Electrical &amp; Actuator Safety:</strong> Power Spiker:bit strictly from <strong>2× AA batteries</strong> while skin electrodes are attached (unplug USB; never attach mains-powered circuits). Physical LED &amp; Pin P0 servo outputs boot disabled, remain read-only until explicitly armed, and disarm on STOP or signal loss. Real physiological recordings are not persisted or exported in EMG-01.
+        </div>
+      </div>
+
+      <div className={styles.grid}>
+        {/* Left: Live EMG Envelope, Calibration, Thresholds & Diagnostics */}
+        <div className={styles.card}>
+          <div className={styles.cardTitleRow}>
+            <h3 className={styles.cardTitle}>Live EMG Power &amp; Signal Calibration</h3>
+            <Badge variant={isStreamingEmg ? 'emg' : 'disconnected'} size="sm">
+              {isStreamingEmg ? `${diag.measuredHz.toFixed(1)} Hz live` : 'Stream Idle'}
+            </Badge>
+          </div>
+
+          <div className={styles.canvasWrap}>
+            <canvas
+              ref={canvasRef}
+              width={560}
+              height={132}
+              className={styles.canvas}
+              aria-label="Spiker:bit live muscle power graph"
+            />
+          </div>
+
+          <div className={styles.meterRow}>
+            <span className={styles.meterLabel}>Normalized Flex</span>
+            <div className={styles.meterTrack} role="progressbar" aria-valuenow={activationPct} aria-valuemin={0} aria-valuemax={100}>
+              <div className={styles.meterFill} style={{ width: `${activationPct}%` }} />
+              <span className={styles.meterMarker} style={{ left: `${Math.round(thresholdNorm * 100)}%` }} />
+            </div>
+            <span className={styles.meterValue}>{activationPct}%</span>
+          </div>
+
+          <div className={styles.statsGrid}>
+            <div className={styles.statCell}>
+              <span className={styles.statLabel}>Muscle Power</span>
+              <strong className={styles.statValue}>{latestSample ? Math.round(latestSample.musclePower) : '—'} / 1023</strong>
+            </div>
+            <div className={styles.statCell}>
+              <span className={styles.statLabel}>Raw Sample</span>
+              <strong className={styles.statValue}>Null (Envelope)</strong>
+            </div>
+            <div className={styles.statCell}>
+              <span className={styles.statLabel}>Update Rate</span>
+              <strong className={styles.statValue}>{diag.measuredHz.toFixed(1)} Hz</strong>
+            </div>
+            <div className={styles.statCell}>
+              <span className={styles.statLabel}>Packets / Loss</span>
+              <strong className={styles.statValue}>
+                {diag.packetsReceived} ({diag.missedPackets} lost · {(diag.packetLossRate * 100).toFixed(1)}%)
+              </strong>
+            </div>
+            <div className={styles.statCell}>
+              <span className={styles.statLabel}>Dup / Bad / RTT</span>
+              <strong className={styles.statValue}>
+                {diag.duplicatePackets} / {diag.malformedPackets} / {diag.lastRttMs !== null ? `${diag.lastRttMs}ms` : '—'}
+              </strong>
+            </div>
+            <div className={styles.statCell}>
+              <span className={styles.statLabel}>Firmware</span>
+              <strong className={styles.statValue}>
+                {diag.handshake ? `${diag.handshake.deviceId} v${diag.handshake.firmwareVersion}` : '—'}
+              </strong>
+            </div>
+          </div>
+
+          <div className={styles.controlsRow}>
+            <label className={styles.sliderLabel}>
+              <span>Flex Threshold ({Math.round(thresholdNorm * 100)}%)</span>
+              <input
+                type="range"
+                aria-label="Spiker:bit flex threshold"
+                min="0.1"
+                max="0.9"
+                step="0.05"
+                value={thresholdNorm}
+                onChange={e => {
+                  const next = Number(e.target.value)
+                  setThresholdNorm(next)
+                  if (releaseNorm >= next) {
+                    setReleaseNorm(Math.max(0.05, Number((next - 0.05).toFixed(2))))
+                  }
+                }}
+              />
+            </label>
+            <label className={styles.sliderLabel}>
+              <span>Release Threshold ({Math.round(releaseNorm * 100)}%)</span>
+              <input
+                type="range"
+                aria-label="Spiker:bit release threshold"
+                min="0.05"
+                max={Math.max(0.05, Number((thresholdNorm - 0.05).toFixed(2)))}
+                step="0.05"
+                value={releaseNorm}
+                onChange={e => setReleaseNorm(Number(e.target.value))}
+              />
+            </label>
+          </div>
+
+          <div className={styles.calibrationRow}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => startCalibrationCapture('rest')}
+              disabled={!isStreamingEmg || calStage !== 'idle'}
+            >
+              {calStage === 'rest' ? 'Capturing Rest...' : '1. Capture Rest'}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => startCalibrationCapture('active')}
+              disabled={!isStreamingEmg || calRestSamples.length === 0 || calStage !== 'idle'}
+            >
+              {calStage === 'active' ? 'Capturing Flex...' : '2. Capture Flex & Save'}
+            </Button>
+            {calibration.emg && (
+              <Button variant="ghost" size="sm" onClick={() => calibrationStore.clearProfile('emg')}>
+                Clear Cal
+              </Button>
+            )}
+            <span className={styles.calStatus}>
+              {calError ?? calMessage ?? (calibration.emg ? `Calibrated threshold ${(calibration.emg.threshold * 100).toFixed(0)}%` : 'Uncalibrated (0..1023 scale)')}
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Virtual LED / Servo & Gated Physical Outputs */}
+        <div className={styles.card}>
+          <div className={styles.cardTitleRow}>
+            <h3 className={styles.cardTitle}>Virtual &amp; Gated Physical Outputs (LED + Pin P0 Servo)</h3>
+            <Badge variant={output.physicalPermitted ? 'safety' : 'connected'} size="sm">
+              {isStopped ? 'STOP Latched' : output.physicalPermitted ? 'Physical Armed' : 'Safe (Read-Only)'}
+            </Badge>
+          </div>
+
+          <div className={styles.actuatorSplit}>
+            <div>
+              <div className={styles.ledGrid} role="group" aria-label="Virtual 5x5 LED matrix">
+                {Array.from({ length: 5 }, (_, row) =>
+                  Array.from({ length: 5 }, (__, col) => {
+                    const isOn = ((output.virtualLedMask[row] ?? 0) & (1 << (4 - col))) !== 0
+                    return (
+                      <button
+                        key={`${row}-${col}`}
+                        type="button"
+                        aria-label={`LED row ${row + 1} col ${col + 1}`}
+                        aria-pressed={isOn}
+                        className={[styles.ledCell, isOn ? styles.ledCellOn : ''].join(' ')}
+                        onClick={() => toggleVirtualCell(row, col)}
+                      />
+                    )
+                  }),
+                )}
+              </div>
+              <div className={styles.ledPresetBar}>
+                {Object.entries(LED_PRESETS).map(([label, mask]) => (
+                  <Button
+                    key={label}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => spikerBitOutputAdapter.setVirtualLedMask(mask)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className={styles.servoDialBox}>
+                <div className={styles.servoGauge} aria-hidden="true">
+                  <div
+                    className={styles.servoNeedle}
+                    style={{ transform: `translateX(-50%) rotate(${output.virtualServoDeg - 90}deg)` }}
+                  />
+                </div>
+                <div>
+                  <div className={styles.statLabel}>Virtual Servo Angle</div>
+                  <strong className={styles.statValue}>{output.virtualServoDeg}° (0–180°)</strong>
+                  <div className={styles.statLabel}>Physical Pin P0: {output.fwArmed ? `${output.physicalServoDeg}°` : 'Disabled'}</div>
+                </div>
+              </div>
+
+              <label className={[styles.sliderLabel, styles.servoSlider].join(' ')}>
+                <span>Test Servo Position ({servoAngleInput}°)</span>
+                <input
+                  type="range"
+                  aria-label="Virtual and test servo angle"
+                  min="0"
+                  max="180"
+                  step="5"
+                  value={servoAngleInput}
+                  onChange={e => {
+                    const deg = Number(e.target.value)
+                    setServoAngleInput(deg)
+                    spikerBitOutputAdapter.setVirtualServoAngle(deg)
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className={styles.physicalBox}>
+            <div className={styles.actions}>
+              <Button
+                variant={isArmed ? 'danger' : 'secondary'}
+                size="sm"
+                onClick={() => void handleTogglePhysicalArm()}
+                disabled={!isConnected || !isEmgVariant || isStopped || !signalRuntime.spikerBit.isFresh()}
+              >
+                <Shield size={14} />
+                {isArmed ? 'Disarm Physical Outputs' : 'Arm Physical Outputs'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void spikerBitOutputAdapter.sendLedPattern(output.virtualLedMask)}
+                disabled={!isConnected || isStopped || (isEmgVariant && !output.physicalPermitted)}
+              >
+                Send LED to Board
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void spikerBitOutputAdapter.sendServoPosition(servoAngleInput)}
+                disabled={!output.physicalPermitted}
+              >
+                Move Servo (P0)
+              </Button>
+            </div>
+
+            <label className={styles.checkboxRow}>
+              <input
+                type="checkbox"
+                checked={driveServoOnThreshold}
+                disabled={!output.physicalPermitted}
+                onChange={e => setDriveServoOnThreshold(e.target.checked)}
+              />
+              <span>Map EMG flex threshold to Pin P0 servo ({restServoDeg}° idle / {flexServoDeg}° flex — explicit armed opt-in)</span>
+            </label>
+
+            <div className={styles.controlsRow}>
+              <label className={styles.sliderLabel}>
+                <span>Idle Angle ({restServoDeg}°)</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="180"
+                  step="5"
+                  value={restServoDeg}
+                  onChange={e => setRestServoDeg(Number(e.target.value))}
+                />
+              </label>
+              <label className={styles.sliderLabel}>
+                <span>Flex Angle ({flexServoDeg}°)</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="180"
+                  step="5"
+                  value={flexServoDeg}
+                  onChange={e => setFlexServoDeg(Number(e.target.value))}
+                />
+              </label>
+            </div>
+
+            {output.lastBlockedReason && (
+              <div className={styles.calStatus} role="status">{output.lastBlockedReason}</div>
+            )}
+
+            {diag.recentLogs.length > 0 && (
+              <ul className={styles.logList} aria-label="Spiker:bit protocol diagnostics log">
+                {diag.recentLogs.slice(0, 6).map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Dedicated Chrome BLE UART Diagnostics: GATT Enumeration, Packet Visualizer, Bidirectional Test & Troubleshooter */}
+      <div className={styles.diagGrid}>
+        <section className={styles.card} aria-label="Chrome BLE GATT Service Enumeration">
+          <div className={styles.cardTitleRow}>
+            <h3 className={styles.cardTitle}>BLE GATT Services &amp; Discovery Inspector</h3>
+            <Badge variant={diag.gattProfile?.hasUartService ? 'connected' : 'disconnected'} size="sm">
+              {diag.gattProfile
+                ? `${diag.gattProfile.services.length} Services · TX/RX Ready`
+                : 'Awaiting Connection'}
+            </Badge>
+          </div>
+
+          <div className={styles.statsGrid}>
+            <div className={styles.statCell}>
+              <span className={styles.statLabel}>Discovered Name</span>
+              <strong className={styles.statValue}>{diag.deviceName ?? 'None'}</strong>
+            </div>
+            <div className={styles.statCell}>
+              <span className={styles.statLabel}>Button A Event</span>
+              <strong className={styles.statValue}>{diag.lastButtonEvent ?? '—'}</strong>
+            </div>
+            <div className={styles.statCell}>
+              <span className={styles.statLabel}>Diag Counter</span>
+              <strong className={styles.statValue}>{diag.lastDiagCounter ?? '—'}</strong>
+            </div>
+          </div>
+
+          {diag.gattProfile ? (
+            <div className={styles.gattList}>
+              {diag.gattProfile.services.map(svc => (
+                <div key={svc.uuid} className={styles.gattService}>
+                  <strong>{svc.label}</strong>
+                  <div className={styles.gattUuid}>{svc.uuid}</div>
+                  {svc.characteristics.map(ch => (
+                    <div key={ch.uuid} className={styles.gattCharRow}>
+                      <span>{ch.label}</span>
+                      <span className={styles.gattUuid}>[{ch.properties.join(', ') || 'enumerated'}]</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.calStatus}>
+              Connect via <strong>Connect Spiker:bit</strong> to enumerate UART (`6e400001-...`), TX Indicate (`0002`), RX Write (`0003`), and optional Device Information services.
+            </div>
+          )}
+
+          <div className={styles.physicalBox}>
+            <h4 className={styles.cardTitle}>Bidirectional UART Communication Test</h4>
+            <div className={styles.actions}>
+              <Button variant="outline" size="sm" disabled={!isConnected} onClick={() => void handleSendCustomUart(spikerBitCommands.ident())}>
+                Query ID (I)
+              </Button>
+              <Button variant="outline" size="sm" disabled={!isConnected} onClick={() => void handleSendCustomUart(spikerBitCommands.ping('diag'))}>
+                Echo Ping (P)
+              </Button>
+              <Button variant="outline" size="sm" disabled={!isConnected} onClick={() => void handleSendCustomUart(spikerBitCommands.stream(true))}>
+                Start 25Hz (S,1)
+              </Button>
+              <Button variant="outline" size="sm" disabled={!isConnected} onClick={() => void handleSendCustomUart(spikerBitCommands.stream(false))}>
+                Stop (S,0)
+              </Button>
+            </div>
+            <div className={styles.commandForm}>
+              <input
+                type="text"
+                aria-label="Custom UART diagnostic command"
+                className={styles.commandInput}
+                value={uartInput}
+                onChange={e => setUartInput(e.target.value)}
+                placeholder="e.g. I, P,123, L,10,31,31,14,4"
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={!isConnected}
+                onClick={() => void handleSendCustomUart(uartInput)}
+              >
+                Send UART Line
+              </Button>
+            </div>
+            {uartCmdStatus && <div className={styles.calStatus} role="status">{uartCmdStatus}</div>}
+          </div>
+        </section>
+
+        <section className={styles.card} aria-label="Incoming BLE Packet Visualizer and Battery Troubleshooter">
+          <div className={styles.cardTitleRow}>
+            <h3 className={styles.cardTitle}>Incoming Packet Visualizer (Raw RX / TX)</h3>
+            <Button variant="ghost" size="sm" onClick={() => signalRuntime.spikerBit.clearPacketLog()}>
+              Clear Console
+            </Button>
+          </div>
+
+          <div className={styles.packetConsole} role="log" aria-label="Live BLE UART packet stream">
+            {diag.recentPackets.length === 0 ? (
+              <span>Waiting for BLE UART packets (RX indications / TX writes)...</span>
+            ) : (
+              diag.recentPackets.slice(0, 20).map(pkt => (
+                <div key={pkt.id} className={styles.packetRow}>
+                  <span className={pkt.direction === 'rx' ? styles.packetRx : styles.packetTx}>
+                    {pkt.direction.toUpperCase()}
+                  </span>
+                  <span className={styles.packetTag}>[{pkt.parsedTag} · {pkt.byteLength}B]</span>
+                  <span>{pkt.rawText}</span>
+                  <span className={styles.packetTag}>{new Date(pkt.timestamp).toLocaleTimeString()}</span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className={styles.physicalBox}>
+            <h4 className={styles.cardTitle}>Battery Power &amp; Blank-LED Troubleshooting</h4>
+            <ul className={styles.troubleshootList}>
+              <li>
+                <strong>Blank LED matrix on battery:</strong> Confirm micro:bit LEDs face <strong>outward</strong>, reseat edge connector firmly, verify fresh <code>2× AA</code> batteries (weak cells pass power-LED glow but brown out during BLE radio startup), and flash <code>firmware/spikerbit/battery-power-check/</code> first to verify non-BLE battery boot.
+              </li>
+              <li>
+                <strong>Firmware state LEDs:</strong> Flash all 25 LEDs → <code>B</code>/<code>E</code> = Startup OK; pulsing <code>+</code> = BLE Advertising; solid <code>O</code> = Connected Idle; chevron <code>↑</code> = Streaming; diamond flash = Disconnected.
+              </li>
+              <li>
+                <strong>MakeCode &ldquo;Show Data&rdquo; shows nothing over BLE:</strong> Expected — MakeCode Show Data reads USB serial only. Use this Chrome Web Bluetooth console after unplugging USB.
+              </li>
+              <li>
+                <strong>Windows pairing fails after reflashing:</strong> Remove the old micro:bit entry under Windows <em>Settings → Bluetooth &amp; devices</em>, hold <strong>A + B + Reset</strong> for Pairing Mode, switch discovery filter if needed, and retry.
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </section>
+  )
+}

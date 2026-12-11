@@ -2,6 +2,26 @@
 
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.
 
+## EMG-01 — Spiker:bit Wireless BLE Integration (`feat/emg-01-spikerbit-ble`) — At Hardware Validation Gate
+
+- **Status:** ⏸️ **Software, MakeCode builds, & mocked verification PASS; Physical Windows Chrome hardware validation UNVERIFIED (stopped at HITL gate).**
+- **Compiled Firmware Binaries (`pxt-core` `v13.2.17`, `pxt-microbit` `v9.1.2` Universal HEX):**
+  - Stage 0 [`battery-power-check/neurolab-battery-power-check.hex`](firmware/spikerbit/battery-power-check/neurolab-battery-power-check.hex) (`SHA256: 1D785936DEC02D9774E3DF464137FAE98E017A122D0D4A8EA026C530F21420E8`)
+  - Stage 1 [`ble-diagnostic/neurolab-ble-diagnostic.hex`](firmware/spikerbit/ble-diagnostic/neurolab-ble-diagnostic.hex) (`SHA256: B115B52C8BE8DCC6EF7D865AA288331D80301653B6A3C2E16FA1DF4AD3793F6A`)
+  - Stage 2+ [`emg-streaming/neurolab-emg-streaming.hex`](firmware/spikerbit/emg-streaming/neurolab-emg-streaming.hex) (`SHA256: 61F0A07891628CAC7CD0B22C927C6C24EC0DBF6885BDD0F81F7B4410AF68C837`)
+- **Verified Software Checks (Mocked BLE Transport):**
+  - `npm run type-check` (`tsc -b --force`): **0 errors**
+  - `npm run lint`: **0 errors, 0 warnings**
+  - `npm test`: **53 / 53** passed across 10 files (including `7/7` in `src/tests/unit/spikerbit-ble.test.ts`)
+  - `npm run test:audit:unit`: **36 / 36** passed (original Phase 2 assertions unmodified)
+  - `npm run build`: **Passed** cleanly (`dist/`)
+  - `npm run test:e2e`: **37 passed, 2 skipped** (intentional duplicate 1-minute skips at `1600`/`1920`; `1366` 60.1s sustained run + `spikerbit.spec.ts` ×3 viewports passed)
+  - `npm run test:audit:e2e`: **18 / 18** passed (`B01–B06` ×3 viewports)
+  - `npm audit`: **0 vulnerabilities**
+- **Explicit Unverified Gate:** Empirical battery-powered micro:bit V2 boot, Windows Chrome Web Bluetooth Passkey pairing, GATT UART streaming at `25 Hz`, RF packet loss, and physical `P0` servo / watchdog cutoffs remain **unverified** until user executes [`EMG01_CHECKLIST.md`](EMG01_CHECKLIST.md).
+
+---
+
 ## Authorized remediation — self-verified, independent acceptance pending
 
 Verified code `37ae83b6f93df20814e7cda124736bb56961c40b`, draft [PR #3](https://github.com/Midnight-Ramen/NeuroLab/pull/3), readiness **YELLOW pending independent review**. Codex ownership is released. All A01–A15 fixes are implemented and self-verified; this does not replace independent acceptance. The final documentation/evidence checkpoint preserves identical implementation.

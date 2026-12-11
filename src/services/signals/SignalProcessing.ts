@@ -547,7 +547,7 @@ export function isValidCalibrationProfile(value: unknown, target?: 'eeg' | 'emg'
     p.baselineMean === p.restMean && p.baselineStd === p.restStd &&
     Number.isFinite(p.threshold) && p.threshold > 0 && p.threshold <= 1 &&
     (p.releaseThreshold === undefined || (Number.isFinite(p.releaseThreshold) && p.releaseThreshold >= 0 && p.releaseThreshold < p.threshold)) &&
-    typeof p.capturedAt === 'string' && Number.isFinite(Date.parse(p.capturedAt)) && p.isSimulated === true
+    typeof p.capturedAt === 'string' && Number.isFinite(Date.parse(p.capturedAt)) && typeof p.isSimulated === 'boolean'
 }
 
 export interface CalibrationSnapshot {
@@ -560,7 +560,7 @@ function loadCalibrationFromStorage(signalType: 'eeg' | 'emg'): CalibrationProfi
     const raw = localStorage.getItem(CAL_STORAGE_KEYS[signalType])
     if (!raw) return null
     const parsed: unknown = JSON.parse(raw)
-    return isValidCalibrationProfile(parsed, signalType) ? Object.freeze({ ...parsed }) : null
+    return isValidCalibrationProfile(parsed, signalType) && parsed.isSimulated === true ? Object.freeze({ ...parsed }) : null
   } catch {
     return null
   }
@@ -584,17 +584,19 @@ class LocalCalibrationStore {
   }
 
   saveProfile(profile: CalibrationProfile): CalibrationProfile {
-    if (!isValidCalibrationProfile(profile)) throw new Error('Invalid synthetic calibration profile.')
+    if (!isValidCalibrationProfile(profile)) throw new Error('Invalid calibration profile.')
     profile = Object.freeze({ ...profile })
     if (profile.signalType === 'eeg') {
       this.eegProfile = profile
     } else {
       this.emgProfile = profile
     }
-    try {
-      localStorage.setItem(CAL_STORAGE_KEYS[profile.signalType], JSON.stringify(profile))
-    } catch {
-      // Storage unavailable
+    if (profile.isSimulated) {
+      try {
+        localStorage.setItem(CAL_STORAGE_KEYS[profile.signalType], JSON.stringify(profile))
+      } catch {
+        // Storage unavailable
+      }
     }
     this.notify()
     return profile

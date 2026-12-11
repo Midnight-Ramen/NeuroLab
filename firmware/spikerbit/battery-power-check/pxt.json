@@ -1,0 +1,21 @@
+{
+  "name": "neurolab-spikerbit-battery-check",
+  "version": "1.0.0",
+  "description": "NeuroLab EMG-01 Pre-Flight: Standalone micro:bit V2 Battery Boot Verification (zero BLE, zero electrodes)",
+  "dependencies": {
+    "core": "*"
+  },
+  "files": [
+    "main.ts",
+    "README.md"
+  ],
+  "testFiles": [],
+  "targetVersions": {
+    "target": "8.0.16",
+    "targetId": "microbit"
+  },
+  "supportedTargets": [
+    "microbit"
+  ],
+  "preferredEditor": "tsprj"
+}

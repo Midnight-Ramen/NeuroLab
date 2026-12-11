@@ -3,29 +3,54 @@ import { PlaybackSignalProvider } from './PlaybackProvider'
 import { SignalSessionRecorder } from './SignalRecorder'
 import { signalSessionService } from './SignalSessionService'
 import { providerRegistry } from './ProviderRegistry'
+import { SpikerBitProvider } from './SpikerBitProvider'
 import type { SignalRecording } from '@/common/types/signal.types'
+
+export type ActiveEmgSourceKind = 'synthetic' | 'spikerbit'
 
 /** Application session lifetime, independent of routes and rendering. No output/device dependencies. */
 class SignalRuntime {
   readonly eeg = new SyntheticEEGProvider({ preset: 'alpha-relaxed' })
   readonly emg = new SyntheticEMGProvider()
+  readonly spikerBit = new SpikerBitProvider()
   readonly recorder = new SignalSessionRecorder()
   playback: PlaybackSignalProvider | null = null
   streaming = true
+  private emgSource: ActiveEmgSourceKind = 'synthetic'
   private mounted = false
 
   constructor() {
     providerRegistry.subscribe((provider, frame) => {
-      if (!frame || provider.id.startsWith('playback:')) return
+      if (!frame || provider.id.startsWith('playback:') || !provider.isSimulated || !frame.isSimulated) return
       this.recorder.appendEEG(frame.eegSamples ?? [])
       this.recorder.appendEMG(frame.emgSamples ?? [])
     })
   }
 
+  getEmgSource(): ActiveEmgSourceKind {
+    return this.emgSource
+  }
+
+  setEmgSource(source: ActiveEmgSourceKind): void {
+    if (this.emgSource === source) return
+    this.emgSource = source
+    if (source === 'spikerbit') {
+      void this.emg.stop()
+      signalSessionService.resetToIdle()
+      if (this.mounted && this.streaming && this.spikerBit.canStreamEmg() && !this.playback) {
+        void this.spikerBit.start()
+      }
+    } else {
+      void this.spikerBit.stop()
+      signalSessionService.resetToIdle()
+      this.resumeSelected()
+    }
+  }
+
   start(): void { this.mounted = true; this.resumeSelected() }
   stop(): void {
     this.mounted = false
-    void this.eeg.stop(); void this.emg.stop(); void this.playback?.stop()
+    void this.eeg.stop(); void this.emg.stop(); void this.spikerBit.stop(); void this.playback?.stop()
     signalSessionService.resetToIdle()
   }
 
@@ -37,11 +62,11 @@ class SignalRuntime {
     this.streaming = streaming
     if (this.playback) return
     if (streaming) this.resumeSelected()
-    else { void this.eeg.stop(); void this.emg.stop(); signalSessionService.resetToIdle() }
+    else { void this.eeg.stop(); void this.emg.stop(); void this.spikerBit.stop(); signalSessionService.resetToIdle() }
   }
 
   play(recording: SignalRecording): PlaybackSignalProvider {
-    void this.eeg.stop(); void this.emg.stop(); void this.playback?.stop()
+    void this.eeg.stop(); void this.emg.stop(); void this.spikerBit.stop(); void this.playback?.stop()
     signalSessionService.resetToIdle()
     this.playback = new PlaybackSignalProvider(recording)
     this.resumeSelected()
@@ -63,8 +88,16 @@ class SignalRuntime {
 
   private resumeSelected(): void {
     if (!this.mounted) return
-    if (this.playback) void this.playback.start()
-    else if (this.streaming) { void this.eeg.start(); void this.emg.start() }
+    if (this.playback) {
+      void this.playback.start()
+    } else if (this.streaming) {
+      void this.eeg.start()
+      if (this.emgSource === 'synthetic') {
+        void this.emg.start()
+      } else if (this.spikerBit.canStreamEmg()) {
+        void this.spikerBit.start()
+      }
+    }
   }
 }
 

@@ -6,6 +6,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [Unreleased] — EMG-01 (`feat/emg-01-spikerbit-ble`)
+
+### Added
+- **Reproducible micro:bit V2 Firmware & Precompiled Universal `.hex` Binaries (`firmware/spikerbit/`):**
+  - Stage 0 [`battery-power-check/`](firmware/spikerbit/battery-power-check/README.md) (`neurolab-battery-power-check.hex`): standalone zero-BLE 2× AA battery boot check with startup burst, corner heartbeat, and Button A/B load tests.
+  - Stage 1 [`ble-diagnostic/`](firmware/spikerbit/ble-diagnostic/README.md) (`neurolab-ble-diagnostic.hex`): core + bluetooth-only UART diagnostic with independent startup `B` -> pulsing `+` Advertising -> Connected `O` -> Streaming `↑` -> Disconnect diamond indicators, Button A event (`A,BTN,A\n`), zero motor/electrode use, and authenticated MITM pairing config.
+  - Stage 2+ [`emg-streaming/`](firmware/spikerbit/emg-streaming/README.md) (`neurolab-emg-streaming.hex`): `pxt-spikerbit` `v1.0.6` 25 Hz EMG envelope (`0..1023`), startup/advertising LEDs, STOP latch, and `1200 ms` `P0` servo watchdog.
+- **Direct Web Bluetooth UART, GATT Enumeration & `SpikerBitProvider` (`SpikerBitProtocol.ts`, `SpikerBitBleTransport.ts`, `SpikerBitProvider.ts`):** Added injected/mockable Web Bluetooth transport, micro:bit/all-device discovery toggle, primary GATT service/characteristic enumeration, live RX/TX incoming packet trace console, fragmented/coalesced packet reassembly, strict `NL-SB1` v1 handshake validation, sequence/packet-loss/Hz/RTT diagnostics, configurable hysteresis thresholds, freshness enforcement, and honest `raw: null` envelope-only telemetry (`supportsRawSamples = false`).
+- **Safety-Gated Actuator Adapter & Testing Interface (`SpikerBitOutputAdapter.ts`, `SpikerBitPanel.tsx`, `DevicesPage.tsx`, `SignalLabPage.tsx`):** Added live EMG envelope plot, normalized flex gauge, inline rest/active calibration, virtual 5×5 LED matrix & servo dial, and explicitly arm-gated physical LED & Pin `P0` servo controls; disabled local persistence/export of hardware biosignals.
+- **Hardware Documentation & Checklist:** Added `EMG01_PROTOCOL.md`, `EMG01_HARDWARE.md`, `EMG01_CHECKLIST.md`, and updated `HARDWARE.md`, `ROADMAP.md`, `DECISIONS.md` (`ADR-014`).
+- **Verification:** Added mocked BLE protocol/provider/safety Vitest suite (`spikerbit-ble.test.ts`) and Playwright UI suite (`spikerbit.spec.ts`). Physical hardware tests remain intentionally unexecuted pending human validation.
+
+---
+
 ## [Unreleased] — Phase 2 (`feat/phase-02-signal-lab`)
 
 ### Fixed (Authorized Remediation — self-verified; independent acceptance pending)

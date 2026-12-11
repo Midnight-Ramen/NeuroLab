@@ -19,7 +19,40 @@ export {
   type SyntheticEMGConfig,
 } from './SyntheticProviders'
 export { PlaybackSignalProvider } from './PlaybackProvider'
-export { signalRuntime } from './SignalRuntime'
+export { signalRuntime, type ActiveEmgSourceKind } from './SignalRuntime'
+export {
+  BLE_UART_CHUNK_BYTES,
+  DEVICE_INFORMATION_SERVICE_UUID,
+  MAX_INBOUND_LINE_BYTES,
+  MICROBIT_UART_RX_CHARACTERISTIC_UUID,
+  MICROBIT_UART_SERVICE_UUID,
+  MICROBIT_UART_TX_CHARACTERISTIC_UUID,
+  SPIKERBIT_PROTOCOL_VERSION,
+  UartLineReassembler,
+  chunkUartPayload,
+  parseSpikerBitLine,
+  spikerBitCommands,
+  type ParsedSpikerBitMessage,
+  type SpikerBitFirmwareVariant,
+  type SpikerBitHandshake,
+} from './SpikerBitProtocol'
+export {
+  WebBluetoothUartTransport,
+  type BleDiscoveredCharacteristic,
+  type BleDiscoveredService,
+  type BleDiscoveryMode,
+  type BleGattProfileSnapshot,
+  type BleUartConnection,
+  type BleUartTransport,
+} from './SpikerBitBleTransport'
+export {
+  SpikerBitProvider,
+  type SpikerBitCompatibility,
+  type SpikerBitConfig,
+  type SpikerBitConnectionState,
+  type SpikerBitDiagnosticsSnapshot,
+  type SpikerBitPacketTrace,
+} from './SpikerBitProvider'
 export { ThresholdHysteresis } from './ThresholdHysteresis'
 export {
   Float64RingBuffer,

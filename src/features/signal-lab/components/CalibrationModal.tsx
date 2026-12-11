@@ -15,6 +15,7 @@ interface CalibrationModalProps {
   onSignalTypeChange: (next: 'eeg' | 'emg') => void
   overallQuality: SignalQuality
   isFresh: boolean
+  isSimulated?: boolean
   sourceKey?: string
   existingProfile: CalibrationProfile | null
   readCurrentMetric: (signalType: 'eeg' | 'emg') => number
@@ -31,6 +32,7 @@ export function CalibrationModal({
   onSignalTypeChange,
   overallQuality,
   isFresh,
+  isSimulated = true,
   sourceKey,
   existingProfile,
   readCurrentMetric,
@@ -130,7 +132,7 @@ export function CalibrationModal({
         } else {
           setActiveSamples(collected)
           try {
-          const profile = buildCalibrationProfile(signalType, restSamplesRef.current, collected, true)
+          const profile = buildCalibrationProfile(signalType, restSamplesRef.current, collected, isSimulated)
           calibrationStore.saveProfile(profile)
           setSavedProfile(profile)
           setPhase('complete')

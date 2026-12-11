@@ -25,6 +25,7 @@ import styles from './SignalLabComponents.module.css'
 interface SignalQualityPanelProps {
   streaming: boolean
   isPlayback: boolean
+  isHardwareSource?: boolean
   qualityReport: SignalQualityReport
   noiseLevel: number
   artifactMode: ArtifactSimulationMode
@@ -56,6 +57,7 @@ interface SignalQualityPanelProps {
 export function SignalQualityPanel({
   streaming,
   isPlayback,
+  isHardwareSource = false,
   qualityReport,
   noiseLevel,
   artifactMode,
@@ -255,7 +257,7 @@ export function SignalQualityPanel({
             size="sm"
             fullWidth
             onClick={onToggleRecording}
-            disabled={!isRecording && (isPlayback || !qualityReport.isFresh)}
+            disabled={!isRecording && (isPlayback || isHardwareSource || !qualityReport.isFresh)}
           >
             {isRecording ? <Square size={14} /> : <CircleDot size={14} />}
             {isRecording

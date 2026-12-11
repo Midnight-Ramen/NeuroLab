@@ -72,15 +72,10 @@ NeuroLab retains a hardware-independent `EMGSignalProvider` contract (`src/servi
 3. **Normalized activation (`normalizedActivation: number`):** Calibrated `0..1` activation level relative to resting baseline / MVC.
 4. **Threshold events (`thresholdActive: boolean`):** Debounced trigger state used by student rules/programs (e.g., closing a virtual prosthetic or driving servo `P0`).
 
-#### BLE Communication & Concurrency Risk Assessment (Phase 6 Verification Required)
+#### BLE Communication & EMG-01 Implementation (`NL-SB1` over Direct Web Bluetooth UART)
 
-> **CRITICAL:** **Do NOT assume direct browser streaming is supported by existing Spiker:bit firmware without empirical testing.**
-
-- Stock `pxt-spikerbit` only writes USB serial (`serial.writeValue`) and contains zero BLE GATT services.
-- **BLE UART vs. Custom GATT Service:** In Phase 6, evaluate Nordic/micro:bit BLE UART (`6e400001-b5a3-f393-e0a9-e50e24dcca9e`, 20-byte packet chunks) versus a compact custom GATT service (notify characteristic packing `[uint16 musclePower, uint8 normalized, uint8 flags]` + optional batched raw packets + write characteristic for servo `P0` / STOP).
-- **Concurrent Acquisition vs. BLE Streaming:**
-  - **micro:bit V1 (`nRF51822`, 16 KB RAM):** Running SoftDevice BLE alongside `pxt-spikerbit` arrays frequently triggers RAM exhaustion (`Error 020`) or fiber starvation.
-  - **micro:bit V2 (`nRF52833`, 128 KB RAM, CODAL):** Strongly preferred for concurrent BLE + ADC; however, `spikerbit.ts`'s tight `while (true) { ... basic.pause(0) }` fiber loop must be tested and likely replaced with paced timer/CODAL sampling (e.g., 20–50 Hz BLE notification cadence for muscle power, or batched packets if raw waveforms are streamed) so BLE stack servicing does not drop samples or disconnect.
+- **Protocol & Firmware Implemented (`firmware/spikerbit/`):** Variant A (`ble-diagnostic/`) tests pairing, bidirectional UART (`NL-SB1` v1), and LEDs with zero electrodes/motors; Variant B (`emg-streaming/`) combines `pxt-spikerbit` (`v1.0.6`) with `bluetooth` (`MicroBitUARTService`, `6e400001-b5a3-f393-e0a9-e50e24dcca9e`, TX notify `0002`, RX write `0003`) to emit `25 Hz` (`40 ms`) EMG envelope frames (`E,<seq>,<power>,<ms>\n`, `raw: null`), non-blocking `led.plot`/`led.unplot` feedback, `1200 ms` output watchdog, and STOP (`X\n`) / disconnect latching.
+- **Verification Gate Remaining:** Software implementation, protocol parser, `SpikerBitProvider`, `SpikerBitOutputAdapter`, and mocked BLE regression suites are complete; empirical RF throughput and physical actuator safety remain unverified until human testing via [`EMG01_CHECKLIST.md`](EMG01_CHECKLIST.md). See [`EMG01_HARDWARE.md`](EMG01_HARDWARE.md) and [`EMG01_PROTOCOL.md`](EMG01_PROTOCOL.md).
 
 #### Electrical Safety Finding from Schematic (`SpikerBit_V421.kicad_sch`)
 
@@ -94,8 +89,8 @@ The Spiker:bit schematic does **not** include galvanic or opto-isolation (`GND` 
 ### Virtual Outputs (Phase 1 / 3 / 8A / 8B)
 - Virtual LED (Phase 1 preview), Virtual Servo (Phase 3), 3D NeuroProsthetics hand (Phase 8A — required before Phase 12 physical hand).
 
-### Spiker:bit Onboard Servo Output — Pin `P0` (Phase 6)
-- Uses 3-pin `+5V` header `J1` (`P0`, `0°–180°`), controlled via direct micro:bit BLE (`SpikerBitServoAdapter`), gated by `SafetyManager` manual arming + STOP latch. Does **not** require BlueBird Connector.
+### Spiker:bit Onboard Servo Output — Pin `P0` (`EMG-01` / Phase 6)
+- Uses 3-pin `+5V` header `J1` (`P0`, `0°–180°` clamped integer degrees), controlled via `SpikerBitOutputAdapter` over direct micro:bit BLE (`NL-SB1`), gated by `SafetyManager` manual arming + fresh signal + STOP latch + `1200 ms` firmware watchdog (`pins.analogWritePin(AnalogPin.P0, 0)` torque release on stop/disconnect). Does **not** require BlueBird Connector.
 
 ### Hummingbird Bit & Finch 2 (Phase 4 — BlueBird Preserved)
 - Connection: BirdBrain **BlueBird Connector** (`http://127.0.0.1:30061/hummingbird`, slots `A` / `B` / `C`).

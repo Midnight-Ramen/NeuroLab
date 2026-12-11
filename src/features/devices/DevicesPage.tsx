@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Brain,
@@ -20,7 +20,10 @@ import { Badge } from '@/common/components/Badge'
 import { Button } from '@/common/components/Button'
 import { Modal } from '@/common/components/Modal'
 import { useProject } from '@/app/providers/ProjectContext'
+import { spikerBitOutputAdapter } from '@/services/devices/SpikerBitOutputAdapter'
 import { diagnosticsService } from '@/services/diagnostics/DiagnosticsService'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
+import { SpikerBitPanel } from './components/SpikerBitPanel'
 import styles from './DevicesPage.module.css'
 
 interface DeviceEntry {
@@ -28,7 +31,7 @@ interface DeviceEntry {
   name: string
   category: 'input' | 'output'
   description: string
-  status: 'simulated' | 'disconnected' | 'planned'
+  status: 'simulated' | 'connected' | 'disconnected' | 'planned'
   phase?: string
   note?: string
   icon: React.ComponentType<{ size?: number }>
@@ -96,22 +99,22 @@ const INPUT_DEVICES: DeviceEntry[] = [
     id: 'spikerbit',
     name: 'Backyard Brains Spiker:bit',
     category: 'input',
-    description: 'micro:bit biosignal interface capturing muscle (EMG), heart (ECG), and brain (EEG) activity via AnalogPin P1, powered by 2× AA batteries.',
+    description: 'micro:bit V2 biosignal interface capturing EMG muscle power envelope via AnalogPin P1, powered by 2× AA batteries.',
     status: 'disconnected',
-    phase: 'Phase 6',
+    phase: 'EMG-01',
     icon: Zap,
-    connectionType: 'Direct micro:bit BLE UART / Custom GATT (No BlueBird)',
-    specs: ['1 analog channel (P1)', '250 Hz envelope (pxt-spikerbit)', '2× AA battery powered', 'Optional P0 servo'],
-    note: 'Battery-powered only while electrodes are attached to students (schematic has no galvanic isolation — unplug USB/mains). Default MakeCode firmware does not expose BLE streaming or raw EMG without testing.',
+    connectionType: 'Direct Web Bluetooth UART (`NL-SB1`, No BlueBird)',
+    specs: ['1 analog channel (P1)', '25 Hz BLE envelope (`raw: null`)', '2× AA battery powered', 'Optional P0 servo'],
+    note: 'Battery-powered only while electrodes are attached to students (schematic has no galvanic isolation — unplug USB/mains). Stock pxt-spikerbit emits envelope only, not raw EMG.',
     setupSteps: [
-      'Insert micro:bit (V2 recommended for BLE RAM/concurrency) into Spiker:bit edge connector and power from 2× AA batteries ONLY.',
-      'Connect orange 3-lead electrode cable to 3.5 mm jack J7 (unplug all USB cables before placing electrodes on skin).',
-      'Flash compatible NeuroLab BLE micro:bit firmware in Phase 6 (BlueBird Connector is NOT used).',
+      'Flash `firmware/spikerbit/ble-diagnostic` (bench test) or `firmware/spikerbit/emg-streaming` onto micro:bit V2 via MakeCode while disconnected from skin.',
+      'Insert micro:bit V2 into Spiker:bit edge connector and power strictly from 2× AA batteries (`SW3` ON; unplug USB).',
+      'Put micro:bit into BLE Pairing Mode (hold A + B + Reset, release Reset), pair in Windows Chrome, then click Connect Spiker:bit below.',
     ],
     troubleshooting: [
-      'Do NOT assume stock pxt-spikerbit firmware streams directly to Chrome; BLE UART vs. custom GATT service and sample concurrency require Phase 6 testing.',
-      'Stock pxt-spikerbit exposes musclePowerSignal() envelope (0..1023), not raw EMG samples.',
-      'On micro:bit V1, LED matrix Col 7 shares P9 and may glow faintly during reads.',
+      'If Chrome rejects pairing after flashing new firmware, remove the cached micro:bit device in Windows Bluetooth Settings and re-pair.',
+      'p9/LED Matrix conflict only affects micro:bit V1 boards; micro:bit V2 keeps P0/P1/P8/P9 independent of the display.',
+      'Spiker:bit exposes musclePowerSignal() envelope (0..1023), NOT raw EMG waveform samples.',
     ],
   },
 ]
@@ -244,6 +247,14 @@ const OUTPUT_DEVICES: DeviceEntry[] = [
 export default function DevicesPage() {
   const navigate = useNavigate()
   const { setActiveSignalSource, setActiveOutputDevice } = useProject()
+  const spikerDiag = useSyncExternalStore(
+    signalRuntime.spikerBit.subscribeDiagnostics,
+    signalRuntime.spikerBit.getDiagnostics,
+  )
+  const spikerOutput = useSyncExternalStore(
+    spikerBitOutputAdapter.subscribe,
+    spikerBitOutputAdapter.getState,
+  )
   const [inspectDevice, setInspectDevice] = useState<DeviceEntry | null>(null)
   const [station, setStation] = useState(() => diagnosticsService.getStationConfig())
 
@@ -252,6 +263,17 @@ export default function DevicesPage() {
     if (device.id === 'synthetic-emg') setActiveSignalSource('synthetic-emg')
     if (device.id === 'virtual-led') setActiveOutputDevice('virtual-led')
     navigate('/code-studio')
+  }
+
+  async function handleSpikerBitAction() {
+    if (spikerDiag.connectionState === 'connected') {
+      await signalRuntime.spikerBit.disconnect()
+      return
+    }
+    signalRuntime.setEmgSource('spikerbit')
+    signalRuntime.setMode('emg')
+    setActiveSignalSource('spikerbit')
+    await signalRuntime.spikerBit.connect()
   }
 
   function handleStationChange(field: 'stationId' | 'finchLabel' | 'bluetoothSticker', value: string) {
@@ -319,16 +341,30 @@ export default function DevicesPage() {
             Input Devices
           </h2>
           <div className={styles.deviceGrid}>
-            {INPUT_DEVICES.map(d => (
-              <DeviceCard
-                key={d.id}
-                device={d}
-                onSetup={() => setInspectDevice(d)}
-                onUseSimulated={() => handleUseSimulated(d)}
-              />
-            ))}
+            {INPUT_DEVICES.map(d => {
+              const liveStatus =
+                d.id === 'spikerbit' && spikerDiag.connectionState === 'connected' ? 'connected' : d.status
+              return (
+                <DeviceCard
+                  key={d.id}
+                  device={{ ...d, status: liveStatus }}
+                  onSetup={() => setInspectDevice(d)}
+                  onUseSimulated={() => handleUseSimulated(d)}
+                  onConnect={d.id === 'spikerbit' ? () => void handleSpikerBitAction() : undefined}
+                  connectLabel={
+                    d.id === 'spikerbit'
+                      ? spikerDiag.connectionState === 'connected'
+                        ? 'Disconnect Spiker:bit'
+                        : 'Connect Spiker:bit'
+                      : undefined
+                  }
+                />
+              )
+            })}
           </div>
         </section>
+
+        <SpikerBitPanel />
 
         <section>
           <h2 className={styles.sectionTitle}>
@@ -336,14 +372,20 @@ export default function DevicesPage() {
             Output Devices
           </h2>
           <div className={styles.deviceGrid}>
-            {OUTPUT_DEVICES.map(d => (
-              <DeviceCard
-                key={d.id}
-                device={d}
-                onSetup={() => setInspectDevice(d)}
-                onUseSimulated={() => handleUseSimulated(d)}
-              />
-            ))}
+            {OUTPUT_DEVICES.map(d => {
+              const liveStatus =
+                d.id === 'spikerbit-servo' && spikerDiag.connectionState === 'connected' && spikerOutput.physicalPermitted
+                  ? 'connected'
+                  : d.status
+              return (
+                <DeviceCard
+                  key={d.id}
+                  device={{ ...d, status: liveStatus }}
+                  onSetup={() => setInspectDevice(d)}
+                  onUseSimulated={() => handleUseSimulated(d)}
+                />
+              )
+            })}
           </div>
         </section>
       </div>
@@ -388,15 +430,20 @@ function DeviceCard({
   device,
   onSetup,
   onUseSimulated,
+  onConnect,
+  connectLabel,
 }: {
   device: DeviceEntry
   onSetup: () => void
   onUseSimulated: () => void
+  onConnect?: () => void
+  connectLabel?: string
 }) {
   const Icon = device.icon
 
   const statusConfig = {
     simulated: { dot: 'var(--color-status-simulated)', label: 'Simulated', badge: 'simulated' as const },
+    connected: { dot: 'var(--color-status-connected)', label: 'Connected', badge: 'connected' as const },
     disconnected: { dot: 'var(--color-status-disconnected)', label: 'Not connected', badge: 'disconnected' as const },
     planned: { dot: 'var(--color-status-planned)', label: 'Planned', badge: 'planned' as const },
   }[device.status]
@@ -445,6 +492,11 @@ function DeviceCard({
         {device.status === 'simulated' ? (
           <button type="button" className={styles.useBtn} onClick={onUseSimulated}>
             Use in Code Studio
+          </button>
+        ) : onConnect ? (
+          <button type="button" className={styles.connectBtnReady} onClick={onConnect}>
+            <Wifi size={13} />
+            {connectLabel ?? `Connect (${device.phase ?? 'BLE'})`}
           </button>
         ) : (
           <button type="button" className={styles.connectBtn} disabled aria-disabled="true">

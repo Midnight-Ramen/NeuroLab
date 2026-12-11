@@ -1,6 +1,26 @@
 # NeuroLab Handoff
 
-Last updated: 2026-12-07. **Authorized milestone: Phase 2 remediation A01–A15, implementation complete/self-verified. Independent acceptance pending (readiness YELLOW).**
+Last updated: 2026-12-10. **Milestone `EMG-01` — Stopped at Physical Hardware Validation Gate. Branch: [`feat/emg-01-spikerbit-ble`](https://github.com/Midnight-Ramen/NeuroLab/tree/feat/emg-01-spikerbit-ble).**
+
+- Base checkpoint: [`8f6c81305bf11ebae8c7cd498fbaef48bf7eea7b`](https://github.com/Midnight-Ramen/NeuroLab/commit/8f6c81305bf11ebae8c7cd498fbaef48bf7eea7b) (consolidated Phase 2 foundation). Does **not** depend on `feat/phase-02a-game-studio`.
+- **Implementation owner (`feat/emg-01-spikerbit-ble`): Stopped cleanly at the physical Windows Chrome hardware gate (`EMG01_CHECKLIST.md`).**
+- **Completed Software & Precompiled Firmware:**
+  - Precompiled Universal `.hex` builds (`battery-power-check`, `ble-diagnostic`, `emg-streaming`) under `firmware/spikerbit/` with SHA-256 inventory and Stage 0->Stage 4 battery-first diagnostics.
+  - Lightweight Web Bluetooth UART transport (`SpikerBitBleTransport.ts` — GATT enumeration, discovery mode toggle, `20 B` chunk queue, no silent `getDevices()`), `NL-SB1` v1 parser (`SpikerBitProtocol.ts`), `SpikerBitProvider.ts` (sequence/loss/Hz/RTT/Button A diagnostics, packet tracer, hysteresis thresholds, `raw = null` envelope truth, zero hardware persistence), and `SpikerBitOutputAdapter.ts` (arm-gated LED & `P0` servo).
+  - `/devices` `SpikerBitPanel.tsx` (live EMG envelope plot, calibration, GATT inspector, live RX/TX packet visualizer, bidirectional test controls, battery/BLE troubleshooting) + `/signal-lab` Spiker:bit selection & recording privacy guard.
+  - Documentation: `EMG01_HARDWARE.md`, `EMG01_PROTOCOL.md`, `EMG01_CHECKLIST.md`, updated `HARDWARE.md`, `ROADMAP.md`, `DECISIONS.md` (`ADR-014`), `TASKS.md`, `ACCEPTANCE.md`, `CHANGELOG.md`.
+- **Verified Software Test Results (Under Node `v24.23.0`, mocked BLE transport):**
+  - `npm run type-check`: pass (`0` errors) · `npm run lint`: pass (`0` warnings) · `npm test`: `53/53` · `npm run test:audit:unit`: `36/36` · `npm run build`: pass · `npm run test:e2e`: `37 passed, 2 skipped` (`spikerbit.spec.ts` ×3 viewports passed) · `npm run test:audit:e2e`: `18/18` · `npm audit`: `0` vulnerabilities.
+- **Physical Hardware Limitations & Exact Next Action for User:**
+  - Do **not** assume USB serial EMG/LED/servo operation guarantees wireless BLE reliability.
+  - User executes Stage 0 (`neurolab-battery-power-check.hex`) -> Stage 1 (`neurolab-ble-diagnostic.hex` + Chrome BLE GATT/Packet Inspector on `/devices`) -> Stage 2 (`neurolab-emg-streaming.hex` bench servo w/ zero electrodes) -> Stage 3/4 (`2× AA` battery-only EMG) using [`EMG01_CHECKLIST.md`](EMG01_CHECKLIST.md) and records results before merging PR or moving to EMG streaming sign-off.
+- **Strict Guards Enforced:** No merge to `main`, no Vercel deploy, no hardware biosignals stored/exported, no `BlueBird` dependency for Spiker:bit, no `@neurosity/sdk`, no private game/Sight2Motion code copied.
+
+---
+
+## Previous Phase 2 Remediation Handoff (Preserved Reference)
+
+*(Branch `fix/phase-02-acceptance`, code `37ae83b`, consolidated foundation `8f6c813`)*
 
 - Branch: [`fix/phase-02-acceptance`](https://github.com/Midnight-Ramen/NeuroLab/tree/fix/phase-02-acceptance).
 - Verified implementation and last verified remote code SHA: `37ae83b6f93df20814e7cda124736bb56961c40b`. Final documentation/evidence-only checkpoint follows it; get exact current tip with `git rev-parse HEAD` and `git ls-remote origin refs/heads/fix/phase-02-acceptance`.
