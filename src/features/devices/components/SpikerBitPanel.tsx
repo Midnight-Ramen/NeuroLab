@@ -325,7 +325,7 @@ export function SpikerBitPanel() {
         <div>
           <strong>{!isConnected ? '1. Select your station board' : !confirmed && saved?.deviceId !== diag.deviceId ? '2. Verify the board' : '3. Start streaming'}</strong>
           {!isConnected ? <div>
-            <label>Board sticker (five letters) <input value={sticker} maxLength={5} placeholder="popoz" autoComplete="off"
+            <label>Board sticker (five letters) <input id="station-sticker" value={sticker} maxLength={5} placeholder="e.g. popoz" autoComplete="off"
               disabled={busy || !!saved} onChange={e => setSticker(e.target.value.trim().toLowerCase())}/></label>
             {saved && <button type="button" disabled={busy} onClick={() => { saveBoard(null); setSaved(null); setSticker(''); setConfirmed(false) }}>Forget station assignment</button>}
           </div> : <div>
@@ -379,6 +379,7 @@ export function SpikerBitPanel() {
               variant="primary"
               size="sm"
               onClick={() => void handleConnect()}
+              id="station-picker"
               disabled={!diag.supported || busy || !/^[a-z]{5}$/.test(sticker)}
             >
               <Bluetooth size={14} />

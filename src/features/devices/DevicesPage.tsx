@@ -271,7 +271,11 @@ export default function DevicesPage() {
       return
     }
     setActiveSignalSource('spikerbit')
-    document.getElementById('station-connect')?.focus()
+    const panel = document.getElementById('station-connect')
+    panel?.scrollIntoView({ block: 'center' })
+    const target = document.getElementById('station-sticker') as HTMLInputElement | null
+    if (target && !target.disabled) target.focus()
+    else document.getElementById('station-picker')?.focus()
   }
 
   function handleStationChange(field: 'stationId' | 'finchLabel' | 'bluetoothSticker', value: string) {
@@ -353,7 +357,7 @@ export default function DevicesPage() {
                     d.id === 'spikerbit'
                       ? spikerDiag.connectionState === 'connected'
                         ? 'Disconnect Spiker:bit'
-                        : 'Connect Spiker:bit'
+                        : 'Open connection wizard'
                       : undefined
                   }
                 />

@@ -34,7 +34,10 @@ test.describe('EMG-01 Spiker:bit Device Testing Interface', () => {
     ).toBeVisible()
     await expect(page.getByLabel(/BLE discovery filter mode/i)).toBeVisible()
     await expect(page.getByRole('region', {name:'Spiker:bit Wireless BLE Testing Console'}).getByRole('button',{name:'Connect Spiker:bit'})).toBeDisabled()
+    await page.getByRole('button', {name:'Open connection wizard'}).click()
+    await expect(page.getByLabel('Board sticker (five letters)')).toBeFocused()
     await page.getByLabel('Board sticker (five letters)').fill('popoz')
+    await expect(page.getByRole('button', {name:'Connect Spiker:bit',exact:true})).toBeEnabled()
 
     // Emergency STOP works cleanly cleanly across Devices workspace
     await page.getByRole('button', { name: /Emergency stop/i }).click()
