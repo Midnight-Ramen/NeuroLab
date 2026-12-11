@@ -1,6 +1,6 @@
 # NeuroLab Task Ledger & Ownership
 
-EMG-01B: Diagnostic HEX and classroom station wizard ready for operator testing. Ownership released. Stage 3 paused until physical acceptance.
+EMG-01B diagnostic connectivity closed: hardware-owner usability approval. Stage 3 design prepared; secure enrollment and bench validation are next, pending authorization. No active implementation owner.
 
 **Last Updated:** 2026-12-10  
 **Authoritative Remote:** `https://github.com/Midnight-Ramen/NeuroLab`  

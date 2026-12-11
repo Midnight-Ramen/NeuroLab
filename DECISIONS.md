@@ -1,6 +1,6 @@
 # NeuroLab Architectural Decision Log
 
-EMG-01B: trial encrypted JustWorks only for counter diagnostics, pin station selection to the browser device ID, and keep the authenticated EMG firmware unchanged. No companion app or auto-connect.
+EMG-01B: preserve OPEN for non-sensitive counters only. For Stage 3, recommend staff-provisioned authenticated BLE bonds on managed station laptops, with explicit browser selection every new session and no automatic arming. No public or JustWorks EMG fallback. [Rationale and verification gates](EMG_STAGE3_PLAN.md).
 
 Records significant technical and coordination decisions and their rationale. Deep technical details live in [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md), and [SAFETY.md](SAFETY.md).
 

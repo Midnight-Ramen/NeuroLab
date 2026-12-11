@@ -1,8 +1,6 @@
 # NeuroLab Handoff
 
-EMG-01B connectivity gate: fresh pizag board reported authentication failure in JustWorks trial. New no-pairing counter-only firmware and name chooser are ready for physical comparison; no open EMG image, no Stage 3 work. See EMG01B_CLASSROOM.md.
-
-EMG-01B: diagnostic candidate delivered on `feat/emg-01b-classroom-ble`, based on authenticated baseline `062a724`. Implementation ownership released at physical connectivity gate. Stage 3 paused. Run `npm run dev -- --host localhost --port 5174 --strictPort` and open /devices. See [firmware links, procedure and timing worksheet](EMG01B_CLASSROOM.md). No deployment.
+EMG-01B physical diagnostic usability accepted on 2026-12-11. Preserve firmware and interface at `7e2725d` on `feat/emg-01b-classroom-ble`; authenticated fallback remains at `062a724`. This checkpoint changes documentation only. Start the local interface with `npm run dev -- --host localhost --port 5174 --strictPort` and open /devices. See [physical results](EMG01B_CLASSROOM.md) and [Stage 3 plan](EMG_STAGE3_PLAN.md). Next decision: approve a staff-provisioned encrypted station pilot, not open student EMG. Ownership released; no deployment.
 
 Last updated: 2026-12-10. **Milestone `EMG-01` — Stopped at Physical Hardware Validation Gate. Branch: [`feat/emg-01-spikerbit-ble`](https://github.com/Midnight-Ramen/NeuroLab/tree/feat/emg-01-spikerbit-ble).**
 

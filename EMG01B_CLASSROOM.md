@@ -1,10 +1,22 @@
-# EMG-01B: classroom connection trial
+# EMG-01B: classroom connectivity (diagnostic usability approved)
 
-## No-pairing counter trial (current)
+## Hardware-owner acceptance, 2026-12-11
+
+Approved for counter diagnostics on the tested Windows Chrome setup. Known-good app and firmware checkpoint: `7e2725d`. Open HEX SHA-256: `BD0FB466733ACDCF5E7368AD5BD23696767A0E4F7B7A4B1C2811492C9A7CA976`.
+
+| Physical evidence | Result |
+|---|---|
+| First session, pizag / NL-SB-DIAG-OPEN v1.1.0 | Power on, Connect, select labeled name; no Windows Settings, PIN, typing or Button A. Ready in 3.8 s from Connect; first packet in 11.0 s. 24.2 Hz; 96 packets, zero reported loss. |
+| Reconnection | Three successful disconnect/reconnect cycles; owner subsequently confirmed power-cycle recovery, browser restart and multiple-device selection. |
+| Latest session (separate observation) | 24.2 Hz; 188 received, zero reported lost, duplicate or malformed packets; 31 ms UART RTT; wireless LED command acknowledged (`ACK L: 1`). |
+
+Owner reports all classroom checklist items passed. No per-reconnect timing, power-on stopwatch measurement or per-flash bond log supplied; do not infer those numbers from RTT. This approves usability, not confidentiality, live muscle measurements or servo motion.
+
+## Firmware and workflow
 
 Operator observed authentication failure on fresh board `pizag` with the JustWorks candidate. A connected LED does not confirm UART access. Do not ask students to pair in Windows. The encrypted JustWorks trial has not met acceptance.
 
-New [open counter-only HEX](firmware/spikerbit/ble-diagnostic-open/neurolab-ble-no-pairing.hex): use a standalone board with no electrodes or actuator. On startup it scrolls its factory name. Label the board accordingly. Click Connect Spiker:bit, select its matching name in Chrome's permission chooser, then Start Stream. No typing or board button is required for the OPEN diagnostic. If replacing a previously assigned board, explicitly forget the station assignment first. Confirm the displayed firmware ID NL-SB-DIAG-OPEN; a PIN prompt is a failed trial. Physical confirmation pending.
+Use the [verified open counter-only HEX](firmware/spikerbit/ble-diagnostic-open/neurolab-ble-no-pairing.hex) on a standalone board without electrodes or actuator. Label it with the name it scrolls. Click Connect Spiker:bit, select the matching name and Start Stream. When replacing an assigned board, explicitly forget its station assignment. Confirm NL-SB-DIAG-OPEN; a PIN prompt is not normal for this workflow.
 
 This variant requests open BLE, not authenticated or confidential communication. Nearby clients can access diagnostic counters and LEDs. No electrode sampling or motor code. Do not use it for student EMG. Name selection prevents mistakes but is not authentication. Browser chooser consent (sometimes labeled Pair) is distinct from OS bonding and cannot be skipped on first use. Existing authenticated images are unchanged.
 
@@ -31,19 +43,6 @@ JustWorks negotiates encryption without authenticating the pairing peer against 
 
 The [official micro:bit library](https://microbit-foundation.github.io/microbit-connection/interfaces/_microbit_microbit-connection_bluetooth.MicrobitBluetoothConnection.html) exposes UART events/writes and connection state; it still uses Web Bluetooth in Chrome. It cannot remove Windows pairing policy. Retain the tested transport rather than adding a second connection owner. [getDevices](https://developer.mozilla.org/en-US/docs/Web/API/Bluetooth/getDevices) lists previously permitted devices, even offline; support varies. Feature-detect it, use it only on an explicit reconnect click, match the exact saved ID AND sticker, never choose the first entry. On failure the student explicitly reopens the chooser. [Factory-friendly names](https://support.microbit.org/support/solutions/articles/19000067679-how-to-find-the-name-of-your-micro-bit) are already recognizable. The firmware's protocol ID is not its advertising name. No custom GAP rename is assumed or required.
 
-## Physical comparison worksheet
+## Comparison and next gate
 
-Authenticated baseline: operator verified on Windows Chrome after manual pairing: 483 packets, zero reported loss, 24.2 Hz, 26 ms UART RTT, manual start/stop. RTT is not setup time. No measured setup or reconnect time for either image yet.
-
-Run each row with each image, battery only, no electrodes/servo. Record Chrome/Windows versions, sticker, image, trial number, prompts, ready seconds, first-packet seconds, fallback and pass/fail. Use three trials per condition; report median and worst, including failures. Use a stopwatch from power-on for end-to-end classroom time; the wizard separately measures click-to-ready and click-to-first-packet, including manual confirmation and Start.
-
-| Condition | Required observation | Physical result |
-|---|---|---|
-| First contact, no site grant or Windows bond | Browser-first only; correct sticker; first packet under 30 s | Pending |
-| Disconnect, then power-cycle board | Same ID, explicit reconnect/start, first packet under 10 s | Pending |
-| Close all Chrome windows and restart same profile | Assignment survives, check actual bond/grant separately; under 10 s | Pending |
-| Reflash identical image, then change image | Record whether bond survives EACH flash; verify ID before starting | Pending |
-| Two or more nearby boards, alternate selections | Wrong board rejected; physical A only from assigned board; no neighbor acts | Pending |
-| Assigned board off, grant revoked, getDevices unavailable | Actionable error or explicit picker; no silent substitution | Pending |
-
-For a direct-path failure, note whether the board appeared, whether Windows requested consent/passkey, and the first GATT error. Do not promote this candidate to EMG on the strength of diagnostic results.
+Authenticated diagnostic baseline: 483 packets, zero reported loss, 24.2 Hz and 26 ms UART RTT after Windows pairing. Retain it as the fallback. The accepted OPEN image is not a replacement for authenticated EMG firmware. See the [Stage 3 security decision and implementation gates](EMG_STAGE3_PLAN.md).
