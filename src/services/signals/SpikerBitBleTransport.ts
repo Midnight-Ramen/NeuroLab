@@ -294,17 +294,26 @@ export class WebBluetoothUartTransport implements BleUartTransport {
       throw new Error('Selected device does not expose a Bluetooth GATT server.')
     }
 
-    const server = await device.gatt.connect()
+    let server = await device.gatt.connect()
     try {
-      return await this.openUart(server, device, discoveryMode)
+      let service: WebBleService
+      try {
+        service = await server.getPrimaryService(MICROBIT_UART_SERVICE_UUID)
+      } catch (error) {
+        // Retry only a dropped link during initial discovery, never a missing service or denied permission.
+        if (server.connected || !(error instanceof Error) || !/disconnected/i.test(error.message)) throw error
+        await new Promise(resolve => setTimeout(resolve, 500))
+        server = await device.gatt.connect()
+        service = await server.getPrimaryService(MICROBIT_UART_SERVICE_UUID)
+      }
+      return await this.openUart(server, device, discoveryMode, service)
     } catch (error) {
       if (server.connected) server.disconnect()
       throw error
     }
   }
 
-  private async openUart(server: WebBleServer, device: WebBleDevice, discoveryMode: BleDiscoveryMode): Promise<BleUartConnection> {
-    const uartService = await server.getPrimaryService(MICROBIT_UART_SERVICE_UUID)
+  private async openUart(server: WebBleServer, device: WebBleDevice, discoveryMode: BleDiscoveryMode, uartService: WebBleService): Promise<BleUartConnection> {
     const txChar = await uartService.getCharacteristic(MICROBIT_UART_TX_CHARACTERISTIC_UUID)
     const rxChar = await uartService.getCharacteristic(MICROBIT_UART_RX_CHARACTERISTIC_UUID)
     const gattProfile = await enumerateGattProfile(server, device, discoveryMode, txChar, rxChar)
