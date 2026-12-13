@@ -1,8 +1,8 @@
 # NeuroLab Architectural Decision Log
 
-Phase 2A-R WIP. Codex verifying the final EMG preset selector and fullscreen keyboard focus. These reuse SignalRuntime and leave acquisition ownership unchanged. Checkpoint e05b06a passed Linux CI and Windows bridge 6/6. Next verify final host in private CI.
+Phase 2A-R | Pin the game release separately from API v1. Own signal mapping in the host and check independent 750 ms leases after the 15 second startup budget. Preserve standalone operation and restrict the private adapter to the allowed local origins. Screenshots and cross-repository tests stay private.
 
-Phase 2A-R / GAME-02 WIP. API 1.x is independent of release. Isolate the private game on port 4175 and use a 15 s startup deadline with separate 750 ms steady leases. Only synthetic derived actions and availability cross the frame.
+## Historical checkpoints
 
 **Phase 2A:** Adopt an original public mock endpoint before any private-game integration. Use the existing acquisition owner; never transmit telemetry snapshots to frames.
 

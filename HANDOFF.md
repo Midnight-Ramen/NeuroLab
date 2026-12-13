@@ -1,10 +1,8 @@
 # NeuroLab Handoff
 
-Phase 2A-R WIP. Codex verifying the final EMG preset selector and fullscreen keyboard focus. These reuse SignalRuntime and leave acquisition ownership unchanged. Checkpoint e05b06a passed Linux CI and Windows bridge 6/6. Next verify final host in private CI.
+Phase 2A-R | 2026-12-12 | feat/phase-02a-neurojump-integration from 876d459. Codex released implementation ownership for independent review. Implementation checkpoint da415b24c775bd9afb3b5beffdb2de6b5bed2e87. See the branch tip for the final documentation commit. Game Studio, runtime mappings, channel, session, tests and protocol updated. Synthetic only. No private files or dependencies added. [Protocol and local launch](GAME_PROTOCOL_COMPATIBILITY.md). Next: independently reproduce the host, standalone and private integration suites, including interruption and reconnect at three sizes. Use Node 24. Keep hardware and production deployment separate. Results in ACCEPTANCE.md. No known uncommitted implementation work. Earlier milestones below are historical.
 
-Phase 2A-R / GAME-02 WIP. Next: exercise three browser sizes, repeat disposal and verify clean CI. No deployment. See local game protocol v1.
-
-Phase 2A-R / GAME-02 WIP. Codex owns feat/phase-02a-neurojump-integration for synthetic-only local integration. Earlier sections are historical.
+## Historical checkpoints
 
 ## Current: Phase 2A
 Implementation ownership released. Public mock host checkpoint `34cc10200edb7bdc9811e02773846a76a85dfadd` is pushed on `feat/phase-02a-game-studio` ([draft PR #4](https://github.com/Midnight-Ramen/NeuroLab/pull/4)). Foundation `8f6c813` contains independently GREEN Phase 2.
