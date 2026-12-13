@@ -1,6 +1,8 @@
-# Student interface | feat/student-devices from b66f175 | WIP
+# Student interface | feat/student-devices | 2026-12-13
 
-Separate UI branches preserve independent hardware and Game Studio baselines. Shared card styling and progressive disclosure keep deliberately simulated inputs distinct. No new dependencies.
+Prioritize two synthetic signal tiles, then group the five workspaces. Keep simulated devices first, reveal guides on demand and keep STOP and reset reachable during setup. Separate PRs preserve the two existing baselines. No runtime, firmware or dependency changes. [Visual comparison](docs/ui/README.md).
+
+## Historical checkpoints
 
 # Stage 3-R | 2026-12-13
 

@@ -1,6 +1,8 @@
-# Student interface | feat/student-devices from b66f175 | WIP
+# Student interface | feat/student-devices | 2026-12-13
 
-Codex owns the student redesign. Screenshots and regression cases added. Final verification in progress.
+Codex released ownership after the student interface redesign and regression verification in draft PR 10. Independent UI review is next. Mock Bluetooth only. No bench acceptance. Game Studio remains unavailable on this hardware baseline.
+
+## Historical checkpoints
 
 # Stage 3-R | 2026-12-13
 

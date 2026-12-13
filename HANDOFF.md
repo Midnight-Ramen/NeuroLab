@@ -1,6 +1,12 @@
-# Student interface | feat/student-devices from b66f175 | WIP
+# Student interface | feat/student-devices | 2026-12-13
 
-Codex owns presentation only. Home, Devices, navigation, keyboard focus and workspace labels implemented. Next verify final browser runs and Linux CI. No hardware or game implementation changes.
+Codex released implementation ownership. [Draft PR 10](https://github.com/Midnight-Ramen/NeuroLab/pull/10) targets fix/stage-3-output-safety at b66f175. Pushed implementation bf9faf308c1c46bcd2eeb66d582c5495ba0f470a, followed by a documentation-only handoff. Resolve the tip with git ls-remote origin refs/heads/feat/student-devices. No outstanding local edits or test processes at handoff.
+
+Home, Devices, shell, dialogs, workspace labels and browser checks changed. [Rationale and screenshots](docs/ui/README.md). Windows Node 24 passed build, lint, 69 unit tests, 36 original audit unit tests, 49 Chrome workflows and 18 original browser audits. Two duplicate performance cases intentionally skipped. Functional viewports 1366x768, 1600x900 and 1920x1080. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49140267085) passed including type-check and dependency audit. Mock Bluetooth only. No bench acceptance. Game Studio remains unavailable on this hardware baseline.
+
+Next, independently review keyboard navigation and STOP during setup, then compare the Home and Devices screenshots at laptop widths. Use Node 24, npm ci and npm run dev for local exploration. Run npm run build before npm run test:e2e. The parallel UI PR shares presentation changes only. Review each against its own base. No merge or deployment.
+
+## Historical checkpoints
 
 # Stage 3-R | 2026-12-13
 
