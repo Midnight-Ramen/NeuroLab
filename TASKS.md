@@ -1,5 +1,9 @@
 # NeuroLab Task Ledger & Ownership
 
+Phase 2A-R / GAME-02 WIP. Local bridge and mappings implemented. Codex retains ownership during verification.
+
+Phase 2A-R / GAME-02 WIP. Codex owns feat/phase-02a-neurojump-integration for synthetic-only local integration. Earlier sections are historical.
+
 **Last Updated:** 2026-12-07  
 **Authoritative Remote:** `https://github.com/Midnight-Ramen/NeuroLab`  
 **Active Implementation Owner:** None; Codex released the public host and mock checkpoint for review.

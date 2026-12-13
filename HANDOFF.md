@@ -1,5 +1,9 @@
 # NeuroLab Handoff
 
+Phase 2A-R / GAME-02 WIP. Next: exercise three browser sizes, repeat disposal and verify clean CI. No deployment. See local game protocol v1.
+
+Phase 2A-R / GAME-02 WIP. Codex owns feat/phase-02a-neurojump-integration for synthetic-only local integration. Earlier sections are historical.
+
 ## Current: Phase 2A
 Implementation ownership released. Public mock host checkpoint `34cc10200edb7bdc9811e02773846a76a85dfadd` is pushed on `feat/phase-02a-game-studio` ([draft PR #4](https://github.com/Midnight-Ramen/NeuroLab/pull/4)). Foundation `8f6c813` contains independently GREEN Phase 2.
 

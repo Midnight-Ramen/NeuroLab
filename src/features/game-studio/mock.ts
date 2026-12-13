@@ -1,9 +1,9 @@
-import { Channel, games, leaseMs } from '@/services/games/protocol'
+import { apiVersion, Channel, games, leaseMs } from '@/services/games/protocol'
 import './mock.css'
 const args = new URLSearchParams(location.hash.slice(1))
 const game = games.find(g => g.id === args.get('game') && g.release === args.get('release'))
 const origin = args.get('host') ?? ''
-if (game && window.parent !== window && ['http://127.0.0.1:4173','http://127.0.0.1:5173','http://localhost:5173'].includes(origin) && location.origin === 'http://127.0.0.1:4174') {
+if (game && game.id !== 'neurojump' && window.parent !== window && ['http://127.0.0.1:4173','http://127.0.0.1:5173','http://localhost:5173','http://localhost:4173'].includes(origin) && location.origin === 'http://127.0.0.1:4174') {
   const wire = new Channel(game, args.get('session') ?? '', parent, origin, false)
   const canvas = document.querySelector('canvas')!, ctx = canvas.getContext('2d')!
   let initialized = false, playing = false, disposed = false, available = false, deadline = 0
@@ -21,7 +21,7 @@ if (game && window.parent !== window && ['http://127.0.0.1:4173','http://127.0.0
     const now = performance.now()
     expire(now)
     if (m.kind === 'initialize' && !initialized) {
-      initialized = true; wire.send('ready',{ apiVersion: game!.release, capabilities: game!.capabilities },m.id); return
+      initialized = true; wire.send('ready',{ apiVersion, capabilities: game!.capabilities },m.id); return
     }
     if (!initialized) return
     if (m.kind === 'signal') {

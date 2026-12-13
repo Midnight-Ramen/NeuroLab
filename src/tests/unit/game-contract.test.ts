@@ -33,3 +33,21 @@ it('assigns exactly one action owner and requires release after reset', () => {
   expect(readFeature(t,m,true)).toBe(1)
   expect(readFeature({...t,safety:{...t.safety,stopLatch:true}},m,true)).toBeNull()
 })
+
+it('accepts v1 independently of release, requires capabilities and bounds events',()=>{
+  const wire=new Channel(games[2],'session-one',source,origin,true)
+  const capabilities=[...games[2].capabilities,'extra']
+  const read=(event:string,payload:unknown,sequence=1)=>wire.read({source,origin,data:{
+    protocol:'neurolab-games',version:1,gameId:'neurojump',sessionId:'session-one',requestId:'request-'+sequence,
+    sequence,sender:'neurojump-game',event,payload,
+  }} as MessageEvent)
+  expect(read('ready',{apiVersion:'2.0.0',capabilities})).toBeUndefined()
+  expect(read('ready',{apiVersion:'1.2.0',capabilities:[...capabilities,'speed']})).toBeUndefined()
+  expect(read('ready',{apiVersion:'1.2.0',capabilities:['jump']})).toBeUndefined()
+  expect(read('ready',{apiVersion:'1.2.0',capabilities})?.kind).toBe('ready')
+  const result={level:2,score:500,nodesCollected:4,totalNodes:4}
+  expect(read('levelComplete',{...result,nodesCollected:5},2)).toBeUndefined()
+  expect(read('levelComplete',result,2)?.kind).toBe('levelComplete')
+  expect(read('state',{...result,raw:[1]},3)).toBeUndefined()
+  expect(read('error',{code:'not-ready'},3)?.kind).toBe('error')
+})

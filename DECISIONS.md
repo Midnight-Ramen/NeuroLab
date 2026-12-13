@@ -1,5 +1,7 @@
 # NeuroLab Architectural Decision Log
 
+Phase 2A-R / GAME-02 WIP. API 1.x is independent of release. Isolate the private game on port 4175 and use a 15 s startup deadline with separate 750 ms steady leases. Only synthetic derived actions and availability cross the frame.
+
 **Phase 2A:** Adopt an original public mock endpoint before any private-game integration. Use the existing acquisition owner; never transmit telemetry snapshots to frames.
 
 Records significant technical and coordination decisions and their rationale. Deep technical details live in [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md), and [SAFETY.md](SAFETY.md).

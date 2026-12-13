@@ -1,5 +1,7 @@
 # NeuroLab Acceptance Criteria & Verified Results
 
+Phase 2A-R / GAME-02 WIP. Baseline build and tests passed. Host build and 52 tests passed after correcting JSX. Expanded tests and integration pending.
+
 ## Phase 2A: YELLOW
 Public mock implementation `34cc102` passed [Linux verification](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/48140638955). Windows Chrome: 40 passed, two intentional skips. Signal Lab and Game Studio each measured 16.8 ms p95 host animation callback interval at all three laptop viewports (three-second samples). [Independent review and screenshot evidence](https://github.com/Midnight-Ramen/NeuroLab/tree/review/phase-02a-final-acceptance) records protocol gaps and remaining observations. Handoff documentation reconciled after review; no independent GREEN or private game approval is claimed.
 
