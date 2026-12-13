@@ -1,6 +1,8 @@
-# Student interface | feat/student-launchpad from 39c563e | WIP
+# Student interface | feat/student-launchpad | 2026-12-13
 
-Codex owns the student redesign. Screenshots and regression cases added. Final verification in progress.
+Codex released ownership after the student interface redesign and regression verification in draft PR 9. Independent UI review is next. Host checks used the local reference game. The private game suite was not rerun. No live BLE on this baseline.
+
+## Historical checkpoints
 
 # NeuroLab Task Ledger & Ownership
 

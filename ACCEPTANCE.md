@@ -1,6 +1,8 @@
-# Student interface | feat/student-launchpad from 39c563e | WIP
+# Student interface | feat/student-launchpad | 2026-12-13
 
-Windows build, lint, 54 unit and 36 audit tests passed. Browser tests in progress.
+Self-verification at ac1819b89539242390f2d9e41bfd2673be698830. Windows Node 24 passed build, lint, 54 unit tests, 36 original audit unit tests, 43 Chrome workflows and 18 original browser audits. Two duplicate performance cases intentionally skipped. Functional viewports 1366x768, 1600x900 and 1920x1080. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49140257574) passed including type-check and dependency audit. The new keyboard checks cover launching both signal modes, dialog focus, station controls and STOP. Host checks used the local reference game. The private game suite was not rerun. No live BLE on this baseline.
+
+## Historical checkpoints
 
 # NeuroLab Acceptance Criteria & Verified Results
 

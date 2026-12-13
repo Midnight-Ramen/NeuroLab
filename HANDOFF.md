@@ -1,6 +1,12 @@
-# Student interface | feat/student-launchpad from 39c563e | WIP
+# Student interface | feat/student-launchpad | 2026-12-13
 
-Codex owns presentation only. Home, Devices, navigation, keyboard focus and workspace labels implemented. Next verify final browser runs and Linux CI. No hardware or game implementation changes.
+Codex released implementation ownership. [Draft PR 9](https://github.com/Midnight-Ramen/NeuroLab/pull/9) targets feat/phase-02a-neurojump-integration at 39c563e. Pushed implementation ac1819b89539242390f2d9e41bfd2673be698830, followed by a documentation-only handoff. Resolve the tip with git ls-remote origin refs/heads/feat/student-launchpad. No outstanding local edits or test processes at handoff.
+
+Home, Devices, shell, dialogs, workspace labels and browser checks changed. [Rationale and screenshots](docs/ui/README.md). Windows Node 24 passed build, lint, 54 unit tests, 36 original audit unit tests, 43 Chrome workflows and 18 original browser audits. Two duplicate performance cases intentionally skipped. Functional viewports 1366x768, 1600x900 and 1920x1080. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49140257574) passed including type-check and dependency audit. Host checks used the local reference game. The private game suite was not rerun. No live BLE on this baseline.
+
+Next, independently review keyboard navigation and STOP during setup, then compare the Home and Devices screenshots at laptop widths. Use Node 24, npm ci and npm run dev for local exploration. Run npm run build before npm run test:e2e. The parallel UI PR shares presentation changes only. Review each against its own base. No merge or deployment.
+
+## Historical checkpoints
 
 # NeuroLab Handoff
 
