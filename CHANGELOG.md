@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [Unreleased] - Stage 3-R
+
+### Fixed
+
+- Recheck authorization at UART dispatch, prioritize STOP and disarm, and reject split commands.
+- Require board clock progress for live EMG and distinguish board timing from BLE arrivals.
+- Reflect provider state in the header and use the existing local system font stack.
+
 ## [Unreleased] — EMG-01 (`feat/emg-01-spikerbit-ble`)
 
 ### Added

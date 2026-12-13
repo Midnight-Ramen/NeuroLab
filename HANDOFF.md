@@ -1,6 +1,12 @@
-# Stage 3-R WIP | fix/stage-3-output-safety
+# Stage 3-R | 2026-12-13
 
-Codex owns remediation from 25c9f1f. Atomic UART writes with dispatch authorization, board clock gating, provider status and offline fonts implemented. Baseline 59 tests and build passed. First unit run 58/59 due to single-frame calibration fixture, then focused 19/19 with progressing clock. Next rerun complete matrix after guard changes. Firmware unchanged. No physical or independent acceptance.
+Codex released implementation ownership on fix/stage-3-output-safety, [draft PR 8](https://github.com/Midnight-Ramen/NeuroLab/pull/8) targeting codex/stage-3-live-emg. Remote tested implementation 99ae6ddb05de5b048ad63053465d28b6e2c7e796, followed by this documentation checkpoint. Resolve the documentation tip with git ls-remote origin refs/heads/fix/stage-3-output-safety. No unfinished local tests or outstanding implementation edits.
+
+Changed the BLE transport, protocol, provider, output adapter, Devices panel, Header, index.html and regression tests. [Remediation evidence](STAGE3_REMEDIATION.md) covers the dispatch and clock rules, limitations and passing Windows and Linux runs. No firmware changes. Start locally with Node 24, npm ci and npm run dev -- --host localhost --port 5174 --strictPort, then visit /devices.
+
+Next, Antigravity should independently reproduce the original cf64fa4 findings against 25c9f1f and rerun the corrected probes at 99ae6dd, including the held-write STOP ordering and frozen-clock cases. Keep physical outputs on hold. No servo test, merge or deployment authorized.
+
+## Earlier checkpoints (historical)
 
 # NeuroLab Handoff
 

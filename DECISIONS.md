@@ -1,6 +1,8 @@
-# Stage 3-R WIP | fix/stage-3-output-safety
+# Stage 3-R | 2026-12-13
 
-Codex owns remediation from 25c9f1f. Atomic UART writes with dispatch authorization, board clock gating, provider status and offline fonts implemented. Baseline 59 tests and build passed. First unit run 58/59 due to single-frame calibration fixture, then focused 19/19 with progressing clock. Next rerun complete matrix after guard changes. Firmware unchanged. No physical or independent acceptance.
+Use a single complete UART command per ATT write so no partial output can absorb STOP. Revalidate session, manual permission and age at actual dispatch. Preserve independent board and delivery clocks, existing SafetyManager and firmware safeguards. Render provider state and use system fonts. [Tradeoffs and verification](STAGE3_REMEDIATION.md).
+
+## Earlier checkpoints (historical)
 
 # NeuroLab Architectural Decision Log
 

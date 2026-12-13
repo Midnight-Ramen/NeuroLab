@@ -36,8 +36,9 @@ Standard Lancaster/CODAL micro:bit UART Service (without `MICROBIT_BLE_NORDIC_ST
 
 - **Encoding:** US-ASCII / UTF-8 newline-delimited CSV frames ending with `\n` (MakeCode `uartWriteLine` emits `\r\n`; parsers strip trailing `\r`).
 - **MTU / ATT Payload Limit:** `MICROBIT_UART_S_ATTRSIZE = 20` bytes per BLE packet.
-  - Both host and firmware MUST handle **fragmented** packets (one protocol line split across multiple BLE notifications/writes) and **coalesced** packets (multiple `\n`-terminated lines arriving in one notification).
-  - Host writes longer than 20 bytes are chunked into sequential ≤ 20-byte writes through an async serialized write queue.
+  - The host reassembles fragmented notifications and parses coalesced lines.
+  - Stage 3-R sends exactly one complete line per serialized write. Commands exceeding 20 encoded bytes including newline are rejected before sending any prefix. All standard outputs fit. This also bounds custom ping tokens.
+  - STOP precedes pending disarm and ordinary writes. Neither priority command can preempt a write already submitted to the Bluetooth stack.
   - Primary 25 Hz telemetry frames (`E,<seq>,<power>,<ms>\n`) are structured to fit within ≤ 20 bytes during normal operation (`14–20` bytes).
   - Maximum inbound line buffer on host: `512` bytes (overflow drops the corrupt partial line and logs a malformed-frame warning).
 
@@ -117,7 +118,7 @@ Examples:
 ## 6. Timing, Watchdog & Safety Invariants
 
 1. **Streaming cadence:** `emg-streaming` firmware samples at `spikerbit`'s ~250 Hz background loop and transmits one `E,...` frame every `40 ms` (`25 Hz` nominal).
-2. **Host freshness watchdog (`SIGNAL_MAX_AGE_MS = 750 ms`):** Host stamps arrival time on validated `E` packets. If no valid `E` frame arrives within `750 ms` (or GATT disconnects, or stream stops), `SignalSessionService` transitions freshness to `false` and `SafetyManager` immediately disarms outputs (no auto-rearm on recovery).
+2. **Host freshness** requires an advancing unsigned 32-bit board millisecond clock and sequence, with at most 750 ms of arrival age plus accumulated delivery lag. The first packet is a reference only for safety. A gap revokes arming even if timing catches up. See [Stage 3-R](STAGE3_REMEDIATION.md) for recovery and measurement limits.
 3. **Firmware output watchdog (`1200 ms`):** While `armed === 1`, `emg-streaming` firmware tracks elapsed time since the last host `P`, `W,1`, `L`, or `M` command. If `> 1200 ms` elapses without host activity — or immediately on `onBluetoothDisconnected` — firmware disarms (`armed = 0`), stops servo PWM pulses on `P0` (`pins.analogWritePin(AnalogPin.P0, 0)`), and emits `A,W,0,WATCHDOG\n` + `K,...`.
 4. **Device-specific actuator stop behavior:**
    - Standard hobby servos hold or relax differently depending on PWM presence: setting `pins.analogWritePin(AnalogPin.P0, 0)` stops 50 Hz servo control pulses (de-energizing servo torque cleanly so the prosthetic hand stops actively driving/stalling), while `X\n` also disarms before optionally returning/stopping pulses.

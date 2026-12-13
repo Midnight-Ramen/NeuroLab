@@ -1,6 +1,8 @@
-# Stage 3-R WIP | fix/stage-3-output-safety
+# Stage 3-R | 2026-12-13
 
-Codex owns remediation from 25c9f1f. Atomic UART writes with dispatch authorization, board clock gating, provider status and offline fonts implemented. Baseline 59 tests and build passed. First unit run 58/59 due to single-frame calibration fixture, then focused 19/19 with progressing clock. Next rerun complete matrix after guard changes. Firmware unchanged. No physical or independent acceptance.
+Codex released fix/stage-3-output-safety after implementing all four findings at 99ae6dd. Windows regression and clean Linux CI passed. [Evidence](STAGE3_REMEDIATION.md). Antigravity independent software review is next. Physical verification remains separate and pending.
+
+## Earlier checkpoints (historical)
 
 # NeuroLab Task Ledger & Ownership
 
