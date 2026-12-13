@@ -1,3 +1,7 @@
+# Stage 3-R WIP | fix/stage-3-output-safety
+
+Codex owns remediation from 25c9f1f. Atomic UART writes with dispatch authorization, board clock gating, provider status and offline fonts implemented. Baseline 59 tests and build passed. First unit run 58/59 due to single-frame calibration fixture, then focused 19/19 with progressing clock. Next rerun complete matrix after guard changes. Firmware unchanged. No physical or independent acceptance.
+
 # NeuroLab Task Ledger & Ownership
 
 Stage 3 WIP - codex/stage-3-live-emg from 7836c5c. Codex released ownership. Software checkpoint and simulated verification complete. Pending [physical security, live rate, calibration, LED and watchdog checks](EMG_STAGE3_PLAN.md). Keep servo testing separate. No merge or deploy. Earlier entries below are historical.

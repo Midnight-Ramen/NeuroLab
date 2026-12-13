@@ -402,7 +402,7 @@ export function SpikerBitPanel() {
                 {diag.streaming ? <Square size={14} /> : <Play size={14} />}
                 {diag.streaming ? 'Stop Stream' : 'Start Stream'}
               </Button>
-              <Button variant="outline" size="sm" onClick={() => void signalRuntime.spikerBit.sendPing()}>
+              <Button variant="outline" size="sm" onClick={() => void signalRuntime.spikerBit.sendPing().catch(() => setUartCmdStatus('Ping cancelled'))}>
                 <Activity size={14} />
                 Ping UART
               </Button>
@@ -445,7 +445,7 @@ export function SpikerBitPanel() {
           <div className={styles.cardTitleRow}>
             <h3 className={styles.cardTitle}>Live EMG Power &amp; Signal Calibration</h3>
             <Badge variant={isStreamingEmg ? 'emg' : 'disconnected'} size="sm">
-              {isStreamingEmg ? `${diag.measuredHz.toFixed(1)} Hz live` : 'Stream Idle'}
+              {isStreamingEmg ? `${diag.acquisitionHz?.toFixed(1)} Hz board` : diag.streaming ? `Stale / ${diag.clock}` : 'Stream Idle'}
             </Badge>
           </div>
 
@@ -487,7 +487,7 @@ export function SpikerBitPanel() {
             </div>
             <div className={styles.statCell}>
               <span className={styles.statLabel}>Update Rate</span>
-              <strong className={styles.statValue}>{diag.measuredHz.toFixed(1)} Hz</strong>
+              <strong className={styles.statValue}>{diag.measuredHz.toFixed(1)} Hz BLE</strong>
             </div>
             <div className={styles.statCell}>
               <span className={styles.statLabel}>Packets / Loss</span>

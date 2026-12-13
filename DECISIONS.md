@@ -1,3 +1,7 @@
+# Stage 3-R WIP | fix/stage-3-output-safety
+
+Codex owns remediation from 25c9f1f. Atomic UART writes with dispatch authorization, board clock gating, provider status and offline fonts implemented. Baseline 59 tests and build passed. First unit run 58/59 due to single-frame calibration fixture, then focused 19/19 with progressing clock. Next rerun complete matrix after guard changes. Firmware unchanged. No physical or independent acceptance.
+
 # NeuroLab Architectural Decision Log
 
 Stage 3 (2026-12-12) retains the authenticated firmware, standard bonding and remembered picker flow. SignalRuntime suspends synthetic acquisition for real EMG. Hardware calibration and waveform buffers are independent of synthetic display, storage and export. Explicit stream start, manual firmware arm confirmation and separate P0 bench opt-in are required. Capability-specific wizard tests keep the unsupported button disabled and focus guidance. No new packages or provisioning. See [bench plan](EMG_STAGE3_PLAN.md).

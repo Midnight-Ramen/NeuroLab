@@ -199,7 +199,7 @@ export class SpikerBitOutputAdapter implements OutputDeviceAdapter {
     const diag = this.provider.getDiagnostics()
     if (diag.handshake?.variant === 'diag' && diag.connectionState === 'connected' && !safetyManager.getSnapshot().isStopped) {
       // Diagnostic firmware supports safe bench LED verification with zero motor commands.
-      await this.provider.setLedMask(this.ledMask)
+      if (!await this.provider.setLedMask(this.ledMask, issuedAtMs).then(() => true, () => false)) return false
       this.lastCommandAt = Date.now()
       this.lastBlockedReason = null
       this.notify()
@@ -209,7 +209,7 @@ export class SpikerBitOutputAdapter implements OutputDeviceAdapter {
     if (!this.verifyDispatchGate(issuedAtMs)) return false
     const token = this.gate.begin()
     if (!this.gate.isCurrent(token) || !this.isPhysicalPermitted()) return false
-    await this.provider.setLedMask(this.ledMask)
+    if (!await this.provider.setLedMask(this.ledMask, issuedAtMs).then(() => true, () => false)) return false
     this.lastCommandAt = Date.now()
     this.lastBlockedReason = null
     this.notify()
@@ -221,7 +221,7 @@ export class SpikerBitOutputAdapter implements OutputDeviceAdapter {
     if (!this.verifyDispatchGate(issuedAtMs)) return false
     const token = this.gate.begin()
     if (!this.gate.isCurrent(token) || !this.isPhysicalPermitted()) return false
-    await this.provider.setServoAngle(safeDeg)
+    if (!await this.provider.setServoAngle(safeDeg, issuedAtMs).then(() => true, () => false)) return false
     this.physicalServoDeg = safeDeg
     this.lastCommandAt = Date.now()
     this.lastBlockedReason = null

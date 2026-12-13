@@ -1,3 +1,7 @@
+# Stage 3-R WIP | fix/stage-3-output-safety
+
+Codex owns remediation from 25c9f1f. Atomic UART writes with dispatch authorization, board clock gating, provider status and offline fonts implemented. Baseline 59 tests and build passed. First unit run 58/59 due to single-frame calibration fixture, then focused 19/19 with progressing clock. Next rerun complete matrix after guard changes. Firmware unchanged. No physical or independent acceptance.
+
 # NeuroLab Handoff
 
 Stage 3 WIP - ownership released by Codex on codex/stage-3-live-emg, [draft PR 6](https://github.com/Midnight-Ramen/NeuroLab/pull/6). Base 7836c5c. Verified remote implementation checkpoint 5e1b0549200e87794ba929ec7069d6e31b46b1f5 followed by this hardware display and test update. Resolve current tip with git ls-remote origin refs/heads/codex/stage-3-live-emg. See ACCEPTANCE.md for results. Devices, Signal Lab, provider/runtime, output gates, station guidance, CI and tests changed. Original firmware and dependencies unchanged. No physical acceptance, merge or deployment.

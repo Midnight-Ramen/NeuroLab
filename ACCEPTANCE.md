@@ -1,3 +1,7 @@
+# Stage 3-R WIP | fix/stage-3-output-safety
+
+Codex owns remediation from 25c9f1f. Atomic UART writes with dispatch authorization, board clock gating, provider status and offline fonts implemented. Baseline 59 tests and build passed. First unit run 58/59 due to single-frame calibration fixture, then focused 19/19 with progressing clock. Next rerun complete matrix after guard changes. Firmware unchanged. No physical or independent acceptance.
+
 # NeuroLab Acceptance Criteria & Verified Results
 
 Stage 3 WIP (2026-12-12). At 5e1b054, [clean Linux CI passed](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49054772747). Windows build and lint passed, unit 59/59, original audit 36/36 plus 18/18 browser runs, workflows 43 passed and two intentional single-viewport performance skips. npm audit found zero vulnerabilities. Original wizard passed 3/3 on Windows. Missing navigator.bluetooth reproduces the disabled control. Supported focus, unsupported guidance and mock GATT are separate cases. Following the hardware rate label and waveform isolation edits, Windows build and all nine targeted browser checks passed. See PR 6 for final CI. [Physical test](EMG_STAGE3_PLAN.md) still pending. No physical rate or security claim.

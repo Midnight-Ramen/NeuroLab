@@ -128,7 +128,7 @@ export function parseSpikerBitLine(rawLine: string): ParsedSpikerBitMessage {
       musclePower < 0 ||
       musclePower > 1023 ||
       sampleMs === null ||
-      sampleMs < 0
+      sampleMs < 0 || sampleMs > 0xffffffff
     ) {
       return { kind: 'malformed', raw: trimmed, error: 'Out-of-range or non-numeric fields in E frame' }
     }
