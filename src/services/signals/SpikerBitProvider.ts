@@ -71,6 +71,8 @@ export interface SpikerBitDiagnosticsSnapshot {
   malformedPackets: number
   packetLossRate: number
   measuredHz: number
+  acquisitionHz: number | null
+  clock: string
   lastRttMs: number | null
   lastDiagCounter: number | null
   lastButtonEvent: string | null
@@ -125,6 +127,52 @@ export class SpikerBitProvider implements EMGSignalProvider {
   private handshakeTimer: ReturnType<typeof setTimeout> | null = null
   private keepaliveTimer: ReturnType<typeof setInterval> | null = null
   private sessionToken = 0
+  private outputEpoch = 0
+  private armRequested = false
+  private boardMs: number | null = null
+  private arrivalMs = 0
+  private lagMs = 0
+
+  private clockFault(reason: string) {
+    this.outputEpoch++
+    this.lastSampleTimestampMs = null
+    this.thresholdLatch.reset()
+    safetyManager.disarm(reason)
+    this.patchDiagnostics({ acquisitionHz: null, clock: reason })
+  }
+
+  private resetClock() {
+    this.boardMs = null
+    this.lagMs = 0
+    this.diagState = { ...this.diagState, acquisitionHz: null, clock: 'waiting' }
+  }
+
+  private advanceClock(ms: number, now: number): boolean {
+    const prev = this.boardMs
+    const elapsed = now - this.arrivalMs
+    this.arrivalMs = now
+    this.boardMs = ms
+    if (prev === null) return true // Display only until progress is observed.
+    const delta = (ms - prev) >>> 0
+    if (!delta || delta >= 0x80000000 || elapsed < 0) {
+      this.clockFault(!delta ? 'frozen' : 'clock discontinuity')
+      this.boardMs = prev
+      this.arrivalMs = now - elapsed
+      return false
+    }
+    // BLE batches can arrive together. Carry delivery debt until the board catches up.
+    this.lagMs = Math.max(0, this.lagMs + elapsed - delta)
+    if (elapsed > SIGNAL_MAX_AGE_MS || delta > SIGNAL_MAX_AGE_MS) {
+      this.clockFault('acquisition gap')
+    }
+    if (this.lagMs > SIGNAL_MAX_AGE_MS || delta > elapsed + SIGNAL_MAX_AGE_MS) {
+      this.clockFault('clock skew or delayed data')
+      return false
+    }
+    this.diagState = { ...this.diagState, clock: 'advancing', acquisitionHz: 1000 / delta }
+    return true
+  }
+
   private packetTraceId = 0
 
   private config: SpikerBitConfig = { ...DEFAULT_CONFIG }
@@ -150,6 +198,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
   }
 
   private clearEnvelope() {
+    this.resetClock()
     this.latestSample = null
     this.lastSampleTimestampMs = null
     this.powerBuffer.clear()
@@ -180,15 +229,21 @@ export class SpikerBitProvider implements EMGSignalProvider {
     this.diagState = this.createInitialDiagState()
     safetyManager.subscribe(snapshot => {
       if (!this.connection) return
+      const needsDisarm = this.armRequested || this.diagState.fwArmed
+      if (!snapshot.isOutputPermitted) {
+        this.outputEpoch++
+        this.armRequested = false
+      }
       if (snapshot.isStopped && !this.diagState.fwStopped) {
         if (this.running) {
           this.running = false
           this.clearEnvelope()
-          this.patchDiagnostics({ streaming: false, measuredHz: 0 })
+          this.patchDiagnostics({ streaming: false, measuredHz: 0, fwArmed: false })
           providerRegistry.disconnect(this)
         }
         void this.connection.writeLine(spikerBitCommands.stop()).catch(() => undefined)
-      } else if (!snapshot.isOutputPermitted && this.diagState.fwArmed) {
+      } else if (!snapshot.isOutputPermitted && needsDisarm) {
+        this.patchDiagnostics({ fwArmed: false })
         void this.connection.writeLine(spikerBitCommands.arm(false)).catch(() => undefined)
       }
     })
@@ -215,6 +270,8 @@ export class SpikerBitProvider implements EMGSignalProvider {
       malformedPackets: 0,
       packetLossRate: 0,
       measuredHz: 0,
+      acquisitionHz: null,
+      clock: 'waiting',
       lastRttMs: null,
       lastDiagCounter: null,
       lastButtonEvent: null,
@@ -391,7 +448,9 @@ export class SpikerBitProvider implements EMGSignalProvider {
   }
 
   async disconnect(reason = 'User disconnected Spiker:bit'): Promise<void> {
+    this.armRequested = false
     this.sessionToken += 1
+    const token = this.sessionToken
     this.clearTimers()
     const conn = this.connection
     this.connection = null
@@ -400,13 +459,15 @@ export class SpikerBitProvider implements EMGSignalProvider {
     this.unsubReceive = null
     this.unsubDisconnect = null
 
+    this.running = false
+    safetyManager.disarm(reason)
     if (conn) {
       await conn.writeLine(spikerBitCommands.arm(false)).catch(() => undefined)
       await conn.writeLine(spikerBitCommands.stream(false)).catch(() => undefined)
       await conn.disconnect().catch(() => undefined)
     }
 
-    this.running = false
+    if (token !== this.sessionToken) return
     this.clearEnvelope()
     this.lastAcceptedSeq = null
     this.arrivalTimestamps = []
@@ -436,6 +497,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
     this.lastAcceptedSeq = null
     this.arrivalTimestamps = []
     this.thresholdLatch.reset()
+    this.resetClock()
     this.running = true
 
     if (this.diagState.handshake?.variant === 'emg') {
@@ -484,20 +546,25 @@ export class SpikerBitProvider implements EMGSignalProvider {
         throw new Error('SafetyManager has not permitted armed outputs.')
       }
     }
+    this.armRequested = armed
+    if (!armed) {
+      this.outputEpoch++
+      safetyManager.disarm('Firmware disarm requested')
+    }
     await this.sendCommand(spikerBitCommands.arm(armed))
   }
 
-  async setServoAngle(angleDeg: number): Promise<void> {
+  async setServoAngle(angleDeg: number, issuedAt = Date.now()): Promise<void> {
     if (!this.canControlPhysicalOutputs()) {
       throw new Error('Physical servo output requires compatible EMG firmware with Pin P0 support.')
     }
     if (!this.isFresh() || !this.diagState.fwArmed || this.diagState.fwStopped || !safetyManager.isOutputPermitted()) {
       throw new Error('Physical servo command blocked by SafetyManager.')
     }
-    await this.sendCommand(spikerBitCommands.servo(angleDeg))
+    await this.sendCommand(spikerBitCommands.servo(angleDeg), issuedAt)
   }
 
-  async setLedMask(rows: readonly number[]): Promise<void> {
+  async setLedMask(rows: readonly number[], issuedAt = Date.now()): Promise<void> {
     if (safetyManager.getSnapshot().isStopped || this.diagState.fwStopped) throw new Error('STOP latched.')
     if (!this.connection || this.diagState.compatibility !== 'compatible') {
       throw new Error('Spiker:bit is not connected.')
@@ -505,7 +572,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
     if (this.diagState.handshake?.variant === 'emg' && (!this.isFresh() || !this.diagState.fwArmed || this.diagState.fwStopped || !safetyManager.isOutputPermitted())) {
       throw new Error('Physical LED matrix command blocked until SafetyManager permits outputs.')
     }
-    await this.sendCommand(spikerBitCommands.ledMask(rows))
+    await this.sendCommand(spikerBitCommands.ledMask(rows), issuedAt)
   }
 
   async sendEmergencyStop(): Promise<void> {
@@ -551,13 +618,33 @@ export class SpikerBitProvider implements EMGSignalProvider {
     await this.sendCommand(`${trimmed}\n`)
   }
 
-  private async sendCommand(line: string): Promise<void> {
+  private async sendCommand(line: string, issuedAt = Date.now()): Promise<void> {
     if (!this.connection) {
       throw new Error('Spiker:bit is not connected.')
     }
     const normalized = line.endsWith('\n') ? line : `${line}\n`
-    this.recordPacket('tx', normalized, packetEncoder.encode(normalized).byteLength, normalized.split(',')[0]?.trim() || 'TX')
-    await this.connection.writeLine(normalized)
+    const token = this.sessionToken
+    const epoch = this.outputEpoch
+    const conn = this.connection
+    const output = /^(L,|M,|W,1)/.test(normalized)
+    await conn.writeLine(normalized, () => {
+      if (token !== this.sessionToken || conn !== this.connection) return false
+      if (normalized.startsWith('P,') && this.diagState.handshake?.variant === 'emg') {
+        return epoch === this.outputEpoch && !safetyManager.getSnapshot().isStopped &&
+          (!this.diagState.fwArmed || (this.isFresh() && safetyManager.isOutputPermitted()))
+      }
+      if (!output) return true
+      const age = Date.now() - issuedAt
+      if (!(age >= 0 && age <= 1000) || epoch !== this.outputEpoch ||
+          safetyManager.getSnapshot().isStopped || this.diagState.fwStopped ||
+          this.diagState.compatibility !== 'compatible') return false
+      if (this.diagState.handshake?.variant === 'diag') return normalized.startsWith('L,')
+      return this.armRequested && this.canControlPhysicalOutputs() && this.isFresh() &&
+        safetyManager.isOutputPermitted() && (normalized === 'W,1\n' || this.diagState.fwArmed)
+    })
+    if (token === this.sessionToken) {
+      this.recordPacket('tx', normalized, packetEncoder.encode(normalized).byteLength, normalized.split(',')[0]?.trim() || 'TX')
+    }
   }
 
   isRunning(): boolean {
@@ -568,12 +655,13 @@ export class SpikerBitProvider implements EMGSignalProvider {
     if (
       !this.running ||
       !this.canStreamEmg() ||
+      this.diagState.clock !== 'advancing' ||
       this.lastSampleTimestampMs === null ||
       nowMs < this.lastSampleTimestampMs
     ) {
       return false
     }
-    return nowMs - this.lastSampleTimestampMs <= SIGNAL_MAX_AGE_MS
+    return nowMs - this.lastSampleTimestampMs + this.lagMs <= SIGNAL_MAX_AGE_MS
   }
 
   getChannelQuality(): ChannelQuality[] {
@@ -679,14 +767,16 @@ export class SpikerBitProvider implements EMGSignalProvider {
         return
       }
       const diagnostic = this.diagState.handshake?.variant === 'diag' && this.diagState.streaming
+      if (this.armRequested && !this.isFresh()) safetyManager.disarm('EMG stream stale')
       if (diagnostic || (this.isFresh() && this.diagState.fwArmed && safetyManager.isOutputPermitted())) {
-        void this.connection.writeLine(spikerBitCommands.ping(Date.now())).catch(() => undefined)
+        void this.sendPing().catch(() => undefined)
       }
     }, KEEPALIVE_INTERVAL_MS)
   }
 
   private handleTransportDisconnected(token: number): void {
     if (token !== this.sessionToken) return
+    this.armRequested = false
     this.sessionToken += 1
     this.clearTimers()
     this.unsubReceive?.()
@@ -755,6 +845,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
     const nowMs = Date.now()
 
     if (msg.kind === 'malformed') {
+      if (this.running && rawLine.startsWith('E,')) this.clockFault('invalid EMG frame')
       this.patchDiagnostics({
         malformedPackets: this.diagState.malformedPackets + 1,
         lastError: msg.error,
@@ -764,6 +855,11 @@ export class SpikerBitProvider implements EMGSignalProvider {
     }
 
     if (msg.kind === 'handshake') {
+      if (this.diagState.handshake && this.running) {
+        this.clockFault('new handshake')
+        this.resetClock()
+        this.lastAcceptedSeq = null
+      }
       const h = msg.handshake
       const expectedId = VALID_DEVICE_IDS[h.variant]
       const validVersion = h.protocolVersion === SPIKERBIT_PROTOCOL_VERSION
@@ -816,12 +912,15 @@ export class SpikerBitProvider implements EMGSignalProvider {
       }
       this.patchDiagnostics({
         streaming: msg.streaming,
-        fwArmed: msg.fwArmed,
+        fwArmed: msg.fwArmed && this.armRequested,
         fwStopped: msg.fwStopped,
         servoDeg: msg.servoDeg,
       })
+      if (msg.fwArmed && !this.armRequested) {
+        void this.connection?.writeLine(spikerBitCommands.arm(false)).catch(() => undefined)
+      }
       for (const listener of this.statusListeners) {
-        listener({ fwArmed: msg.fwArmed, fwStopped: msg.fwStopped, servoDeg: msg.servoDeg })
+        listener({ fwArmed: this.diagState.fwArmed, fwStopped: msg.fwStopped, servoDeg: msg.servoDeg })
       }
       return
     }
@@ -838,6 +937,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
       } else {
         this.pushLog(`ACK ${msg.cmd}: ${msg.detail}`)
         if (msg.cmd === 'W' && msg.detail.startsWith('0,WATCHDOG')) {
+          this.outputEpoch++
           this.patchDiagnostics({ fwArmed: false })
           safetyManager.disarm('Spiker:bit firmware output watchdog expired')
         }
@@ -875,12 +975,24 @@ export class SpikerBitProvider implements EMGSignalProvider {
         })
         return
       }
+      if (this.lastAcceptedSeq !== null && msg.seq < this.lastAcceptedSeq && msg.seq <= 1 &&
+          this.boardMs !== null && msg.sampleMs < this.boardMs) {
+        this.clockFault('possible board restart')
+        this.resetClock()
+        this.lastAcceptedSeq = null
+      }
       const seqUpdate = this.trackSequence(msg.seq, nowMs)
-      if (!seqUpdate.accepted) return
-
-      if (this.lastSampleTimestampMs !== null && !this.isFresh(nowMs)) {
-        this.thresholdLatch.reset()
-        safetyManager.disarm('Gap in live EMG')
+      if (!seqUpdate.accepted) {
+        this.clockFault('repeated or reordered sequence')
+        return
+      }
+      if (this.lastSampleTimestampMs !== null && !this.isFresh(nowMs) && this.diagState.clock === 'advancing') {
+        this.clockFault('Gap in live EMG')
+      }
+      if (!this.advanceClock(msg.sampleMs, nowMs)) {
+        this.patchDiagnostics({ packetsReceived: seqUpdate.packetsReceived, measuredHz: seqUpdate.measuredHz,
+          lastPacketAt: nowMs, missedPackets: seqUpdate.missedPackets, packetLossRate: seqUpdate.packetLossRate })
+        return
       }
       const activeCal = this.calibration
       const normalizedActivation = Number(

@@ -1,3 +1,9 @@
+# Stage 3-R | 2026-12-13
+
+Self-verification at 99ae6dd passed type-check, lint, build, 69 unit, 36 original audit unit, 46 browser workflow and 18 browser audit executions across three widths. Two intentional duplicate performance skips. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49137036742) passed. [Evidence and limitations](STAGE3_REMEDIATION.md). Independent assessment and hardware acceptance remain pending.
+
+## Earlier checkpoints (historical)
+
 # NeuroLab Acceptance Criteria & Verified Results
 
 Stage 3 WIP (2026-12-12). At 5e1b054, [clean Linux CI passed](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49054772747). Windows build and lint passed, unit 59/59, original audit 36/36 plus 18/18 browser runs, workflows 43 passed and two intentional single-viewport performance skips. npm audit found zero vulnerabilities. Original wizard passed 3/3 on Windows. Missing navigator.bluetooth reproduces the disabled control. Supported focus, unsupported guidance and mock GATT are separate cases. Following the hardware rate label and waveform isolation edits, Windows build and all nine targeted browser checks passed. See PR 6 for final CI. [Physical test](EMG_STAGE3_PLAN.md) still pending. No physical rate or security claim.

@@ -1,3 +1,9 @@
+# Stage 3-R | 2026-12-13
+
+Codex released fix/stage-3-output-safety after implementing all four findings at 99ae6dd. Windows regression and clean Linux CI passed. [Evidence](STAGE3_REMEDIATION.md). Antigravity independent software review is next. Physical verification remains separate and pending.
+
+## Earlier checkpoints (historical)
+
 # NeuroLab Task Ledger & Ownership
 
 Stage 3 WIP - codex/stage-3-live-emg from 7836c5c. Codex released ownership. Software checkpoint and simulated verification complete. Pending [physical security, live rate, calibration, LED and watchdog checks](EMG_STAGE3_PLAN.md). Keep servo testing separate. No merge or deploy. Earlier entries below are historical.

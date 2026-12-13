@@ -1,3 +1,9 @@
+# Stage 3-R | 2026-12-13
+
+Use a single complete UART command per ATT write so no partial output can absorb STOP. Revalidate session, manual permission and age at actual dispatch. Preserve independent board and delivery clocks, existing SafetyManager and firmware safeguards. Render provider state and use system fonts. [Tradeoffs and verification](STAGE3_REMEDIATION.md).
+
+## Earlier checkpoints (historical)
+
 # NeuroLab Architectural Decision Log
 
 Stage 3 (2026-12-12) retains the authenticated firmware, standard bonding and remembered picker flow. SignalRuntime suspends synthetic acquisition for real EMG. Hardware calibration and waveform buffers are independent of synthetic display, storage and export. Explicit stream start, manual firmware arm confirmation and separate P0 bench opt-in are required. Capability-specific wizard tests keep the unsupported button disabled and focus guidance. No new packages or provisioning. See [bench plan](EMG_STAGE3_PLAN.md).

@@ -1,0 +1,144 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { safetyManager } from '@/services/safety/SafetyManager'
+import { SpikerBitOutputAdapter } from '@/services/devices/SpikerBitOutputAdapter'
+import { buildCalibrationProfile, calibrationStore } from '@/services/signals/SignalProcessing'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
+import { signalSessionService } from '@/services/signals/SignalSessionService'
+import {
+  UartLineReassembler,
+  chunkUartPayload,
+  parseSpikerBitLine,
+  spikerBitCommands,
+} from '@/services/signals/SpikerBitProtocol'
+import { SpikerBitProvider } from '@/services/signals/SpikerBitProvider'
+import type {
+  BleGattProfileSnapshot,
+  BleUartConnection,
+  BleUartTransport,
+} from '@/services/signals/SpikerBitBleTransport'
+import { MICROBIT_UART_SERVICE_UUID, MICROBIT_UART_TX_CHARACTERISTIC_UUID, MICROBIT_UART_RX_CHARACTERISTIC_UUID } from '@/services/signals/SpikerBitProtocol'
+
+class MockBleConnection implements BleUartConnection {
+  readonly deviceId: string
+  readonly deviceName: string
+  readonly gattProfile: BleGattProfileSnapshot
+  readonly writtenLines: string[] = []
+  private receiveListeners = new Set<(chunk: Uint8Array | string) => void>()
+  private disconnectListeners = new Set<() => void>()
+  disconnected = false
+
+  constructor(deviceId = 'mock-sb-1', deviceName = 'BBC micro:bit [test]') {
+    this.deviceId = deviceId
+    this.deviceName = deviceName
+    this.gattProfile = {
+      discoveryMode: 'microbit',
+      deviceId,
+      deviceName,
+      enumeratedAt: Date.now(),
+      hasUartService: true,
+      hasUartTx: true,
+      hasUartRx: true,
+      services: [
+        {
+          uuid: MICROBIT_UART_SERVICE_UUID,
+          label: 'micro:bit / Nordic UART Service',
+          characteristics: [
+            { uuid: MICROBIT_UART_TX_CHARACTERISTIC_UUID, label: 'UART TX', properties: ['indicate'] },
+            { uuid: MICROBIT_UART_RX_CHARACTERISTIC_UUID, label: 'UART RX', properties: ['write'] },
+          ],
+        },
+      ],
+      deviceInfo: { firmwareRevision: '1.1.0' },
+    }
+  }
+
+  async writeLine(line: string): Promise<void> {
+    if (this.disconnected) throw new Error('Mock connection closed')
+    this.writtenLines.push(line)
+  }
+
+  onReceive(listener: (chunk: Uint8Array | string) => void): () => void {
+    this.receiveListeners.add(listener)
+    return () => this.receiveListeners.delete(listener)
+  }
+
+  onDisconnect(listener: () => void): () => void {
+    this.disconnectListeners.add(listener)
+    return () => this.disconnectListeners.delete(listener)
+  }
+
+  emit(chunk: Uint8Array | string): void {
+    for (const listener of this.receiveListeners) {
+      listener(chunk)
+    }
+  }
+
+  async disconnect(): Promise<void> {
+    if (this.disconnected) return
+    this.disconnected = true
+    for (const listener of this.disconnectListeners) {
+      listener()
+    }
+  }
+}
+
+class MockBleTransport implements BleUartTransport {
+  supported = true
+  nextConnection: MockBleConnection | null = null
+  failConnectError: Error | null = null
+  onConnected?: (conn: MockBleConnection) => void
+
+  isSupported(): boolean {
+    return this.supported
+  }
+
+  async requestAndConnect(): Promise<BleUartConnection> {
+    if (this.failConnectError) throw this.failConnectError
+    const conn = this.nextConnection ?? new MockBleConnection()
+    this.onConnected?.(conn)
+    return conn
+  }
+}
+
+describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    safetyManager.resetForTests()
+    calibrationStore.clearProfile('emg')
+    signalRuntime.stop()
+    signalRuntime.exitPlayback()
+    signalRuntime.setEmgSource('synthetic')
+  })
+
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  })
+
+  it('review device-clock continuity and measured arrival rate', async () => {
+    const transport = new MockBleTransport()
+    const conn = new MockBleConnection()
+    transport.nextConnection = conn
+    const provider = new SpikerBitProvider(transport)
+    signalRuntime.setMode('emg')
+
+    const connectPromise = provider.connect()
+    await vi.advanceTimersByTimeAsync(10)
+    conn.emit('H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0\n')
+    expect(await connectPromise).toBe(true)
+
+    await provider.start()
+    expect(conn.writtenLines).toContain('S,1\n')
+
+
+    for(let i=0;i<30;i++){
+      conn.emit('E,'+(i+1)+',300,1000\n')
+      await vi.advanceTimersByTimeAsync(40)
+    }
+    expect(provider.isFresh()).toBe(true)
+    expect(provider.getDiagnostics().measuredHz).toBe(25)
+    expect(provider.getDiagnostics().packetsReceived).toBe(30)
+    await provider.disconnect()
+  })
+})

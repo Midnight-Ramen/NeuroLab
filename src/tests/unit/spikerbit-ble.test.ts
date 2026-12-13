@@ -11,6 +11,7 @@ import {
   spikerBitCommands,
 } from '@/services/signals/SpikerBitProtocol'
 import { SpikerBitProvider } from '@/services/signals/SpikerBitProvider'
+import { UartWriteQueue } from '@/services/signals/SpikerBitBleTransport'
 import type {
   BleGattProfileSnapshot,
   BleUartConnection,
@@ -188,6 +189,114 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     await provider.disconnect()
   })
 
+  async function liveBoard() {
+    const transport = new MockBleTransport()
+    const conn = new MockBleConnection()
+    transport.nextConnection = conn
+    const provider = new SpikerBitProvider(transport)
+    signalRuntime.setMode('emg')
+    const connect = provider.connect()
+    await vi.advanceTimersByTimeAsync(10)
+    conn.emit('H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0\n')
+    expect(await connect).toBe(true)
+    await provider.start()
+    return { conn, provider, transport }
+  }
+
+  it('distinguishes 25 Hz deliveries from a frozen board clock', async () => {
+    const { conn, provider } = await liveBoard()
+    for (let i = 1; i <= 30; i++) {
+      conn.emit('E,' + i + ',300,1000\n')
+      await vi.advanceTimersByTimeAsync(40)
+    }
+    expect(provider.isFresh()).toBe(false)
+    expect(provider.getDiagnostics()).toMatchObject({
+      measuredHz: 25, packetsReceived: 30, clock: 'frozen', acquisitionHz: null,
+    })
+    await provider.disconnect()
+  })
+
+  it('handles fragmented wrap, backward and invalid clocks, restart, delay and batch catch-up', async () => {
+    const { conn, provider } = await liveBoard()
+    conn.emit('E,8,300,42949672')
+    conn.emit('76\nE,9,300,20\n')
+    expect(provider.isFresh()).toBe(true)
+    expect(provider.getDiagnostics().acquisitionHz).toBe(25)
+    conn.emit('E,10,300,19\n')
+    expect(provider.isFresh()).toBe(false)
+    conn.emit('E,11,300,4294967296\n')
+    expect(provider.getDiagnostics().clock).toBe('invalid EMG frame')
+    conn.emit('E,0,300,1\n')
+    expect(provider.isFresh()).toBe(false)
+    conn.emit('E,1,300,41\n')
+    expect(provider.isFresh()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1000)
+    conn.emit('E,2,300,81\n')
+    expect(provider.isFresh()).toBe(false)
+    conn.emit('E,3,300,481\nE,4,300,1041\n')
+    expect(provider.isFresh()).toBe(true)
+    await provider.disconnect()
+  })
+
+  it('rejects fragmented outputs before any prefix can swallow a priority STOP', async () => {
+    const sent: string[] = []
+    const queue = new UartWriteQueue(async bytes => { sent.push(new TextDecoder().decode(bytes)) }, () => true)
+    const fragmented = queue.writeLine('L,' + '1,'.repeat(20) + '0\n')
+    await queue.writeLine('X\n')
+    await expect(fragmented).rejects.toThrow(/atomic/)
+    expect(sent).toEqual(['X\n'])
+  })
+
+  it.each(['STOP', 'watchdog', 'stale', 'disconnect', 'expired', 'disarm', 'frozen'])(
+    'drops queued LED and servo on %s behind an in-flight ping', async reason => {
+      const { conn, provider, transport } = await liveBoard()
+      const adapter = new SpikerBitOutputAdapter(provider)
+      conn.emit('E,1,300,1000\nE,2,300,1040\n')
+      expect(await adapter.armPhysicalOutputs()).toBe(true)
+      conn.emit('K,1,1,0,0\n')
+      let release!: () => void
+      const held = new Promise<void>(resolve => { release = resolve })
+      const sent: string[] = []
+      conn.writeLine = new UartWriteQueue(async bytes => {
+        sent.push(new TextDecoder().decode(bytes))
+        if (sent.length === 1) await held
+      }, () => !conn.disconnected).writeLine
+      const ping = provider.sendPing()
+      const issued = Date.now() - (reason === 'expired' ? 990 : 0)
+      const led = adapter.sendLedPattern([31, 0, 0, 0, 31], issued)
+      const servo = adapter.sendServoPosition(120, issued)
+      expect(sent).toHaveLength(1)
+      if (reason === 'STOP') safetyManager.emergencyStop()
+      if (reason === 'watchdog') conn.emit('A,W,0,WATCHDOG\n')
+      if (reason === 'stale') await vi.advanceTimersByTimeAsync(850)
+      if (reason === 'expired') await vi.advanceTimersByTimeAsync(20)
+      if (reason === 'frozen') conn.emit('E,3,300,1040\n')
+      if (reason === 'disarm') safetyManager.disarm()
+      if (reason === 'disconnect') {
+        await conn.disconnect()
+        const replacement = new MockBleConnection()
+        transport.nextConnection = replacement
+        const connected = provider.connect()
+        await vi.advanceTimersByTimeAsync(10)
+        replacement.emit('H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0\n')
+        expect(await connected).toBe(true)
+        expect(replacement.writtenLines).toEqual(['I\n', 'W,0\n'])
+      }
+      release()
+      await ping
+      expect(await Promise.all([led, servo])).toEqual([false, false])
+      if (reason === 'STOP') expect(sent[1]).toBe('X\n')
+      if (reason === 'frozen') {
+        conn.emit('E,4,300,1080\n')
+        expect(adapter.isPhysicalPermitted()).toBe(false)
+        expect(await adapter.armPhysicalOutputs()).toBe(true)
+        conn.emit('K,1,1,0,0\n')
+      }
+      expect(sent.some(line => /^[ML],/.test(line))).toBe(false)
+      await provider.disconnect()
+    },
+  )
+
   it('tracks duplicate/missing sequences, malformed frames, and forbids raw EMG fabrication', async () => {
     const transport = new MockBleTransport()
     const conn = new MockBleConnection()
@@ -246,7 +355,9 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     await provider.start()
 
     expect(provider.getCalibration()).toBeNull()
-    conn.emit('E,0,300,960\n')
+    conn.emit('E,0,300,920\n')
+    expect(provider.isFresh()).toBe(false)
+    conn.emit('E,1,300,960\n')
     expect(provider.getLatestEMG()?.normalizedActivation).toBe(0.293)
     expect(() => provider.calibrate(Array(25).fill(100), Array(25).fill(100))).toThrow()
     expect(() => provider.calibrate(Array(25).fill(100), Array(25).fill(1023))).toThrow()
@@ -255,15 +366,15 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
 
     // Simulate recorder accidentally started while hardware is running
     signalRuntime.recorder.start()
-    conn.emit('E,1,300,1000\n') // halfway between 100 & 500 => normalized 0.500 >= 0.4 threshold
+    conn.emit('E,2,300,1000\n') // halfway between 100 & 500 => normalized 0.500 >= 0.4 threshold
     const sample = provider.getLatestEMG()
     expect(sample?.raw).toBeNull()
     expect(sample?.normalizedActivation).toBe(0.5)
     expect(sample?.thresholdActive).toBe(true)
 
-    conn.emit('E,2,220,1040\n')
+    conn.emit('E,3,220,1040\n')
     expect(provider.getLatestEMG()?.thresholdActive).toBe(true)
-    conn.emit('E,3,150,1080\n')
+    conn.emit('E,4,150,1080\n')
     expect(provider.getLatestEMG()?.thresholdActive).toBe(false)
     expect(provider.getDiagnostics().recentPackets.some(p => p.rawText.startsWith('E,'))).toBe(false)
     await provider.stop()
@@ -294,6 +405,7 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     expect(conn1.writtenLines.some(l => l.startsWith('M,'))).toBe(false)
 
     // After fresh EMG packet, manual arm succeeds and sends W,1 then M,120
+    conn1.emit('E,0,280,960\n')
     conn1.emit('E,1,280,1000\n')
     expect(provider.isFresh()).toBe(true)
     expect(await adapter.armPhysicalOutputs()).toBe(true)

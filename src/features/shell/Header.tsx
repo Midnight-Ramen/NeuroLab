@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { SIGNAL_MAX_AGE_MS } from '@/services/signals/SignalProvider'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
+import { useSyncExternalStore, useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { useProject } from '@/app/providers/ProjectContext'
@@ -20,7 +22,19 @@ const WORKSPACE_TITLES: Record<string, string> = {
   '/help': 'Help & Documentation',
 }
 
-function getSignalStatusMeta(source: SignalSourceType) {
+function boardMeta(stopped: boolean) {
+  const provider = signalRuntime.spikerBit
+  const diag = provider.getDiagnostics()
+  if (diag.connectionState !== 'connected') return { name: 'Spiker:bit (Disconnected)', status: 'disconnected' as const }
+  if (stopped || diag.fwStopped) return { name: 'Spiker:bit (Stopped)', status: 'error' as const }
+  if (!diag.streaming) return { name: 'Spiker:bit (Connected idle)', status: 'connected' as const }
+  const diagnostic = diag.handshake?.variant === 'diag'
+  const fresh = diagnostic ? diag.lastPacketAt !== null && Date.now() - diag.lastPacketAt <= SIGNAL_MAX_AGE_MS : provider.isFresh()
+  if (!fresh) return { name: 'Spiker:bit (Stale)', status: 'error' as const }
+  return { name: diagnostic ? 'Spiker:bit (Counters)' : 'Spiker:bit (Live EMG)', status: 'connected' as const }
+}
+
+function getSignalStatusMeta(source: Exclude<SignalSourceType, 'spikerbit'>) {
   switch (source) {
     case 'synthetic-eeg':
       return { name: 'Synthetic EEG', status: 'simulated' as const }
@@ -28,8 +42,6 @@ function getSignalStatusMeta(source: SignalSourceType) {
       return { name: 'Synthetic EMG', status: 'simulated' as const }
     case 'brainbit':
       return { name: 'BrainBit (Disconnected)', status: 'disconnected' as const }
-    case 'spikerbit':
-      return { name: 'Spiker:bit (Disconnected)', status: 'disconnected' as const }
     case 'none':
       return { name: 'None', status: 'disconnected' as const }
   }
@@ -45,7 +57,7 @@ function getOutputStatusMeta(device: OutputDeviceType, isStopped: boolean) {
     case 'virtual-servo':
       return { name: 'Virtual Servo (Planned)', status: 'disconnected' as const }
     case 'spikerbit-servo':
-      return { name: 'Spiker:bit Servo P0 (Disconnected)', status: 'disconnected' as const }
+      return boardMeta(isStopped)
     case 'hummingbird':
       return { name: 'Hummingbird (Disconnected)', status: 'disconnected' as const }
     case 'finch':
@@ -71,7 +83,15 @@ export function Header() {
   )
 
   const workspaceTitle = WORKSPACE_TITLES[pathname] ?? 'NeuroLab'
-  const inputMeta = !signalQuality.isFresh
+  const board = signalRuntime.spikerBit
+  const diag = useSyncExternalStore(board.subscribeDiagnostics, board.getDiagnostics)
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!diag.streaming) return
+    const timer = setInterval(() => tick(n => n + 1), 200)
+    return () => clearInterval(timer)
+  }, [diag.streaming])
+  const inputMeta = activeSignalSource === 'spikerbit' ? boardMeta(isStopped) : !signalQuality.isFresh
     ? { name: signalQuality.lastSampleTimestamp === null ? 'Signal Unavailable / Paused' : 'Signal Stale / Invalid', status: 'error' as const }
     : getSignalStatusMeta(activeSignalSource)
   const outputMeta = getOutputStatusMeta(activeOutputDevice, isStopped)

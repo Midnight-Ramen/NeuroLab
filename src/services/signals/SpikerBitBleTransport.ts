@@ -46,7 +46,7 @@ export interface BleUartConnection {
   readonly deviceId: string
   readonly deviceName: string
   readonly gattProfile: BleGattProfileSnapshot
-  writeLine(line: string): Promise<void>
+  writeLine(line: string, authorize?: () => boolean): Promise<void>
   onReceive(listener: (chunk: Uint8Array | string) => void): () => void
   onDisconnect(listener: () => void): () => void
   disconnect(): Promise<void>
@@ -320,7 +320,7 @@ export class WebBluetoothUartTransport implements BleUartTransport {
 
     const receiveListeners = new Set<(chunk: Uint8Array | string) => void>()
     const disconnectListeners = new Set<() => void>()
-    let writeChain: Promise<void> = Promise.resolve()
+
     let closed = false
 
     const handleCharacteristicValue = (event: Event) => {
@@ -366,23 +366,12 @@ export class WebBluetoothUartTransport implements BleUartTransport {
       }
     }
 
+    const queue = new UartWriteQueue(writeChunk, () => !closed && server.connected)
     return {
       deviceId: device.id,
       deviceName: device.name ?? 'BBC micro:bit',
       gattProfile,
-      writeLine: (line: string) => {
-        if (closed || !server.connected) {
-          return Promise.reject(new Error('Spiker:bit BLE connection is not open.'))
-        }
-        const task = writeChain.then(async () => {
-          if (closed || !server.connected) return
-          for (const chunk of chunkUartPayload(line)) {
-            await writeChunk(chunk)
-          }
-        })
-        writeChain = task.catch(() => undefined)
-        return task
-      },
+      writeLine: queue.writeLine,
       onReceive: (listener: (chunk: Uint8Array | string) => void) => {
         receiveListeners.add(listener)
         return () => receiveListeners.delete(listener)
@@ -408,5 +397,59 @@ export class WebBluetoothUartTransport implements BleUartTransport {
         disconnectListeners.clear()
       },
     }
+  }
+}
+
+/** One complete command per ATT write. A partial UART prefix could swallow STOP. */
+export class UartWriteQueue {
+  private pending: Array<{
+    line: string
+    dispatch: () => Promise<void>
+    cancel: () => void
+  }> = []
+  private busy = false
+
+  constructor(
+    private write: (chunk: Uint8Array) => Promise<void>,
+    private connected: () => boolean,
+  ) {}
+
+  writeLine = (line: string, authorize = () => true): Promise<void> => {
+    const chunks = chunkUartPayload(line)
+    if (chunks.length !== 1 || /[\r\n]/.test(line.replace(/\n$/, ''))) {
+      return Promise.reject(new Error('UART requires one atomic command of at most 20 bytes.'))
+    }
+    const stop = line === 'X\n'
+    const disarm = line === 'W,0\n'
+    if (stop || disarm) {
+      this.pending = this.pending.filter(job => {
+        if (job.line === 'X\n' || job.line === 'W,0\n') return true
+        if (!stop && !/^(L,|M,|W,1|P,)/.test(job.line)) return true
+        job.cancel()
+        return false
+      })
+    }
+    return new Promise<void>((resolve, reject) => {
+      const cancel = () => reject(new Error('UART dispatch cancelled'))
+      const dispatch = async () => {
+        try {
+          if (!this.connected() || !authorize()) return cancel()
+          await this.write(chunks[0]!)
+          resolve()
+        } catch (error) {
+          reject(error)
+        }
+      }
+      const index = stop ? 0 : disarm ? this.pending.filter(j => j.line === 'X\n').length : this.pending.length
+      this.pending.splice(index, 0, { line, dispatch, cancel })
+      void this.drain()
+    })
+  }
+
+  private async drain() {
+    if (this.busy) return
+    this.busy = true
+    while (this.pending.length) await this.pending.shift()!.dispatch()
+    this.busy = false
   }
 }

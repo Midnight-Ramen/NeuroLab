@@ -1,3 +1,13 @@
+# Stage 3-R | 2026-12-13
+
+Codex released implementation ownership on fix/stage-3-output-safety, [draft PR 8](https://github.com/Midnight-Ramen/NeuroLab/pull/8) targeting codex/stage-3-live-emg. Remote tested implementation 99ae6ddb05de5b048ad63053465d28b6e2c7e796, followed by this documentation checkpoint. Resolve the documentation tip with git ls-remote origin refs/heads/fix/stage-3-output-safety. No unfinished local tests or outstanding implementation edits.
+
+Changed the BLE transport, protocol, provider, output adapter, Devices panel, Header, index.html and regression tests. [Remediation evidence](STAGE3_REMEDIATION.md) covers the dispatch and clock rules, limitations and passing Windows and Linux runs. No firmware changes. Start locally with Node 24, npm ci and npm run dev -- --host localhost --port 5174 --strictPort, then visit /devices.
+
+Next, Antigravity should independently reproduce the original cf64fa4 findings against 25c9f1f and rerun the corrected probes at 99ae6dd, including the held-write STOP ordering and frozen-clock cases. Keep physical outputs on hold. No servo test, merge or deployment authorized.
+
+## Earlier checkpoints (historical)
+
 # NeuroLab Handoff
 
 Stage 3 WIP - ownership released by Codex on codex/stage-3-live-emg, [draft PR 6](https://github.com/Midnight-Ramen/NeuroLab/pull/6). Base 7836c5c. Verified remote implementation checkpoint 5e1b0549200e87794ba929ec7069d6e31b46b1f5 followed by this hardware display and test update. Resolve current tip with git ls-remote origin refs/heads/codex/stage-3-live-emg. See ACCEPTANCE.md for results. Devices, Signal Lab, provider/runtime, output gates, station guidance, CI and tests changed. Original firmware and dependencies unchanged. No physical acceptance, merge or deployment.
