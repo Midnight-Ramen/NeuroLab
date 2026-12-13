@@ -1,3 +1,7 @@
+# Student interface | feat/student-devices from b66f175 | WIP
+
+Codex owns presentation only. Home, Devices, navigation, keyboard focus and workspace labels implemented. Next verify final browser runs and Linux CI. No hardware or game implementation changes.
+
 # Stage 3-R | 2026-12-13
 
 Codex released implementation ownership on fix/stage-3-output-safety, [draft PR 8](https://github.com/Midnight-Ramen/NeuroLab/pull/8) targeting codex/stage-3-live-emg. Remote tested implementation 99ae6ddb05de5b048ad63053465d28b6e2c7e796, followed by this documentation checkpoint. Resolve the documentation tip with git ls-remote origin refs/heads/fix/stage-3-output-safety. No unfinished local tests or outstanding implementation edits.

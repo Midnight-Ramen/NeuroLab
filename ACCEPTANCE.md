@@ -1,3 +1,7 @@
+# Student interface | feat/student-devices from b66f175 | WIP
+
+Initial Windows build, lint, 69 unit and 36 audit tests passed. Initial browser runs passed 49 workflows (two deliberate skips) and 18 audits. Final dialog and wizard changes awaiting full rerun.
+
 # Stage 3-R | 2026-12-13
 
 Self-verification at 99ae6dd passed type-check, lint, build, 69 unit, 36 original audit unit, 46 browser workflow and 18 browser audit executions across three widths. Two intentional duplicate performance skips. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49137036742) passed. [Evidence and limitations](STAGE3_REMEDIATION.md). Independent assessment and hardware acceptance remain pending.

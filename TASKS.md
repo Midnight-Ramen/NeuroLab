@@ -1,3 +1,7 @@
+# Student interface | feat/student-devices from b66f175 | WIP
+
+Codex owns the student redesign. Screenshots and regression cases added. Final verification in progress.
+
 # Stage 3-R | 2026-12-13
 
 Codex released fix/stage-3-output-safety after implementing all four findings at 99ae6dd. Windows regression and clean Linux CI passed. [Evidence](STAGE3_REMEDIATION.md). Antigravity independent software review is next. Physical verification remains separate and pending.

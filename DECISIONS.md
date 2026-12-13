@@ -1,3 +1,7 @@
+# Student interface | feat/student-devices from b66f175 | WIP
+
+Separate UI branches preserve independent hardware and Game Studio baselines. Shared card styling and progressive disclosure keep deliberately simulated inputs distinct. No new dependencies.
+
 # Stage 3-R | 2026-12-13
 
 Use a single complete UART command per ATT write so no partial output can absorb STOP. Revalidate session, manual permission and age at actual dispatch. Preserve independent board and delivery clocks, existing SafetyManager and firmware safeguards. Render provider state and use system fonts. [Tradeoffs and verification](STAGE3_REMEDIATION.md).

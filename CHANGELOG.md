@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [Unreleased] - Student interface
+
+### Changed
+
+- Launch synthetic brain and muscle signals directly from Home.
+- Group device choices by availability and reveal setup details on demand.
+- Keep STOP accessible during dialogs and restore focus on close.
+
 ## [Unreleased] - Stage 3-R
 
 ### Fixed

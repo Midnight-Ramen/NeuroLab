@@ -47,6 +47,7 @@ test('held UART write cannot release queued LED after STOP', async ({ page }, in
   const external:string[]=[]
   page.on('request',r=>{if(r.url().startsWith('http') && new URL(r.url()).hostname!=='127.0.0.1')external.push(r.url())})
   await page.goto('/devices')
+  await page.getByRole('button', { name: 'Open connection wizard' }).click()
   const button = (name: RegExp) => page.getByRole('button', { name })
   const root = page.locator('html')
   await button(/^Connect Spiker:bit$/).click()

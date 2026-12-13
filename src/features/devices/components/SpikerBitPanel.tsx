@@ -347,7 +347,7 @@ export function SpikerBitPanel() {
         <div>
           <div className={styles.titleRow}>
             <Zap size={18} />
-            <h2 className={styles.title}>Spiker:bit BLE Device Testing &amp; Diagnostics</h2>
+            <h2 className={styles.title}>Spiker:bit</h2>
             {isConnected ? (
               <Badge variant="connected" size="sm">
                 {diag.handshake?.variant === 'emg' ? 'Connected EMG board' : 'Connected · BLE Diagnostic'}
@@ -362,7 +362,7 @@ export function SpikerBitPanel() {
             </Badge>
           </div>
           <p className={styles.subtitle}>
-            Direct Web Bluetooth UART (`NL-SB1` v1) for micro:bit V2 + Spiker:bit (`AnalogPin.P1` EMG, `Pin P0` servo).
+            Connect your board, then start the stream.
           </p>
         </div>
 
@@ -443,7 +443,7 @@ export function SpikerBitPanel() {
         {/* Left: Live EMG Envelope, Calibration, Thresholds & Diagnostics */}
         <div className={styles.card}>
           <div className={styles.cardTitleRow}>
-            <h3 className={styles.cardTitle}>Live EMG Power &amp; Signal Calibration</h3>
+            <h3 className={styles.cardTitle}>Muscle activity and calibration</h3>
             <Badge variant={isStreamingEmg ? 'emg' : 'disconnected'} size="sm">
               {isStreamingEmg ? `${diag.acquisitionHz?.toFixed(1)} Hz board` : diag.streaming ? `Stale / ${diag.clock}` : 'Stream Idle'}
             </Badge>
@@ -476,6 +476,8 @@ export function SpikerBitPanel() {
               <label>Virtual servo <meter min={0} max={180} value={Math.round(activationPct * 1.8)} /> {Math.round(activationPct * 1.8)}&deg;</label>
             </div>
           )}
+          <details>
+            <summary>Signal and firmware details</summary>
           <div className={styles.statsGrid}>
             <div className={styles.statCell}>
               <span className={styles.statLabel}>Muscle Power</span>
@@ -509,6 +511,7 @@ export function SpikerBitPanel() {
             </div>
           </div>
 
+          </details>
           <div className={styles.controlsRow}>
             <label className={styles.sliderLabel}>
               <span>Flex Threshold ({Math.round(thresholdNorm * 100)}%)</span>
@@ -578,7 +581,7 @@ export function SpikerBitPanel() {
         {/* Right: Virtual LED / Servo & Gated Physical Outputs */}
         <div className={styles.card}>
           <div className={styles.cardTitleRow}>
-            <h3 className={styles.cardTitle}>Virtual &amp; Gated Physical Outputs (LED + Pin P0 Servo)</h3>
+            <h3 className={styles.cardTitle}>LED and servo controls</h3>
             <Badge variant={output.physicalPermitted ? 'safety' : 'connected'} size="sm">
               {isStopped ? 'STOP Latched' : output.physicalPermitted ? 'Physical Armed' : 'Safe (Read-Only)'}
             </Badge>
@@ -736,6 +739,9 @@ export function SpikerBitPanel() {
       </div>
 
       {/* Dedicated Chrome BLE UART Diagnostics: GATT Enumeration, Packet Visualizer, Bidirectional Test & Troubleshooter */}
+      <details>
+        <summary>Bluetooth diagnostics and troubleshooting</summary>
+        <p>Web Bluetooth UART (NL-SB1 v1) for micro:bit V2 and Spiker:bit. P1 reads EMG and P0 controls the servo.</p>
       <div className={styles.diagGrid}>
         <section className={styles.card} aria-label="Chrome BLE GATT Service Enumeration">
           <div className={styles.cardTitleRow}>
@@ -865,6 +871,7 @@ export function SpikerBitPanel() {
           </div>
         </section>
       </div>
+      </details>
     </section>
   )
 }
