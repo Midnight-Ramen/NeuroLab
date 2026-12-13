@@ -1,5 +1,7 @@
 # NeuroLab Architectural Decision Log
 
+Stage 3 (2026-12-12) uses the existing authenticated EMG build unchanged. SignalRuntime suspends synthetic acquisition for real EMG, requires explicit start and isolates hardware calibration in volatile provider state. Manual firmware arm confirmation precedes LED or P0 dispatch. Servo bench opt-in is separate. No new packages or provisioning. See [bench plan](EMG_STAGE3_PLAN.md).
+
 EMG-01B: preserve OPEN for non-sensitive counters only. For Stage 3, recommend staff-provisioned authenticated BLE bonds on managed station laptops, with explicit browser selection every new session and no automatic arming. No public or JustWorks EMG fallback. [Rationale and verification gates](EMG_STAGE3_PLAN.md).
 
 Records significant technical and coordination decisions and their rationale. Deep technical details live in [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md), and [SAFETY.md](SAFETY.md).

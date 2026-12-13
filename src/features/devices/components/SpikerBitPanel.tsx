@@ -12,11 +12,10 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/common/components/Badge'
 import { Button } from '@/common/components/Button'
+import { useProject } from '@/app/providers/ProjectContext'
 import { useSafety } from '@/app/providers/SafetyContext'
 import { spikerBitOutputAdapter } from '@/services/devices/SpikerBitOutputAdapter'
 import {
-  calibrationStore,
-  buildCalibrationProfile,
   signalRuntime,
   signalSessionService,
   spikerBitCommands,
@@ -37,9 +36,6 @@ const subscribeDiag = signalRuntime.spikerBit.subscribeDiagnostics
 const getDiagSnapshot = signalRuntime.spikerBit.getDiagnostics
 const subscribeOutput = spikerBitOutputAdapter.subscribe
 const getOutputSnapshot = spikerBitOutputAdapter.getState
-const subscribeCalibration = calibrationStore.subscribe
-const getCalibrationSnapshot = calibrationStore.getSnapshot
-
 export function SpikerBitPanel() {
   const diag = useSyncExternalStore(subscribeDiag, getDiagSnapshot)
   const [saved, setSaved] = useState(readBoard)
@@ -56,15 +52,17 @@ export function SpikerBitPanel() {
   const [confirmed, setConfirmed] = useState(false)
   const busy = diag.connectionState === 'connecting' || diag.connectionState === 'handshaking'
   const output = useSyncExternalStore(subscribeOutput, getOutputSnapshot)
-  const calibration = useSyncExternalStore(subscribeCalibration, getCalibrationSnapshot)
-  const { isArmed, isStopped, arm, disarm } = useSafety()
+  const { setActiveSignalSource } = useProject()
+  const calibration = signalRuntime.spikerBit.getCalibration()
+  const [servoBench, setServoBench] = useState(false)
+  const { isArmed, isStopped, disarm } = useSafety()
 
   const config = signalRuntime.spikerBit.getConfig()
   const [thresholdNorm, setThresholdNorm] = useState(
-    calibration.emg?.threshold ?? config.thresholdNormalized,
+    config.thresholdNormalized,
   )
   const [releaseNorm, setReleaseNorm] = useState(
-    calibration.emg?.releaseThreshold ?? config.releaseThresholdNormalized,
+    config.releaseThresholdNormalized,
   )
   const [servoAngleInput, setServoAngleInput] = useState(0)
   const [driveServoOnThreshold, setDriveServoOnThreshold] = useState(false)
@@ -79,18 +77,7 @@ export function SpikerBitPanel() {
   const [uartCmdStatus, setUartCmdStatus] = useState<string | null>(null)
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const calTimerRef = useRef<number | null>(null)
   const lastThresholdActiveRef = useRef<boolean | null>(null)
-
-  useEffect(() => {
-    if (calibration.emg) {
-      setThresholdNorm(calibration.emg.threshold)
-      setReleaseNorm(
-        calibration.emg.releaseThreshold ??
-          Math.max(0.05, Number((calibration.emg.threshold - 0.05).toFixed(2))),
-      )
-    }
-  }, [calibration.emg])
 
   useEffect(() => {
     signalRuntime.spikerBit.updateConfig({
@@ -102,6 +89,7 @@ export function SpikerBitPanel() {
   // Keep UI disabled when STOP or disconnect happens so reconnection never auto-moves servo.
   useEffect(() => {
     if (isStopped || diag.connectionState !== 'connected' || !isArmed) {
+      setServoBench(false)
       setDriveServoOnThreshold(false)
       lastThresholdActiveRef.current = null
     }
@@ -147,7 +135,7 @@ export function SpikerBitPanel() {
       }
 
       // Threshold guide line in normalized space (or calibrated)
-      const cal = calibrationStore.getActiveProfile('emg')
+      const cal = calibration
       const approxPowerThreshold = cal
         ? cal.restMean + thresholdNorm * Math.max(1, cal.activeMean - cal.restMean)
         : thresholdNorm * 1023
@@ -169,34 +157,48 @@ export function SpikerBitPanel() {
       drawGraph()
     })
     return () => unsub()
-  }, [thresholdNorm, calibration.emg])
+  }, [thresholdNorm, calibration, diag.streaming])
 
   // Optional explicitly-armed threshold -> Pin P0 servo reflex control
   useEffect(() => {
-    if (!driveServoOnThreshold || !latestSample) return
+    if (!servoBench || !driveServoOnThreshold || !latestSample || !signalRuntime.spikerBit.isFresh()) return
     if (!spikerBitOutputAdapter.isPhysicalPermitted()) return
     if (lastThresholdActiveRef.current === latestSample.thresholdActive) return
     lastThresholdActiveRef.current = latestSample.thresholdActive
     const nextDeg = latestSample.thresholdActive ? flexServoDeg : restServoDeg
     void spikerBitOutputAdapter.sendServoPosition(nextDeg)
-  }, [driveServoOnThreshold, latestSample, flexServoDeg, restServoDeg])
+  }, [servoBench, driveServoOnThreshold, latestSample, flexServoDeg, restServoDeg])
 
+  // Re-render on silence too, even when no BLE notification follows the last sample.
+  const [, setClock] = useState(0)
   useEffect(() => {
-    return () => {
-      if (calTimerRef.current !== null) {
-        window.clearInterval(calTimerRef.current)
-        calTimerRef.current = null
-      }
-    }
-  }, [])
+    if (!diag.streaming) return
+    const timer = window.setInterval(() => {
+      if (!signalRuntime.spikerBit.isFresh()) setClock(Date.now())
+    }, 200)
+    return () => window.clearInterval(timer)
+  }, [diag.streaming])
 
   const isConnected = diag.connectionState === 'connected'
   const isEmgVariant = diag.handshake?.variant === 'emg'
-  const isStreamingEmg = diag.streaming && isEmgVariant && signalRuntime.spikerBit.isFresh()
-  const activationPct = Math.round((latestSample?.normalizedActivation ?? 0) * 100)
+  const isStreamingEmg = !isStopped && isConnected && diag.streaming && isEmgVariant && signalRuntime.spikerBit.isFresh()
+  const activationPct = isStreamingEmg ? Math.round((latestSample?.normalizedActivation ?? 0) * 100) : 0
+
+  useEffect(() => {
+    if (!isStreamingEmg) {
+      setLatestSample(null)
+      setCalStage('idle')
+      setCalRestSamples([])
+      setCalMessage(null)
+    }
+  }, [isStreamingEmg])
 
   async function handleConnect(reconnect = false) {
     if (busy) return
+    if (signalRuntime.recorder.isRecording()) {
+      setCalError('Finish the synthetic recording in Signal Lab first.')
+      return
+    }
     const started = performance.now()
     startedAt.current = started
     setStreamElapsed(null)
@@ -205,6 +207,8 @@ export function SpikerBitPanel() {
     setAttempt(reconnect ? 'Remembered reconnect' : 'Picker connection')
     setCalError(null)
     setUartCmdStatus(null)
+    if (signalRuntime.playback) signalRuntime.exitPlayback()
+    setActiveSignalSource('spikerbit')
     signalRuntime.setEmgSource('spikerbit')
     signalRuntime.setMode('emg')
     if (await signalRuntime.spikerBit.connect({ discoveryMode: diag.discoveryMode,
@@ -243,9 +247,22 @@ export function SpikerBitPanel() {
       await signalRuntime.spikerBit.stop()
       signalSessionService.resetToIdle()
     } else {
-      signalRuntime.setEmgSource('spikerbit')
-      signalRuntime.setMode('emg')
-      await signalRuntime.spikerBit.start()
+      if (isEmgVariant) {
+        if (signalRuntime.recorder.isRecording()) {
+          setCalError('Finish the synthetic recording in Signal Lab first.')
+          return
+        }
+        if (signalRuntime.playback) signalRuntime.exitPlayback()
+        setActiveSignalSource('spikerbit')
+        signalRuntime.setEmgSource('spikerbit')
+        signalRuntime.setMode('emg')
+        signalRuntime.setStreaming(true)
+      }
+      try {
+        await signalRuntime.spikerBit.start()
+      } catch (error) {
+        setCalError(error instanceof Error ? error.message : 'Stream failed.')
+      }
     }
   }
 
@@ -256,63 +273,50 @@ export function SpikerBitPanel() {
       disarm()
     } else {
       const ok = await spikerBitOutputAdapter.armPhysicalOutputs()
-      if (!ok) {
-        arm()
-      }
+      if (!ok) setCalError('Arming failed. Check signal and STOP status.')
     }
   }
 
   function startCalibrationCapture(stage: 'rest' | 'active') {
-    if (calTimerRef.current !== null) {
-      window.clearInterval(calTimerRef.current)
-      calTimerRef.current = null
-    }
-    if (!signalRuntime.spikerBit.isFresh()) {
-      setCalError('Live EMG packets required before calibrating.')
-      return
-    }
+    if (!isStreamingEmg || isArmed) return
     setCalError(null)
     setCalMessage(null)
+    if (stage === 'rest') setCalRestSamples([])
     setCalStage(stage)
-    const collected: number[] = []
-    const startedAt = Date.now()
-    calTimerRef.current = window.setInterval(() => {
-      const sample = signalRuntime.spikerBit.getLatestEMG()
-      if (!signalRuntime.spikerBit.isFresh() || !sample) {
-        if (calTimerRef.current !== null) window.clearInterval(calTimerRef.current)
-        calTimerRef.current = null
-        setCalStage('idle')
-        setCalError('Calibration canceled: Spiker:bit signal went stale.')
-        return
-      }
-      collected.push(sample.musclePower)
-      if (Date.now() - startedAt >= 1200) {
-        if (calTimerRef.current !== null) window.clearInterval(calTimerRef.current)
-        calTimerRef.current = null
-        setCalStage('idle')
-        if (stage === 'rest') {
-          setCalRestSamples(collected)
-          setCalMessage(`Captured ${collected.length} resting samples. Flex forearm and capture Active Baseline.`)
-        } else {
-          try {
-            const profile = buildCalibrationProfile('emg', calRestSamples, collected, false)
-            calibrationStore.saveProfile(profile)
-            setThresholdNorm(profile.threshold)
-            setReleaseNorm(
-              profile.releaseThreshold ??
-                Math.max(0.05, Number((profile.threshold - 0.05).toFixed(2))),
-            )
-            setCalRestSamples([])
-            setCalMessage(
-              `Saved Spiker:bit calibration (Rest ${profile.restMean.toFixed(1)} · Active ${profile.activeMean.toFixed(1)}).`,
-            )
-          } catch (error) {
-            setCalError(error instanceof Error ? error.message : 'Unable to save calibration profile.')
-          }
-        }
-      }
-    }, 60)
   }
+
+  // Count received frames once, irrespective of redraw rate or BLE batching.
+  useEffect(() => {
+    if (calStage === 'idle' || !isStreamingEmg || isArmed) return
+    const provider = signalRuntime.spikerBit
+    const initial = provider.getDiagnostics()
+    const collected: number[] = []
+    const unsubscribe = provider.subscribe(frame => {
+      if (frame.emg) collected.push(frame.emg.musclePower)
+    })
+    const timer = window.setTimeout(() => {
+      unsubscribe()
+      setCalStage('idle')
+      try {
+        const current = provider.getDiagnostics()
+        if (!provider.isFresh() || current.missedPackets !== initial.missedPackets ||
+            current.malformedPackets !== initial.malformedPackets ||
+            collected.length < 20 || collected.some(v => v >= 1023)) {
+          throw new Error('Incomplete or clipped signal. Check contact and retry.')
+        }
+        if (calStage === 'rest') {
+          setCalRestSamples(collected)
+          setCalMessage('Rest captured. Hold a comfortable flex and capture Flex.')
+        } else {
+          provider.calibrate(calRestSamples, collected)
+          setCalRestSamples([])
+        }
+      } catch (error) {
+        setCalError(error instanceof Error ? error.message : 'Calibration failed.')
+      }
+    }, 1200)
+    return () => { unsubscribe(); window.clearTimeout(timer) }
+  }, [calStage, calRestSamples, isStreamingEmg, isArmed])
 
   function toggleVirtualCell(row: number, col: number) {
     const bit = 1 << (4 - col)
@@ -346,7 +350,7 @@ export function SpikerBitPanel() {
             <h2 className={styles.title}>Spiker:bit BLE Device Testing &amp; Diagnostics</h2>
             {isConnected ? (
               <Badge variant="connected" size="sm">
-                {diag.handshake?.variant === 'emg' ? 'Connected · EMG Stream' : 'Connected · BLE Diagnostic'}
+                {diag.handshake?.variant === 'emg' ? 'Connected EMG board' : 'Connected · BLE Diagnostic'}
               </Badge>
             ) : diag.connectionState === 'incompatible' ? (
               <Badge variant="error" size="sm">Incompatible Firmware</Badge>
@@ -354,7 +358,7 @@ export function SpikerBitPanel() {
               <Badge variant="disconnected" size="sm">Not Connected</Badge>
             )}
             <Badge variant="simulated" size="sm">
-              {diag.handshake?.deviceId === 'NL-SB-DIAG-OPEN' ? 'Open diagnostic · Counters only' : 'Envelope Only · Raw: Null'}
+              {diag.handshake?.variant === 'diag' ? 'Diagnostic · Counters only' : 'Envelope Only · Raw: Null'}
             </Badge>
           </div>
           <p className={styles.subtitle}>
@@ -391,7 +395,10 @@ export function SpikerBitPanel() {
             </Button>
           ) : (
             <>
-              <Button variant="secondary" size="sm" disabled={!diag.streaming && !confirmed && saved?.deviceId !== diag.deviceId} onClick={handleToggleStream}>
+              {diag.fwStopped && !isStopped && (
+                <Button size="sm" onClick={() => void signalRuntime.spikerBit.sendResetStop()}>Reset Board STOP</Button>
+              )}
+              <Button variant="secondary" size="sm" disabled={!diag.streaming && (isStopped || diag.fwStopped || (!confirmed && saved?.deviceId !== diag.deviceId))} onClick={handleToggleStream}>
                 {diag.streaming ? <Square size={14} /> : <Play size={14} />}
                 {diag.streaming ? 'Stop Stream' : 'Start Stream'}
               </Button>
@@ -414,7 +421,7 @@ export function SpikerBitPanel() {
       {!diag.supported && (
         <div className={styles.errorBanner} role="alert">
           <AlertTriangle size={14} />
-          <span>Web Bluetooth API is unavailable in this browser. Open NeuroLab in Google Chrome on Windows (HTTPS or localhost).</span>
+          <span id="bluetooth-unavailable" tabIndex={-1}>Web Bluetooth API is unavailable in this browser. Open NeuroLab in Google Chrome on Windows (HTTPS or localhost).</span>
         </div>
       )}
 
@@ -428,7 +435,7 @@ export function SpikerBitPanel() {
       <div className={styles.safetyNotice} role="note">
         <AlertTriangle size={15} />
         <div>
-          <strong>Electrical &amp; Actuator Safety:</strong> Power Spiker:bit strictly from <strong>2× AA batteries</strong> while skin electrodes are attached (unplug USB; never attach mains-powered circuits). Physical LED &amp; Pin P0 servo outputs boot disabled, remain read-only until explicitly armed, and disarm on STOP or signal loss. Real physiological recordings are not persisted or exported in EMG-01.
+          <strong>Electrical &amp; Actuator Safety:</strong> Power Spiker:bit strictly from <strong>2× AA batteries</strong> while skin electrodes are attached (unplug USB; never attach mains-powered circuits). Physical LED &amp; Pin P0 servo outputs boot disabled, remain read-only until explicitly armed, and disarm on STOP or signal loss. Use the authenticated EMG HEX for muscle power. Diagnostic builds send counters only. Calibration stays in memory until the stream ends.
         </div>
       </div>
 
@@ -458,13 +465,21 @@ export function SpikerBitPanel() {
               <div className={styles.meterFill} style={{ width: `${activationPct}%` }} />
               <span className={styles.meterMarker} style={{ left: `${Math.round(thresholdNorm * 100)}%` }} />
             </div>
-            <span className={styles.meterValue}>{activationPct}%</span>
+            <span className={styles.meterValue}>{isStreamingEmg ? activationPct + '%' : '--'}</span>
           </div>
 
+          {isStreamingEmg && latestSample && (
+            <div className={styles.controlsRow} aria-label="Live virtual outputs">
+              <Badge variant={latestSample.thresholdActive ? 'emg' : 'disconnected'} size="sm">
+                Virtual LED {latestSample.thresholdActive ? 'ON' : 'OFF'}
+              </Badge>
+              <label>Virtual servo <meter min={0} max={180} value={Math.round(activationPct * 1.8)} /> {Math.round(activationPct * 1.8)}&deg;</label>
+            </div>
+          )}
           <div className={styles.statsGrid}>
             <div className={styles.statCell}>
               <span className={styles.statLabel}>Muscle Power</span>
-              <strong className={styles.statValue}>{latestSample ? Math.round(latestSample.musclePower) : '—'} / 1023</strong>
+              <strong className={styles.statValue}>{isStreamingEmg && latestSample ? Math.round(latestSample.musclePower) : '—'} / 1023</strong>
             </div>
             <div className={styles.statCell}>
               <span className={styles.statLabel}>Raw Sample</span>
@@ -502,12 +517,12 @@ export function SpikerBitPanel() {
                 aria-label="Spiker:bit flex threshold"
                 min="0.1"
                 max="0.9"
-                step="0.05"
+                step="0.01"
                 value={thresholdNorm}
                 onChange={e => {
                   const next = Number(e.target.value)
                   setThresholdNorm(next)
-                  if (releaseNorm >= next) {
+                  if (releaseNorm > next - 0.05) {
                     setReleaseNorm(Math.max(0.05, Number((next - 0.05).toFixed(2))))
                   }
                 }}
@@ -520,7 +535,7 @@ export function SpikerBitPanel() {
                 aria-label="Spiker:bit release threshold"
                 min="0.05"
                 max={Math.max(0.05, Number((thresholdNorm - 0.05).toFixed(2)))}
-                step="0.05"
+                step="0.01"
                 value={releaseNorm}
                 onChange={e => setReleaseNorm(Number(e.target.value))}
               />
@@ -532,7 +547,7 @@ export function SpikerBitPanel() {
               variant="outline"
               size="sm"
               onClick={() => startCalibrationCapture('rest')}
-              disabled={!isStreamingEmg || calStage !== 'idle'}
+              disabled={!isStreamingEmg || isArmed || calStage !== 'idle'}
             >
               {calStage === 'rest' ? 'Capturing Rest...' : '1. Capture Rest'}
             </Button>
@@ -540,17 +555,22 @@ export function SpikerBitPanel() {
               variant="outline"
               size="sm"
               onClick={() => startCalibrationCapture('active')}
-              disabled={!isStreamingEmg || calRestSamples.length === 0 || calStage !== 'idle'}
+              disabled={!isStreamingEmg || isArmed || calRestSamples.length === 0 || calStage !== 'idle'}
             >
-              {calStage === 'active' ? 'Capturing Flex...' : '2. Capture Flex & Save'}
+              {calStage === 'active' ? 'Capturing Flex...' : '2. Capture Flex'}
             </Button>
-            {calibration.emg && (
-              <Button variant="ghost" size="sm" onClick={() => calibrationStore.clearProfile('emg')}>
+            {calibration && (
+              <Button variant="ghost" size="sm" disabled={isArmed || calStage !== 'idle'} onClick={() => {
+                signalRuntime.spikerBit.clearCalibration()
+                setCalMessage(null)
+                setCalError(null)
+                setCalRestSamples([])
+              }}>
                 Clear Cal
               </Button>
             )}
             <span className={styles.calStatus}>
-              {calError ?? calMessage ?? (calibration.emg ? `Calibrated threshold ${(calibration.emg.threshold * 100).toFixed(0)}%` : 'Uncalibrated (0..1023 scale)')}
+              {calError ?? calMessage ?? (calibration ? `Session only: rest ${calibration.restMean.toFixed(1)}, flex ${calibration.activeMean.toFixed(1)}` : 'Uncalibrated (0..1023 scale)')}
             </span>
           </div>
         </div>
@@ -637,7 +657,7 @@ export function SpikerBitPanel() {
                 variant={isArmed ? 'danger' : 'secondary'}
                 size="sm"
                 onClick={() => void handleTogglePhysicalArm()}
-                disabled={!isConnected || !isEmgVariant || isStopped || !signalRuntime.spikerBit.isFresh()}
+                disabled={!isArmed && (!isStreamingEmg || calStage !== 'idle')}
               >
                 <Shield size={14} />
                 {isArmed ? 'Disarm Physical Outputs' : 'Arm Physical Outputs'}
@@ -654,17 +674,22 @@ export function SpikerBitPanel() {
                 variant="outline"
                 size="sm"
                 onClick={() => void spikerBitOutputAdapter.sendServoPosition(servoAngleInput)}
-                disabled={!output.physicalPermitted}
+                disabled={!servoBench || !output.physicalPermitted}
               >
                 Move Servo (P0)
               </Button>
             </div>
 
             <label className={styles.checkboxRow}>
+              <input type="checkbox" checked={servoBench} disabled={!output.physicalPermitted}
+                onChange={e => { setServoBench(e.target.checked); setDriveServoOnThreshold(false) }} />
+              Separate P0 servo bench test only. Leave off during EMG and LED checks.
+            </label>
+            <label className={styles.checkboxRow}>
               <input
                 type="checkbox"
                 checked={driveServoOnThreshold}
-                disabled={!output.physicalPermitted}
+                disabled={!servoBench || !output.physicalPermitted}
                 onChange={e => setDriveServoOnThreshold(e.target.checked)}
               />
               <span>Map EMG flex threshold to Pin P0 servo ({restServoDeg}° idle / {flexServoDeg}° flex — explicit armed opt-in)</span>
@@ -767,10 +792,10 @@ export function SpikerBitPanel() {
               <Button variant="outline" size="sm" disabled={!isConnected} onClick={() => void handleSendCustomUart(spikerBitCommands.ping('diag'))}>
                 Echo Ping (P)
               </Button>
-              <Button variant="outline" size="sm" disabled={!isConnected} onClick={() => void handleSendCustomUart(spikerBitCommands.stream(true))}>
+              <Button variant="outline" size="sm" disabled={!isConnected || diag.streaming || isStopped || diag.fwStopped || (!confirmed && saved?.deviceId !== diag.deviceId)} onClick={handleToggleStream}>
                 Start 25Hz (S,1)
               </Button>
-              <Button variant="outline" size="sm" disabled={!isConnected} onClick={() => void handleSendCustomUart(spikerBitCommands.stream(false))}>
+              <Button variant="outline" size="sm" disabled={!isConnected || !diag.streaming} onClick={handleToggleStream}>
                 Stop (S,0)
               </Button>
             </div>
@@ -781,7 +806,7 @@ export function SpikerBitPanel() {
                 className={styles.commandInput}
                 value={uartInput}
                 onChange={e => setUartInput(e.target.value)}
-                placeholder="e.g. I, P,123, L,10,31,31,14,4"
+                placeholder="e.g. I or P,123"
               />
               <Button
                 variant="secondary"

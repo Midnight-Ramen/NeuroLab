@@ -53,11 +53,19 @@ export default function SignalLabPage() {
   )
   const { activeSignalSource, setActiveSignalSource } = useProject()
   const { isArmed, isStopped, arm, disarm } = useSafety()
-  const calibration = useSyncExternalStore(subscribeCalibration, getCalibrationSnapshot)
+  const syntheticCalibration = useSyncExternalStore(subscribeCalibration, getCalibrationSnapshot)
   const qualityReport = useSyncExternalStore(subscribeSession, getSessionSnapshot)
   const telemetry = useSyncExternalStore(subscribeTelemetry, getTelemetrySnapshot)
   const spikerDiag = useSyncExternalStore(subscribeSpikerDiag, getSpikerDiagSnapshot)
   const isHardwareSpikerBit = activeSignalSource === 'spikerbit'
+
+  const calibration = isHardwareSpikerBit
+    ? { eeg: null, emg: signalRuntime.spikerBit.getCalibration() }
+    : syntheticCalibration
+  const hardwareLive = isHardwareSpikerBit && !isStopped && signalRuntime.spikerBit.isFresh()
+  const hardwareLabel = spikerDiag.connectionState !== 'connected' ? 'Spiker:bit Disconnected'
+    : spikerDiag.handshake?.variant === 'diag' ? 'Diagnostic counters only - no EMG'
+    : hardwareLive ? 'Live hardware EMG' : 'No fresh EMG - use Start Stream in Devices'
 
   // Live synthetic generator configuration
   const [streaming, setStreaming] = useState(signalRuntime.streaming)
@@ -171,7 +179,10 @@ export default function SignalLabPage() {
     }
     if (signalRuntime.getEmgSource() === 'spikerbit') {
       emgWindowRef.current.fill(0)
-      signalRuntime.spikerBit.getPowerBuffer().copyLatestInto(emgWindowRef.current)
+      const window = emgWindowRef.current.subarray(-200)
+      const count = signalRuntime.spikerBit.getPowerBuffer().copyLatestInto(window)
+      window.copyWithin(window.length - count, 0, count)
+      window.fill(0, 0, window.length - count)
       const hwEmg = signalRuntime.spikerBit.getLatestEMG()
       if (hwEmg) setLatestEmgSample(hwEmg)
     } else {
@@ -224,15 +235,10 @@ export default function SignalLabPage() {
   useEffect(() => { signalRuntime.setStreaming(streaming) }, [streaming])
   useEffect(() => {
     signalRuntime.setEmgSource(isHardwareSpikerBit ? 'spikerbit' : 'synthetic')
-    if (isHardwareSpikerBit && mode === 'eeg') {
+    if (isHardwareSpikerBit && mode !== 'emg') {
       setMode('emg')
     }
   }, [isHardwareSpikerBit, mode])
-  useEffect(() => {
-    if (isHardwareSpikerBit) {
-      signalRuntime.spikerBit.updateConfig({ thresholdNormalized: emgThreshold })
-    }
-  }, [isHardwareSpikerBit, emgThreshold])
   useEffect(() => {
     if (!activePlayback) return
     signalRuntime.playback?.setSpeed(playbackSpeed)
@@ -321,6 +327,7 @@ export default function SignalLabPage() {
   }
 
   function handleExportRecording() {
+    if (isHardwareSpikerBit || telemetry.sourceKind === 'hardware' || latestEmgSample.raw === null) return
     const targetRec =
       unsavedRecording ??
       savedRecordings.find(r => r.metadata.id === selectedRecordingId) ??
@@ -411,7 +418,16 @@ export default function SignalLabPage() {
     else arm()
   }
 
-  const activeCalibrationThreshold = calibration.emg?.threshold ?? emgThreshold
+  const activeCalibrationThreshold = isHardwareSpikerBit
+    ? signalRuntime.spikerBit.getConfig().thresholdNormalized
+    : calibration.emg?.threshold ?? emgThreshold
+
+  function toggleStream() {
+    if (isHardwareSpikerBit) {
+      if (hardwareLive) void signalRuntime.spikerBit.stop()
+      else navigate('/devices#station-connect')
+    } else setStreaming(s => !s)
+  }
 
   return (
     <div className={styles.page}>
@@ -422,6 +438,7 @@ export default function SignalLabPage() {
               key={m}
               type="button"
               role="tab"
+              disabled={isHardwareSpikerBit && m !== 'emg'}
               aria-selected={mode === m}
               className={[styles.tab, mode === m ? styles.tabActive : ''].join(' ')}
               onClick={() => handleModeSelect(m)}
@@ -449,6 +466,7 @@ export default function SignalLabPage() {
             id="signal-lab-source"
             className={styles.select}
             value={activeSignalSource}
+            disabled={!!activePlayback || isRecording}
             onChange={e => setActiveSignalSource(e.target.value as SignalSourceType)}
           >
             <option value="synthetic-eeg">Synthetic EEG (250 Hz)</option>
@@ -462,7 +480,7 @@ export default function SignalLabPage() {
           </select>
           {isHardwareSpikerBit ? (
             <Badge variant={spikerDiag.connectionState === 'connected' ? 'connected' : 'disconnected'} size="sm">
-              {spikerDiag.connectionState === 'connected' ? 'Hardware BLE · Envelope' : 'Spiker:bit Disconnected'}
+              {hardwareLabel}
             </Badge>
           ) : (
             <Badge variant="simulated" size="sm">Synthetic Preview Data</Badge>
@@ -497,10 +515,10 @@ export default function SignalLabPage() {
           <Button
             variant={streaming ? 'secondary' : 'primary'}
             size="sm"
-            onClick={() => setStreaming(s => !s)}
+            onClick={toggleStream}
             disabled={activePlayback !== null}
           >
-            {streaming ? 'Pause Stream' : 'Resume Stream'}
+            {isHardwareSpikerBit ? (hardwareLive ? 'Stop Stream' : 'Open Devices') : streaming ? 'Pause Stream' : 'Resume Stream'}
           </Button>
         </div>
       </div>
@@ -645,11 +663,11 @@ export default function SignalLabPage() {
                     {isHardwareSpikerBit ? `1 Channel · ${spikerDiag.measuredHz.toFixed(0) || '25'} Hz BLE` : '1 Channel · 500 Hz'}
                   </Badge>
                   <Badge variant={isHardwareSpikerBit && spikerDiag.connectionState === 'connected' ? 'connected' : 'simulated'} size="sm">
-                    {isHardwareSpikerBit ? 'Spiker:bit Envelope (Raw Null)' : 'Synthetic'}
+                    {isHardwareSpikerBit ? hardwareLabel : 'Synthetic'}
                   </Badge>
                 </div>
 
-                {!activePlayback && (
+                {!activePlayback && !isHardwareSpikerBit && (
                   <div className={styles.inlineControls}>
                     <label className={styles.inlineField}>
                       <span>Muscle Pattern</span>
@@ -690,10 +708,13 @@ export default function SignalLabPage() {
                   </div>
                 )}
 
+                {isHardwareSpikerBit && !hardwareLive ? (
+                  <p role="status">{hardwareLabel}</p>
+                ) : (
                 <div className={styles.emgLayout}>
                   <div className={styles.emgWaveformOuter}>
                     <WaveformDisplay
-                      data={emgWindowRef.current}
+                      data={isHardwareSpikerBit ? emgWindowRef.current.subarray(-200) : emgWindowRef.current}
                       color="#119D91"
                       running={activePlayback ? playbackPlaying : streaming}
                       revision={frameRevision}
@@ -741,9 +762,9 @@ export default function SignalLabPage() {
                       </strong>
                     </div>
                     <div className={styles.emgMetricCell}>
-                      <span>RMS / Muscle Power</span>
+                      <span>{isHardwareSpikerBit ? 'Muscle Power' : 'RMS / Muscle Power'}</span>
                       <strong>
-                        {(latestEmgSample.rms ?? 0).toFixed(1)} RMS · {Math.round(latestEmgSample.musclePower)}
+                        {!isHardwareSpikerBit && `${(latestEmgSample.rms ?? 0).toFixed(1)} RMS / `}{Math.round(latestEmgSample.musclePower)}
                       </strong>
                     </div>
                     <div className={styles.emgMetricCell}>
@@ -764,6 +785,7 @@ export default function SignalLabPage() {
                   </div>
                 </div>
 
+                )}
                 <div className={styles.emgNote}>
                   <AlertTriangle size={13} />
                   <span>
@@ -777,7 +799,7 @@ export default function SignalLabPage() {
 
           <aside className={styles.sideColumn} aria-label="Signal quality, calibration, and playback">
             <SignalQualityPanel
-              streaming={streaming}
+              streaming={isHardwareSpikerBit ? hardwareLive : streaming}
               isPlayback={activePlayback !== null}
               isHardwareSource={isHardwareSpikerBit}
               qualityReport={qualityReport}
@@ -797,8 +819,8 @@ export default function SignalLabPage() {
               onArtifactModeChange={setArtifactMode}
               onNotch60HzChange={setNotch60Hz}
               onToggleArmTest={handleToggleArmTest}
-              onOpenCalibration={handleOpenCalibration}
-              onToggleStream={() => setStreaming(s => !s)}
+              onOpenCalibration={isHardwareSpikerBit ? () => navigate('/devices#station-connect') : handleOpenCalibration}
+              onToggleStream={toggleStream}
               onToggleRecording={handleToggleRecording}
               onSelectRecording={setSelectedRecordingId}
               onPlayRecording={handlePlayRecording}

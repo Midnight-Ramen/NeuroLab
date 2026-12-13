@@ -1,5 +1,7 @@
 # NeuroLab Handoff
 
+Stage 3 WIP - Codex owns codex/stage-3-live-emg from 7836c5c. Authenticated EMG only. Physical validation pending. Devices, Signal Lab, signal provider/runtime, output gates, station guidance, CI and tests updated. Windows build, lint, unit 59/59, audit unit 36/36 passed. Next: verify full Playwright and Linux CI, then follow [bench steps](EMG_STAGE3_PLAN.md). Run npm run dev -- --host localhost --port 5174 --strictPort and open /devices. No firmware changes. Earlier entries below are historical.
+
 EMG-01B physical diagnostic usability accepted on 2026-12-11. Preserve firmware and interface at `7e2725d` on `feat/emg-01b-classroom-ble`; authenticated fallback remains at `062a724`. This checkpoint changes documentation only. Start the local interface with `npm run dev -- --host localhost --port 5174 --strictPort` and open /devices. See [physical results](EMG01B_CLASSROOM.md) and [Stage 3 plan](EMG_STAGE3_PLAN.md). Next decision: approve a staff-provisioned encrypted station pilot, not open student EMG. Ownership released; no deployment.
 
 Last updated: 2026-12-10. **Milestone `EMG-01` — Stopped at Physical Hardware Validation Gate. Branch: [`feat/emg-01-spikerbit-ble`](https://github.com/Midnight-Ramen/NeuroLab/tree/feat/emg-01-spikerbit-ble).**

@@ -109,7 +109,7 @@ export class SpikerBitOutputAdapter implements OutputDeviceAdapter {
       this.provider.canControlPhysicalOutputs() &&
       this.provider.isFresh() &&
       safetyManager.isOutputPermitted() &&
-      !diag.fwStopped
+      diag.fwArmed && !diag.fwStopped
     )
   }
 
@@ -174,7 +174,12 @@ export class SpikerBitOutputAdapter implements OutputDeviceAdapter {
       this.notify()
       return false
     }
-    await this.provider.setFirmwareArmed(true)
+    try {
+      await this.provider.setFirmwareArmed(true)
+    } catch {
+      safetyManager.disarm('Unable to arm board')
+      return false
+    }
     this.lastBlockedReason = null
     this.notify()
     return true
@@ -203,9 +208,6 @@ export class SpikerBitOutputAdapter implements OutputDeviceAdapter {
 
     if (!this.verifyDispatchGate(issuedAtMs)) return false
     const token = this.gate.begin()
-    if (!this.provider.getDiagnostics().fwArmed) {
-      await this.provider.setFirmwareArmed(true)
-    }
     if (!this.gate.isCurrent(token) || !this.isPhysicalPermitted()) return false
     await this.provider.setLedMask(this.ledMask)
     this.lastCommandAt = Date.now()
@@ -218,9 +220,6 @@ export class SpikerBitOutputAdapter implements OutputDeviceAdapter {
     const safeDeg = this.setVirtualServoAngle(angleDeg)
     if (!this.verifyDispatchGate(issuedAtMs)) return false
     const token = this.gate.begin()
-    if (!this.provider.getDiagnostics().fwArmed) {
-      await this.provider.setFirmwareArmed(true)
-    }
     if (!this.gate.isCurrent(token) || !this.isPhysicalPermitted()) return false
     await this.provider.setServoAngle(safeDeg)
     this.physicalServoDeg = safeDeg

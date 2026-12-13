@@ -55,6 +55,7 @@ export interface PublishTelemetryInput {
   bands?: FrequencyBandPower[]
   peakFreqHz?: number
   emg?: EMGSample | null
+  hardwareCalibration?: CalibrationProfile | null
 }
 
 const DEFAULT_REPORT: SignalQualityReport = {
@@ -154,6 +155,7 @@ class SignalSessionService {
       this.publishTelemetry({
         sourceKind: frame ? (provider.id.startsWith('playback:') ? 'playback' : provider.isSimulated ? 'synthetic' : 'hardware') : 'idle',
         isSimulated: provider.isSimulated,
+        hardwareCalibration: frame?.hardwareCalibration,
         requiredStreams: this.requiredStreams,
         streamQuality: {
           eeg: hasEEG ? frame?.quality ?? 'no-contact' : this.telemetry.streamQuality.eeg,
@@ -179,7 +181,7 @@ class SignalSessionService {
     calibrationStore.subscribe(() => {
       this.telemetry = {
         ...this.telemetry,
-        calibration: calibrationStore.getSnapshot(),
+        calibration: this.telemetry.sourceKind === 'hardware' ? this.telemetry.calibration : calibrationStore.getSnapshot(),
         emg: { ...this.telemetry.emg, thresholdJustTriggered: false },
       }
       this.notifyTelemetry()
@@ -204,7 +206,7 @@ class SignalSessionService {
   }
 
   getCalibrationState(): { eeg: CalibrationProfile | null; emg: CalibrationProfile | null } {
-    return calibrationStore.getSnapshot()
+    return this.telemetry.calibration
   }
 
   getSafetySnapshot(): SafetySnapshot {
@@ -295,7 +297,9 @@ class SignalSessionService {
       sourceKind: input.sourceKind,
       isSimulated: input.isSimulated,
       quality: this.report,
-      calibration: calibrationStore.getSnapshot(),
+      calibration: input.sourceKind === 'hardware'
+        ? { eeg: null, emg: input.hardwareCalibration ?? null }
+        : calibrationStore.getSnapshot(),
       eeg: input.eeg === undefined ? this.telemetry.eeg : input.eeg,
       bands: input.bands ?? this.telemetry.bands,
       peakFreqHz: input.peakFreqHz ?? this.telemetry.peakFreqHz,

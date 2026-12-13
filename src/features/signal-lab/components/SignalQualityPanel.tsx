@@ -110,8 +110,8 @@ export function SignalQualityPanel({
       <div className={styles.sideCard}>
         <div className={styles.subHeader}>
           <h3 className={styles.subTitle}>Quality, Watchdog &amp; Artifacts</h3>
-          <Badge variant={isPlayback ? 'simulated' : 'simulated'} size="sm">
-            {isPlayback ? 'Playback' : 'Synthetic'}
+          <Badge variant={isHardwareSource ? 'emg' : 'simulated'} size="sm">
+            {isHardwareSource ? 'Spiker:bit' : isPlayback ? 'Playback' : 'Synthetic'}
           </Badge>
         </div>
 
@@ -149,6 +149,7 @@ export function SignalQualityPanel({
           </div>
         </div>
 
+        {!isHardwareSource && <>
         <label className={styles.sliderField}>
           <span>Condition &amp; Artifact Simulation</span>
           <select
@@ -188,6 +189,7 @@ export function SignalQualityPanel({
             disabled={isPlayback}
           />
         </label>
+        </>}
 
         <div className={styles.actionStack}>
           {isPlayback ? (
@@ -198,7 +200,7 @@ export function SignalQualityPanel({
           ) : (
             <Button variant="secondary" size="sm" fullWidth onClick={onToggleStream}>
               {streaming ? <Pause size={14} /> : <Play size={14} />}
-              {streaming ? 'Pause Stream' : 'Resume Stream'}
+              {isHardwareSource ? (streaming ? 'Stop Stream' : 'Open Devices') : streaming ? 'Pause Stream' : 'Resume Stream'}
             </Button>
           )}
           <Button
@@ -206,7 +208,7 @@ export function SignalQualityPanel({
             size="sm"
             fullWidth
             onClick={onToggleArmTest}
-            disabled={isStopped || !qualityReport.isFresh}
+            disabled={isHardwareSource || isStopped || !qualityReport.isFresh}
           >
             {isArmed ? <ShieldAlert size={14} /> : <ShieldCheck size={14} />}
             {isArmed ? 'Disarm Test Output' : 'Arm Test Output (Watchdog)'}
@@ -235,7 +237,7 @@ export function SignalQualityPanel({
           <div className={styles.statRow}>
             <span>EMG baseline</span>
             <strong>
-              {emgCalibration ? `Thres ${Math.round(emgCalibration.threshold * 100)}%` : 'Default (35%)'}
+              {isHardwareSource ? (emgCalibration ? 'Session only' : 'Full scale') : emgCalibration ? `Thres ${Math.round(emgCalibration.threshold * 100)}%` : 'Default (35%)'}
             </strong>
           </div>
         </div>
@@ -248,7 +250,7 @@ export function SignalQualityPanel({
           disabled={isPlayback}
         >
           <SlidersHorizontal size={14} />
-          Run Calibration Wizard
+          {isHardwareSource ? 'Calibrate in Devices' : 'Run Calibration Wizard'}
         </Button>
 
         <div className={styles.recorderDivider}>
@@ -288,7 +290,7 @@ export function SignalQualityPanel({
                 variant="secondary"
                 size="sm"
                 onClick={() => selectedRecording && onPlayRecording(selectedRecording.metadata.id)}
-                disabled={!selectedRecording}
+                disabled={isHardwareSource || !selectedRecording}
               >
                 <Play size={13} />
                 Play Session
@@ -307,11 +309,11 @@ export function SignalQualityPanel({
         )}
 
         <div className={styles.playbackRow}>
-          <Button variant="outline" size="sm" onClick={onExportRecording}>
+          <Button variant="outline" size="sm" disabled={isHardwareSource} onClick={onExportRecording}>
             <Download size={13} />
             Export JSON
           </Button>
-          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+          <Button variant="outline" size="sm" disabled={isHardwareSource} onClick={() => fileInputRef.current?.click()}>
             <Upload size={13} />
             Import JSON
           </Button>

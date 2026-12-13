@@ -4,6 +4,10 @@ test.describe('EMG-01 Spiker:bit Device Testing Interface', () => {
   test('renders Spiker:bit testing panel, virtual actuators, and safe disabled defaults without horizontal overflow', async ({
     page,
   }) => {
+    // Linux Chrome may omit Web Bluetooth. Exercise the supported path deterministically.
+    await page.addInitScript(() => Object.defineProperty(navigator, 'bluetooth', {
+      value: { requestDevice: async () => { throw new DOMException('Cancelled', 'NotFoundError') } },
+    }))
     await page.goto('/devices')
     await expect(
       page.getByRole('heading', { name: /Spiker:bit BLE Device Testing & Diagnostics/i }),
@@ -55,4 +59,79 @@ test.describe('EMG-01 Spiker:bit Device Testing Interface', () => {
     })
     expect(hasOverflow).toBe(false)
   })
+})
+
+test('unsupported browsers keep Connect disabled and focus accessible Bluetooth guidance', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'bluetooth', { value: undefined }))
+  await page.goto('/devices')
+  await page.getByRole('button', { name: 'Open connection wizard' }).click()
+  await expect(page.getByRole('button', { name: 'Connect Spiker:bit', exact: true })).toBeDisabled()
+  await expect(page.getByText(/Web Bluetooth API is unavailable/)).toBeFocused()
+})
+
+test('mock authenticated variant streams a local envelope through Devices and Signal Lab', async ({ page }) => {
+  await page.addInitScript(() => {
+    const tx = Object.assign(new EventTarget(), {
+      startNotifications: async () => {}, stopNotifications: async () => {},
+      value: new DataView(new ArrayBuffer(0)),
+    })
+    const emit = (line: string) => {
+      tx.value = new DataView(new TextEncoder().encode(line + '\n').buffer)
+      tx.dispatchEvent(new Event('characteristicvaluechanged'))
+    }
+    let seq = 0
+    let timer = 0
+    const rx = {
+      async writeValueWithResponse(data: ArrayBuffer) {
+        const cmd = new TextDecoder().decode(data).trim()
+        const root = document.documentElement
+        if (cmd === 'I') emit('H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0')
+        if (cmd === 'S,1') {
+          root.dataset.starts = String(Number(root.dataset.starts ?? 0) + 1)
+          timer = window.setInterval(() => {
+            emit('E,' + (++seq) + ',' + (root.dataset.power ?? '100') + ',' + seq * 40)
+          }, 40)
+        }
+        if (cmd === 'S,0' || cmd === 'X') { window.clearInterval(timer); timer = 0 }
+        if (cmd === 'W,1') { root.dataset.armed = 'yes'; emit('K,1,1,0,0') }
+        if (cmd === 'W,0') emit('K,' + (timer ? 1 : 0) + ',0,0,0')
+        if (cmd.startsWith('L,')) root.dataset.led = cmd
+        if (cmd.startsWith('M,')) root.dataset.servo = cmd
+      },
+    }
+    const service = { getCharacteristic: async (uuid: string) => uuid.startsWith('6e400002') ? tx : rx }
+    const device = Object.assign(new EventTarget(), {
+      id: 'mock', name: 'BBC micro:bit [abcde]',
+      gatt: { connect: async () => ({ connected: true, getPrimaryService: async () => service }) },
+    })
+    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device } })
+  })
+  await page.goto('/devices')
+  const button = (name: RegExp) => page.getByRole('button', { name })
+  const root = page.locator('html')
+  await button(/^Connect Spiker:bit$/).click()
+  await button(/matches my board/).click()
+  await button(/^Start Stream$/).click()
+  await button(/Capture Rest/).click()
+  await expect(page.getByText(/Rest captured/)).toBeVisible()
+  await page.evaluate(() => { document.documentElement.dataset.power = '500' })
+  await button(/Capture Flex/).click()
+  await expect(page.getByText(/Session only: rest 100.0, flex 500.0/)).toBeVisible()
+  await page.evaluate(() => { document.documentElement.dataset.power = '300' })
+  await expect(page.getByText('50%', { exact: true })).toBeVisible()
+  await expect(page.getByText('Virtual LED ON')).toBeVisible()
+  await expect(root).not.toHaveAttribute('data-armed')
+  await button(/^Arm Physical Outputs$/).click()
+  await button(/^Heart$/).click()
+  await button(/Send LED to Board/).click()
+  await expect(root).toHaveAttribute('data-led', /^L,/)
+  await expect(button(/Move Servo/)).toBeDisabled()
+  await button(/Disarm Physical Outputs/).click()
+  await page.locator('a[href="/signal-lab"]').first().click()
+  await expect(page.getByLabel('Input Source')).toHaveValue('spikerbit')
+  await expect(page.getByText('50.0%', { exact: true }).first()).toBeVisible()
+  await expect(button(/Record Local Session/)).toBeDisabled()
+  await expect(root).toHaveAttribute('data-starts', '1')
+  await expect(root).not.toHaveAttribute('data-servo')
+  expect(await page.evaluate(() => localStorage.getItem('neurolab:calibration:emg'))).toBeNull()
 })

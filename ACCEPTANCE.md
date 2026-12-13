@@ -1,5 +1,7 @@
 # NeuroLab Acceptance Criteria & Verified Results
 
+Stage 3 WIP (2026-12-12). Windows production build, lint, 59 unit tests and 36 service/UI audit tests passed. Original wizard passed 3/3 on Windows. Simulated supported, unsupported and mock UART flows passed at 1366. npm audit found zero vulnerabilities. Full browser rerun and Linux CI pending. Hardware security, rate, electrode response, physical LED, disconnect and watchdog remain unverified. [Checklist](EMG_STAGE3_PLAN.md).
+
 **EMG-01B diagnostic usability: physically accepted by the hardware owner (2026-12-11)** at `7e2725d`. Direct named-device connection without student pairing; 3.8 s ready, 11.0 s first packet. First run: 96 packets; latest: 188 at 24.2 Hz, zero loss/duplicates/malformed, 31 ms RTT and LED ACK. Reconnect, power cycle, browser restart and multi-board selection passed per owner. See [full evidence and limits](EMG01B_CLASSROOM.md). Approval does not extend to physiological data, secure EMG transport or servo operation.
 
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.

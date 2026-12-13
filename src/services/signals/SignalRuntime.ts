@@ -35,11 +35,9 @@ class SignalRuntime {
     if (this.emgSource === source) return
     this.emgSource = source
     if (source === 'spikerbit') {
+      void this.eeg.stop()
       void this.emg.stop()
       signalSessionService.resetToIdle()
-      if (this.mounted && this.streaming && this.spikerBit.canStreamEmg() && !this.playback) {
-        void this.spikerBit.start()
-      }
     } else {
       void this.spikerBit.stop()
       signalSessionService.resetToIdle()
@@ -90,13 +88,10 @@ class SignalRuntime {
     if (!this.mounted) return
     if (this.playback) {
       void this.playback.start()
-    } else if (this.streaming) {
+    } else if (this.streaming && this.emgSource === 'synthetic') {
+      // Real acquisition starts only from a confirmed board and explicit Start Stream.
       void this.eeg.start()
-      if (this.emgSource === 'synthetic') {
-        void this.emg.start()
-      } else if (this.spikerBit.canStreamEmg()) {
-        void this.spikerBit.start()
-      }
+      void this.emg.start()
     }
   }
 }
