@@ -25,7 +25,7 @@ export function AppShell() {
               <strong>Emergency STOP active.</strong> Outputs are latched off in a safe, inactive
               state until manually reset.
             </span>
-            <button className={styles.resetLink} onClick={reset} type="button">
+            <button data-safety-control="" className={styles.resetLink} onClick={reset} type="button">
               Reset to safe state
             </button>
           </div>

@@ -1,3 +1,9 @@
+# Student interface | feat/student-devices | 2026-12-13
+
+Prioritize two synthetic signal tiles, then group the five workspaces. Keep simulated devices first, reveal guides on demand and keep STOP and reset reachable during setup. Separate PRs preserve the two existing baselines. No runtime, firmware or dependency changes. [Visual comparison](docs/ui/README.md).
+
+## Historical checkpoints
+
 # Stage 3-R | 2026-12-13
 
 Use a single complete UART command per ATT write so no partial output can absorb STOP. Revalidate session, manual permission and age at actual dispatch. Preserve independent board and delivery clocks, existing SafetyManager and firmware safeguards. Render provider state and use system fonts. [Tradeoffs and verification](STAGE3_REMEDIATION.md).

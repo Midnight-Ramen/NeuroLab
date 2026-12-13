@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test'
 
 const PRIMARY_ROUTES = [
-  { name: 'Home', url: '/', checkText: 'Turn signals into possibilities.' },
+  { name: 'Home', url: '/', checkText: 'What will you explore?' },
   { name: 'Signal Lab', url: '/signal-lab', checkText: 'Synthetic preview data only.' },
   { name: 'Code Studio', url: '/code-studio', checkText: 'Blockly Programming Workspace' },
   { name: 'Simulator', url: '/simulator', checkText: 'Environments' },
   { name: 'Devices', url: '/devices', checkText: 'BrainBit Headband Pro' },
   { name: 'Experiments', url: '/experiments', checkText: 'Understanding Brain Signals' },
   { name: 'Settings', url: '/settings', checkText: 'Classroom Station Identification' },
-  { name: 'Help & Docs', url: '/help', checkText: 'Getting Started (No Hardware Required)' },
+  { name: 'Help', url: '/help', checkText: 'Getting Started (No Hardware Required)' },
 ]
 
 test.describe('Navigation & Layout', () => {

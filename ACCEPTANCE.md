@@ -1,3 +1,9 @@
+# Student interface | feat/student-devices | 2026-12-13
+
+Self-verification at bf9faf308c1c46bcd2eeb66d582c5495ba0f470a. Windows Node 24 passed build, lint, 69 unit tests, 36 original audit unit tests, 49 Chrome workflows and 18 original browser audits. Two duplicate performance cases intentionally skipped. Functional viewports 1366x768, 1600x900 and 1920x1080. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49140267085) passed including type-check and dependency audit. The new keyboard checks cover launching both signal modes, dialog focus, station controls and STOP. Mock Bluetooth only. No bench acceptance. Game Studio remains unavailable on this hardware baseline.
+
+## Historical checkpoints
+
 # Stage 3-R | 2026-12-13
 
 Self-verification at 99ae6dd passed type-check, lint, build, 69 unit, 36 original audit unit, 46 browser workflow and 18 browser audit executions across three widths. Two intentional duplicate performance skips. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49137036742) passed. [Evidence and limitations](STAGE3_REMEDIATION.md). Independent assessment and hardware acceptance remain pending.

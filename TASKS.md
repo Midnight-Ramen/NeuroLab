@@ -1,3 +1,9 @@
+# Student interface | feat/student-devices | 2026-12-13
+
+Codex released ownership after the student interface redesign and regression verification in draft PR 10. Independent UI review is next. Mock Bluetooth only. No bench acceptance. Game Studio remains unavailable on this hardware baseline.
+
+## Historical checkpoints
+
 # Stage 3-R | 2026-12-13
 
 Codex released fix/stage-3-output-safety after implementing all four findings at 99ae6dd. Windows regression and clean Linux CI passed. [Evidence](STAGE3_REMEDIATION.md). Antigravity independent software review is next. Physical verification remains separate and pending.

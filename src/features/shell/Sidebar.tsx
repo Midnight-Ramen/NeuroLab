@@ -29,7 +29,7 @@ const primaryNav = [
 
 const secondaryNav = [
   { to: '/settings', icon: Settings, label: 'Settings', end: false },
-  { to: '/help', icon: HelpCircle, label: 'Help & Docs', end: false },
+  { to: '/help', icon: HelpCircle, label: 'Help', end: false },
 ]
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
@@ -48,17 +48,16 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         >
           <path
             d="M2 16 L8 16 L11 6 L14 26 L17 11 L20 21 L23 16 L46 16"
-            stroke="#7656D8"
+            stroke="white"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="23" cy="16" r="3.5" fill="#28204D" stroke="#119D91" strokeWidth="1.5" />
+          <circle cx="23" cy="16" r="3.5" fill="#6443ce" stroke="white" strokeWidth="1.5" />
         </svg>
         {!collapsed && (
-          <div className={styles.logoText}>
-            <span className={styles.logoName}>NeuroLab</span>
-            <span className={styles.logoTagline}>Connect. Discover. Create.</span>
+          <div className={styles.logoName}>
+            NeuroLab
           </div>
         )}
       </div>
@@ -76,7 +75,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               aria-label={label}
             >
               <Icon className={styles.navIcon} size={18} />
-              {!collapsed && <span className={styles.navLabel}>{label}</span>}
+              {!collapsed && <span>{label}</span>}
             </NavLink>
           </li>
         ))}
@@ -91,13 +90,13 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               to={to}
               end={end}
               className={({ isActive }) =>
-                [styles.navItem, styles.secondary, isActive ? styles.active : ''].join(' ')
+                [styles.navItem, isActive ? styles.active : ''].join(' ')
               }
               title={collapsed ? label : undefined}
               aria-label={label}
             >
               <Icon className={styles.navIcon} size={18} />
-              {!collapsed && <span className={styles.navLabel}>{label}</span>}
+              {!collapsed && <span>{label}</span>}
             </NavLink>
           </li>
         ))}

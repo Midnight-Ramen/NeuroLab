@@ -9,8 +9,13 @@ test.describe('EMG-01 Spiker:bit Device Testing Interface', () => {
       value: { requestDevice: async () => { throw new DOMException('Cancelled', 'NotFoundError') } },
     }))
     await page.goto('/devices')
+    await expect(page.getByRole('button', { name: 'Connect Spiker:bit' })).toBeHidden()
+    await page.getByRole('button', { name: 'Open connection wizard' }).click()
+    await expect(page.getByText('Incoming Packet Visualizer (Raw RX / TX)')).toBeHidden()
+    await page.getByText('Bluetooth diagnostics and troubleshooting', { exact: true }).click()
+    await page.getByText('Signal and firmware details', { exact: true }).click()
     await expect(
-      page.getByRole('heading', { name: /Spiker:bit BLE Device Testing & Diagnostics/i }),
+      page.getByRole('heading', { name: /^Spiker:bit$/i }),
     ).toBeVisible()
     await expect(page.getByText(/Envelope Only · Raw: Null/i)).toBeVisible()
     await expect(page.getByRole('button', { name: /Connect Spiker:bit/i }).first()).toBeVisible()
@@ -107,6 +112,7 @@ test('mock authenticated variant streams a local envelope through Devices and Si
     Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device } })
   })
   await page.goto('/devices')
+  await page.getByRole('button', { name: 'Open connection wizard' }).click()
   const button = (name: RegExp) => page.getByRole('button', { name })
   const root = page.locator('html')
   await button(/^Connect Spiker:bit$/).click()
