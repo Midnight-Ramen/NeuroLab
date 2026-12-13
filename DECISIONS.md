@@ -1,3 +1,7 @@
+# Student interface | feat/student-launchpad from 39c563e | WIP
+
+Separate UI branches preserve independent hardware and Game Studio baselines. Shared card styling and progressive disclosure keep deliberately simulated inputs distinct. No new dependencies.
+
 # NeuroLab Architectural Decision Log
 
 Phase 2A-R | Pin the game release separately from API v1. Own signal mapping in the host and check independent 750 ms leases after the 15 second startup budget. Preserve standalone operation and restrict the private adapter to the allowed local origins. Screenshots and cross-repository tests stay private.

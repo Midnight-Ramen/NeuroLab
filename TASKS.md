@@ -1,3 +1,7 @@
+# Student interface | feat/student-launchpad from 39c563e | WIP
+
+Codex owns the student redesign. Screenshots and regression cases added. Final verification in progress.
+
 # NeuroLab Task Ledger & Ownership
 
 Phase 2A-R | 2026-12-12 | feat/phase-02a-neurojump-integration from 876d459. Codex released implementation ownership for independent review. Local integration implemented. Independent acceptance pending. No hardware or deployment.

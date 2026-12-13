@@ -412,7 +412,7 @@ export default function SignalLabPage() {
               {m === 'eeg' && <Activity size={14} />}
               {m === 'emg' && <Zap size={14} />}
               {m === 'combined' && <Radio size={14} />}
-              {m.toUpperCase()}
+              {m === 'eeg' ? 'Brain (EEG)' : m === 'emg' ? 'Muscle (EMG)' : 'Combined'}
             </button>
           ))}
         </div>

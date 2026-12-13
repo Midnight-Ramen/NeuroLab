@@ -62,7 +62,7 @@ export default function GameStudio() {
     }}>{games.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}</select></label></header>
     <p>{neuro && mapping.action === 'jump'
       ? source === 'keyboard' ? 'Press Space to jump. Release before the next jump.'
-        : 'Drop below release, then cross activation to jump. Calibrate in Signal Lab.'
+        : 'Relax, then flex to jump. Calibrate in Signal Lab.'
       : game.objective}</p>
     <div className={styles.player} ref={viewport} tabIndex={-1}>
     <div className={styles.stage}>
@@ -104,7 +104,7 @@ export default function GameStudio() {
     </div>
     <div className={styles.settings}>
       <label>Input source<select value={source} onChange={e => configure({source:e.target.value as Source})}>
-        <option value="emg">EMG activation</option><option value="eeg">EEG band power</option><option value="keyboard">Keyboard</option></select></label>
+        <option value="emg">Muscle activity (EMG)</option><option value="eeg">Brain waves (EEG)</option><option value="keyboard">Keyboard</option></select></label>
       {neuro && source === 'emg' && <label>Simulated EMG<select aria-label="Simulated EMG" value={pattern} onChange={e => {
         const preset = e.target.value as typeof pattern
         setPattern(preset)
@@ -125,6 +125,6 @@ export default function GameStudio() {
       {invalid && <span role="alert">Choose 0 &le; release &lt; activation &le; 1.</span>}
       <label>Live activation {Math.round((active?.value ?? 0)*100)}%<meter min="0" max="1" value={active?.value ?? 0}/></label>
     </div>
-    <footer>{source === 'keyboard' ? 'Keyboard' : (t.isSimulated ? 'Simulated' : 'Hardware')+' · '+t.streamQuality[source]} · {available ? 'Available' : 'Unavailable'} · {source === 'keyboard' ? 'No calibration required' : t.calibration[source] && (source === 'emg' || mapping.band === 'alpha') ? 'Calibrated' : 'Default scaling'} · API {active?.api || 'pending'} · Release {game.release}</footer>
+    <footer>{source === 'keyboard' ? 'Keyboard' : (t.isSimulated ? 'Simulated' : 'Hardware')+' · '+t.streamQuality[source]} · {available ? 'Available' : 'Unavailable'} · {source === 'keyboard' ? 'No calibration required' : t.calibration[source] && (source === 'emg' || mapping.band === 'alpha') ? 'Calibrated' : 'Default scaling'} <details><summary>Game details</summary>API {active?.api || 'pending'} / Release {game.release}</details></footer>
   </section>
 }

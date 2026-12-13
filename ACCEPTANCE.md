@@ -1,3 +1,7 @@
+# Student interface | feat/student-launchpad from 39c563e | WIP
+
+Windows build, lint, 54 unit and 36 audit tests passed. Browser tests in progress.
+
 # NeuroLab Acceptance Criteria & Verified Results
 
 Phase 2A-R | Implementation checkpoint da415b24c775bd9afb3b5beffdb2de6b5bed2e87. See the branch tip for the final documentation commit. [Clean Linux CI passed](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49058037796). Windows lint, build, 54 unit tests and 36 original audit tests passed. Browser regression at e05b06a passed 40 with two deliberate duplicate performance skips, plus 18 original browser audit runs. Final EMG selector and fullscreen focus verified in the private integration suite. No private artifacts on this branch. Browser conditions and local setup are documented in the [protocol](GAME_PROTOCOL_COMPATIBILITY.md). Software verification only. Independent signoff pending.

@@ -1,16 +1,22 @@
-.page {
-  padding: var(--space-6) var(--space-8);
-  overflow-y: auto;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.pageHeader { display: flex; flex-direction: column; gap: var(--space-2); }
-.pageTitle { font-size: var(--text-2xl); font-weight: var(--font-bold); }
-.pageSubtitle { font-size: var(--text-sm); color: var(--color-text-secondary); }
-
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr)); gap:14px }
+.device { padding:17px 18px; display:flex; flex-direction:column; justify-content:space-between; gap:15px }
+.device:nth-child(3n+2) { --ink:#205fc7; --tint:#eaf3ff }
+.device:nth-child(3n) { --ink:#087781; --tint:#e1f7f7 }
+.row, .footer, .info, .use, .details { display:flex; align-items:center; gap:12px }
+.row h3 { font-size:15px; font-weight:650; line-height:1.35; letter-spacing:-.015em }
+.row p { color:#606880; font-size:13px; margin-top:2px }
+.footer { justify-content:space-between; flex-wrap:wrap; gap:4px }
+.footer span { display:flex; align-items:center; gap:7px; font-size:12px; color:#555e79 }
+.footer span::before { content:''; width:7px; height:7px; border-radius:50%; background:#9299ae }
+.footer .online::before { background:#118758 }
+.footer .virtual::before { background:#7355dd }
+.info, .use, .details { border:0; background:transparent; border-radius:8px; padding:7px; cursor:pointer; color:#5841ba; gap:6px; font-size:13px; font-weight:600 }
+.info { margin-left:auto; color:#69708b }
+.use { background:#6243cc; color:white; padding:8px 12px }
+.use:hover { background:#492baa }
+.info:hover, .details:hover { background:#eeebff }
+.board { margin-top:18px }
+.stationFields { flex-wrap:wrap }
 .safetyBanner {
   display: flex;
   align-items: flex-start;
@@ -70,135 +76,6 @@
   font-family: var(--font-mono);
   width: 130px;
 }
-
-.sections { display: flex; flex-direction: column; gap: var(--space-8); }
-
-.sectionTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: var(--font-semibold);
-  margin-bottom: var(--space-4);
-}
-
-.deviceGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: var(--space-4);
-}
-
-.deviceCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xs);
-}
-
-.devicePlanned {
-  opacity: 0.72;
-  background: var(--color-bg);
-}
-
-.deviceCardHeader { display: flex; align-items: flex-start; gap: var(--space-3); }
-
-.deviceIconWrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: var(--color-bg);
-  border-radius: var(--radius-lg);
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
-}
-
-.deviceCardMeta { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.deviceCardName { font-size: var(--text-sm); font-weight: var(--font-semibold); }
-.devicePhase { font-size: var(--text-xs); color: var(--color-text-muted); }
-
-.deviceStatus { display: flex; align-items: center; gap: var(--space-2); }
-.statusDot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-.deviceDesc { font-size: var(--text-sm); color: var(--color-text-secondary); line-height: var(--leading-relaxed); }
-.deviceMeta { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
-.deviceSpecs { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-
-.deviceSpec {
-  font-size: var(--text-xs);
-  padding: 2px 8px;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-full);
-  color: var(--color-text-secondary);
-}
-
-.deviceNote {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: rgba(220, 53, 69, 0.05);
-  border-left: 2px solid var(--color-safety);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  color: #9A1B28;
-  line-height: var(--leading-relaxed);
-}
-
-.deviceNote svg { flex-shrink: 0; margin-top: 1px; }
-
-.deviceCardFooter {
-  margin-top: auto;
-  padding-top: var(--space-2);
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.connectBtn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 6px 12px;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  cursor: not-allowed;
-  opacity: 0.7;
-}
-
-.useBtn {
-  padding: 6px 12px;
-  background: var(--color-primary-subtle);
-  border: 1px solid rgba(118,86,216,0.3);
-  border-radius: var(--radius-md);
-  font-size: var(--text-xs);
-  color: var(--color-brand-violet);
-  font-weight: var(--font-medium);
-}
-
-.useBtn:hover { background: rgba(118,86,216,0.18); }
-
-.setupBtn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-}
-
-.setupBtn:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
 
 .setupModalBody {
   display: flex;
