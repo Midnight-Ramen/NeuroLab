@@ -1,5 +1,9 @@
 # NeuroLab Acceptance Criteria & Verified Results
 
+Phase 2A-R | Implementation checkpoint da415b24c775bd9afb3b5beffdb2de6b5bed2e87. See the branch tip for the final documentation commit. [Clean Linux CI passed](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49058037796). Windows lint, build, 54 unit tests and 36 original audit tests passed. Browser regression at e05b06a passed 40 with two deliberate duplicate performance skips, plus 18 original browser audit runs. Final EMG selector and fullscreen focus verified in the private integration suite. No private artifacts on this branch. Browser conditions and local setup are documented in the [protocol](GAME_PROTOCOL_COMPATIBILITY.md). Software verification only. Independent signoff pending.
+
+## Historical checkpoints
+
 ## Phase 2A: YELLOW
 Public mock implementation `34cc102` passed [Linux verification](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/48140638955). Windows Chrome: 40 passed, two intentional skips. Signal Lab and Game Studio each measured 16.8 ms p95 host animation callback interval at all three laptop viewports (three-second samples). [Independent review and screenshot evidence](https://github.com/Midnight-Ramen/NeuroLab/tree/review/phase-02a-final-acceptance) records protocol gaps and remaining observations. Handoff documentation reconciled after review; no independent GREEN or private game approval is claimed.
 

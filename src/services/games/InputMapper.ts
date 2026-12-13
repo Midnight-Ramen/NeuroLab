@@ -7,6 +7,7 @@ export interface Mapping { source: Source; band: string; action: 'speed' | 'jump
 export function readFeature(t: SignalTelemetrySnapshot, m: Mapping, key: boolean, now = Date.now()) {
   if (t.safety.stopLatch || !unit(m.low) || !unit(m.high) || m.low >= m.high) return null
   if (m.source === 'keyboard') return Number(key)
+  if (!t.isSimulated || t.sourceKind !== 'synthetic') return null
   const s = m.source
   const stamp = (s === 'emg' ? t.emg.sample : t.eeg)?.timestamp
   const profile = t.calibration[s]

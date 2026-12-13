@@ -1,5 +1,9 @@
 # NeuroLab Architectural Decision Log
 
+Phase 2A-R | Pin the game release separately from API v1. Own signal mapping in the host and check independent 750 ms leases after the 15 second startup budget. Preserve standalone operation and restrict the private adapter to the allowed local origins. Screenshots and cross-repository tests stay private.
+
+## Historical checkpoints
+
 **Phase 2A:** Adopt an original public mock endpoint before any private-game integration. Use the existing acquisition owner; never transmit telemetry snapshots to frames.
 
 Records significant technical and coordination decisions and their rationale. Deep technical details live in [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md), and [SAFETY.md](SAFETY.md).

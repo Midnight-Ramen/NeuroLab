@@ -43,3 +43,21 @@ it('drops signal, requires explicit resume, suspends on visibility and closes on
   frame.remove();await Promise.resolve()
   expect(session.state).toBe('closed')
 })
+
+it('allows asynchronous scene loading but requires timely acknowledgements after ready',()=>{
+  const frame=document.body.appendChild(document.createElement('iframe'))
+  const peer=frame.contentWindow!, send=vi.spyOn(peer,'postMessage').mockImplementation(()=>{})
+  session=new GameSession(frame,games[2],{source:'keyboard',action:'jump',low:.3,high:.7,band:'alpha'},origin,'session-two',()=>{})
+  vi.advanceTimersByTime(3500)
+  expect(session.state).toBe('connecting')
+  const init=send.mock.calls[0][0]
+  window.dispatchEvent(new MessageEvent('message',{origin,source:peer,data:{protocol:init.protocol,version:1,gameId:'neurojump',
+    sender:'neurojump-game',sessionId:init.sessionId,requestId:init.requestId,sequence:1,event:'ready',
+    payload:{apiVersion:'1.0.0',capabilities:games[2].capabilities}}}))
+  session.play()
+  session.press(true);session.press(true)
+  vi.advanceTimersByTime(150)
+  expect(send.mock.calls.filter(c=>c[0].command==='jump')).toHaveLength(1)
+  vi.advanceTimersByTime(650)
+  expect(session.state).toBe('closed')
+})

@@ -1,5 +1,9 @@
 # NeuroLab Task Ledger & Ownership
 
+Phase 2A-R | 2026-12-12 | feat/phase-02a-neurojump-integration from 876d459. Codex released implementation ownership for independent review. Local integration implemented. Independent acceptance pending. No hardware or deployment.
+
+## Historical checkpoints
+
 **Last Updated:** 2026-12-07  
 **Authoritative Remote:** `https://github.com/Midnight-Ramen/NeuroLab`  
 **Active Implementation Owner:** None; Codex released the public host and mock checkpoint for review.
