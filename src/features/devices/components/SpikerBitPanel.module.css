@@ -228,7 +228,7 @@
 
 .actuatorSplit {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(150px, .85fr) minmax(0, 1fr);
   gap: var(--space-4);
   align-items: center;
 }
@@ -240,6 +240,7 @@
 }
 
 .ledGrid {
+  width:fit-content;
   display: grid;
   grid-template-columns: repeat(5, 22px);
   gap: 4px;
@@ -277,6 +278,7 @@
 }
 
 .servoDialBox {
+  flex-wrap:wrap;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -450,3 +452,8 @@
   color: var(--color-text-secondary);
   line-height: 1.45;
 }
+
+.station { font-size:14px; color:#48516e; display:flex; line-height:1.5 }
+.station strong { color:#20203f }
+.panel .safetyNotice { font-size:14px; line-height:1.5; color:#744014 }
+.panel .cardTitle { font-size:15px }

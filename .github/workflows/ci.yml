@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, 'feat/phase-02-signal-lab']
   push:
-    branches: ['feat/**', 'fix/**', 'codex/stage-3-live-emg']
+    branches: ['integration/student-experience-rc1', 'feat/**', 'fix/**', 'codex/stage-3-live-emg']
 
 jobs:
   verify:

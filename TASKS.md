@@ -1,3 +1,9 @@
+# UI-02 | integration/student-experience-rc1 | 2026-12-13
+
+Codex released UI-02 ownership after Windows verification and clean Linux CI. All four cards, device modes, public host integration and [screenshots](docs/ui02/README.md) are ready for independent review. Live BrainBit, Hummingbird and Finch control remain unavailable.
+
+## Earlier checkpoints (historical)
+
 # Student interface | feat/student-devices | 2026-12-13
 
 Codex released ownership after the student interface redesign and regression verification in draft PR 10. Independent UI review is next. Mock Bluetooth only. No bench acceptance. Game Studio remains unavailable on this hardware baseline.

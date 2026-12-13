@@ -1,3 +1,9 @@
+# UI-02 | integration/student-experience-rc1 | 2026-12-13
+
+Retain the 4617197 hardware foundation and use 6a63315 for Game Studio. One SignalRuntime, shared Signal Lab simulations, synthetic-only game mappings, four classroom kits and no output enablement changes. [Conflict resolutions and boundaries](STUDENT_EXPERIENCE_RC1.md).
+
+## Earlier checkpoints (historical)
+
 # Student interface | feat/student-devices | 2026-12-13
 
 Prioritize two synthetic signal tiles, then group the five workspaces. Keep simulated devices first, reveal guides on demand and keep STOP and reset reachable during setup. Separate PRs preserve the two existing baselines. No runtime, firmware or dependency changes. [Visual comparison](docs/ui/README.md).

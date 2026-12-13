@@ -159,8 +159,8 @@ export default function CodeStudioPage() {
               >
                 <option value="synthetic-eeg">Brain signals (synthetic EEG)</option>
                 <option value="synthetic-emg">Muscle signals (synthetic EMG)</option>
-                <option value="brainbit" disabled>BrainBit Pro (Disconnected — Phase 5)</option>
-                <option value="spikerbit" disabled>Spiker:bit EMG (Disconnected — Phase 6)</option>
+                <option value="brainbit" disabled>BrainBit Pro (coming soon)</option>
+                <option value="spikerbit" disabled>Spiker:bit EMG (use Signal Lab)</option>
                 <option value="none">None</option>
               </select>
             </div>
@@ -276,7 +276,7 @@ export default function CodeStudioPage() {
               variant="primary"
               size="sm"
               disabled
-              title="Blockly execution runtime will be enabled in Phase 3"
+              title="Block coding is coming soon"
             >
               <Play size={14} />
               Run (coming soon)
@@ -367,11 +367,10 @@ export default function CodeStudioPage() {
                 onChange={e => setActiveOutputDevice(e.target.value as OutputDeviceType)}
               >
                 <option value="virtual-led">Virtual LED (Preview)</option>
-                <option value="virtual-servo" disabled>Virtual Servo (Planned — Phase 3)</option>
-                <option value="spikerbit-servo" disabled>Spiker:bit Servo P0 (Disconnected — Phase 6)</option>
-                <option value="finch" disabled>Finch 2 (Disconnected — Phase 4)</option>
-                <option value="hummingbird" disabled>Hummingbird (Disconnected — Phase 4)</option>
-                <option value="microbit" disabled>micro:bit V2 (Disconnected — Phase 4)</option>
+                <option value="virtual-servo" disabled>Virtual Servo (coming soon)</option>
+                <option value="spikerbit-servo" disabled>Spiker:bit servo (coming soon)</option>
+                <option value="finch" disabled>Finch 2 (coming soon)</option>
+                <option value="hummingbird" disabled>Hummingbird (coming soon)</option>
                 <option value="none">None</option>
               </select>
             </div>
@@ -394,7 +393,7 @@ export default function CodeStudioPage() {
               </div>
               <div className={styles.commandRow}>
                 <span className={styles.commandLabel}>Execution</span>
-                <Badge variant="planned" size="sm">Phase 3</Badge>
+                <Badge variant="planned" size="sm">Coming soon</Badge>
               </div>
             </div>
 

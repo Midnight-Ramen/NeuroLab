@@ -74,7 +74,7 @@ export function FrequencyBands({
       <div className={styles.bandNote}>
         <Info size={12} />
         <span>
-          Spectral power values represent Welch FFT band integration. Phase 5 BrainBit focus and
+          Spectral power values represent Welch FFT band integration. BrainBit focus and
           relaxation indices are experimental derived metrics and are not diagnostic measures.
         </span>
       </div>

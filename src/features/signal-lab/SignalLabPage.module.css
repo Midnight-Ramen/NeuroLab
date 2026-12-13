@@ -390,3 +390,5 @@
   .labGrid { grid-template-columns: 1fr; }
   .sourceSelect { flex-wrap: wrap; }
 }
+
+.previewNote { color:#555d78; font-size:14px }

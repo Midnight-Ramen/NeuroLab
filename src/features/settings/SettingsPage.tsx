@@ -78,7 +78,7 @@ export default function SettingsPage() {
             <h2>Safety & Output Lock</h2>
           </div>
           <p className={styles.cardDesc}>
-            Physical outputs are disabled by default and require manual arming in Phase 4+.
+            Physical outputs are disabled by default and require manual arming.
             STOP latches the system into a safe, inactive state until manually reset.
           </p>
           <div className={styles.statusRow}>

@@ -29,7 +29,6 @@ interface Experiment {
   requiredOutput: string[]
   simulationAvailable: boolean
   available: boolean
-  phase: string
   launchRoute?: string
 }
 
@@ -50,7 +49,6 @@ const EXPERIMENTS: Experiment[] = [
     requiredOutput: ['None'],
     simulationAvailable: true,
     available: true,
-    phase: 'Phase 1',
     launchRoute: '/signal-lab?mode=eeg',
   },
   {
@@ -69,7 +67,6 @@ const EXPERIMENTS: Experiment[] = [
     requiredOutput: ['None'],
     simulationAvailable: true,
     available: true,
-    phase: 'Phase 1',
     launchRoute: '/signal-lab?mode=emg',
   },
   {
@@ -88,7 +85,6 @@ const EXPERIMENTS: Experiment[] = [
     requiredOutput: ['Virtual LED'],
     simulationAvailable: true,
     available: false,
-    phase: 'Phase 3',
   },
   {
     id: 'exp-muscle-servo',
@@ -106,7 +102,6 @@ const EXPERIMENTS: Experiment[] = [
     requiredOutput: ['Virtual Servo'],
     simulationAvailable: false,
     available: false,
-    phase: 'Phase 3',
   },
   {
     id: 'exp-virtual-hand',
@@ -124,7 +119,6 @@ const EXPERIMENTS: Experiment[] = [
     requiredOutput: ['3D Prosthetic Simulator'],
     simulationAvailable: false,
     available: false,
-    phase: 'Phase 8A',
   },
   {
     id: 'exp-biofeedback',
@@ -142,7 +136,6 @@ const EXPERIMENTS: Experiment[] = [
     requiredOutput: ['NeuroFeedback Simulator'],
     simulationAvailable: false,
     available: false,
-    phase: 'Phase 5',
   },
   {
     id: 'exp-smart-home',
@@ -160,7 +153,6 @@ const EXPERIMENTS: Experiment[] = [
     requiredOutput: ['NeuroHome Simulator'],
     simulationAvailable: false,
     available: false,
-    phase: 'Phase 8B',
   },
   {
     id: 'exp-hybrid-control',
@@ -178,7 +170,6 @@ const EXPERIMENTS: Experiment[] = [
     requiredOutput: ['NeuroRobotics Simulator or Finch 2'],
     simulationAvailable: false,
     available: false,
-    phase: 'Phase 10',
   },
 ]
 
@@ -213,8 +204,7 @@ export default function ExperimentsPage() {
         <div>
           <h1 className={styles.pageTitle}>Experiments</h1>
           <p className={styles.pageSubtitle}>
-            Guided neurotechnology activities. Phase 1 activities work with synthetic preview data —
-            no hardware required.
+            Try a guided activity with synthetic signals.
           </p>
         </div>
         <div className={styles.filterGroup} role="group" aria-label="Filter experiments">
@@ -275,7 +265,7 @@ export default function ExperimentsPage() {
                   {exp.duration}
                 </span>
               </div>
-              {!exp.available && <span className={styles.phaseBadge}>Planned · {exp.phase}</span>}
+              {!exp.available && <span className={styles.phaseBadge}>Coming soon</span>}
             </button>
           ))}
         </div>
@@ -312,7 +302,7 @@ function ActivityDetail({
           <h2 className={styles.detailTitle}>{exp.title}</h2>
           {exp.available
             ? <Badge variant="connected" size="sm">Available</Badge>
-            : <Badge variant="planned" size="sm">Planned · {exp.phase}</Badge>
+            : <Badge variant="planned" size="sm">Coming soon</Badge>
           }
         </div>
         <p className={styles.detailDesc}>{exp.description}</p>
@@ -389,7 +379,7 @@ function ActivityDetail({
           <div className={styles.plannedNote}>
             <Lock size={14} />
             <span>
-              This activity requires features planned for <strong>{exp.phase}</strong>.
+              This activity is coming soon.
               Synthetic preview waveforms can be explored in Signal Lab today.
             </span>
           </div>

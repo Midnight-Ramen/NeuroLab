@@ -12,14 +12,14 @@ test('launches synthetic modes and opens device help with a keyboard', async ({ 
   }
   await page.goto('/')
   await page.getByRole('button', { name: /Devices Choose/ }).click()
-  const guide = page.getByRole('article').filter({ hasText: 'BrainBit Headband Pro' })
+  const guide = page.getByRole('button', { name: /^Hummingbird Robotics kit/ })
   await expect(page.getByText('Setup Instructions')).toBeHidden()
-  await guide.getByRole('button', { name: 'Details' }).focus()
+  await guide.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toContainText('Troubleshooting')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
-  await expect(guide.getByRole('button', { name: 'Details' })).toBeFocused()
+  await expect(guide).toBeFocused()
   await page.getByRole('button', { name: 'Station settings' }).click()
   await expect(page.getByLabel('Bluetooth Code')).toBeVisible()
   await page.keyboard.press('Escape')
@@ -32,4 +32,20 @@ test('launches synthetic modes and opens device help with a keyboard', async ({ 
   await expect(page.getByRole('alert')).toContainText('Emergency STOP active')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: /Safety stopped/i })).toBeVisible()
+})
+
+test('four classroom devices with two signal simulations', async ({page}) => {
+  await page.goto('/devices')
+  const main = page.getByRole('main')
+  await expect(main.getByRole('button')).toHaveCount(6) // four devices, station settings and safety
+  await expect(main).not.toContainText(/micro:bit|Hiwonder|ESP32|Onboard Servo|Virtual Devices|Synthetic/)
+  for (const [device, mode] of [['BrainBit','eeg'], ['Spiker:bit','emg']]) {
+    await main.getByRole('button', { name: new RegExp('^' + device) }).press('Enter')
+    await expect(main.getByRole('button', { name: 'Live device' })).toHaveAttribute('aria-pressed','true')
+    if (mode === 'emg') await expect(main.getByText(/AA batteries only/)).toBeVisible()
+    await main.getByRole('button', { name: 'Simulation', exact:true }).click()
+    await expect(main.getByLabel('Input Source')).toHaveValue('synthetic-' + mode)
+    await expect(main.getByRole('heading', {name: new RegExp(mode.toUpperCase() + ' .*Acquisition')})).toBeVisible()
+    await main.getByRole('button', { name:'Devices', exact:true }).click()
+  }
 })

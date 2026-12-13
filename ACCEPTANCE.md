@@ -1,3 +1,9 @@
+# UI-02 | integration/student-experience-rc1 | 2026-12-13
+
+97b1997 passed type-check, lint, build, 77 host unit, 36 original audit unit, 58 browser workflows (two intentional duplicate performance skips) and 18 browser audit runs. Private checkout 6537199 passed build, 36 unit, 30 standalone and 9 bridge runs. Windows Chrome at 1366x768, 1600x900 and 1920x1080. [Clean Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49145866523) passed. [Verification scope](STUDENT_EXPERIENCE_RC1.md). Self-verification only. No physical or independent acceptance.
+
+## Earlier checkpoints (historical)
+
 # Student interface | feat/student-devices | 2026-12-13
 
 Self-verification at bf9faf308c1c46bcd2eeb66d582c5495ba0f470a. Windows Node 24 passed build, lint, 69 unit tests, 36 original audit unit tests, 49 Chrome workflows and 18 original browser audits. Two duplicate performance cases intentionally skipped. Functional viewports 1366x768, 1600x900 and 1920x1080. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49140267085) passed including type-check and dependency audit. The new keyboard checks cover launching both signal modes, dialog focus, station controls and STOP. Mock Bluetooth only. No bench acceptance. Game Studio remains unavailable on this hardware baseline.

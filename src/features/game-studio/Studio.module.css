@@ -1,0 +1,42 @@
+.studio { max-width: 1380px; margin:auto; padding:16px 24px; color:var(--text-primary,#252938) }
+.studio header,.controls,.settings { display:flex; gap:12px; flex-wrap:wrap; align-items:center }
+.studio header { justify-content:space-between }
+.studio h1 { font-size:24px; margin:0 }
+.studio p,.studio footer,.controls output { font-size:14px }
+.stage { position:relative; background:#102827; color:white; height:clamp(205px,54vh,720px); overflow:hidden }
+.stage iframe { border:0; width:100%; height:100%; display:block }
+.stage button { position:absolute; top:10px; right:10px }
+.controls,.settings { padding:12px 0; border-bottom:1px solid #d4dadb }
+.studio button,.studio select,.studio input { font:inherit; padding:6px 9px; background:white; border:1px solid #a4afb1; border-radius:4px }
+.studio button { cursor:pointer }
+.studio button:disabled { opacity:.55; cursor:default }
+.settings label { display:grid; gap:4px; font-size:13px }
+.settings input { width:6em }
+.studio footer { padding-top:10px }
+.stage:fullscreen { height:100vh }
+@media(max-width:640px){.studio {padding:10px}.studio header {align-items:start}.controls,.settings{gap:7px}}
+
+.player { background:var(--color-bg-surface,#fff); outline-offset:3px }
+.player:fullscreen { display:flex; flex-direction:column; background:#101d2a; color:white }
+.player:fullscreen .stage { height:auto; flex:1 }
+.player:fullscreen .controls { padding-inline:16px }
+.stage { border-radius:12px; background:#111b2b }
+.stage button { color:#172a39; z-index:2 }
+.controls output { font-variant-numeric:tabular-nums }
+.controls button:enabled:hover { background:#e5f5f1 }
+.controls .stop { background:#a42536; color:white; border-color:#a42536; font-weight:700 }
+.controls .stop:enabled:hover { background:#871629 }
+.score { margin-left:auto; font-size:13px; font-variant-numeric:tabular-nums }
+.curtain { position:absolute; inset:0; display:grid; place-content:center; gap:8px; text-align:center; color:white; background:linear-gradient(90deg,#07193342,#071933ad,#07193342); pointer-events:none }
+.curtain strong { font-size:clamp(24px,3vw,44px); letter-spacing:-.035em }
+.curtain span { font-size:15px }
+.settings meter { width:100%; height:22px; accent-color:#0a8074 }
+.studio footer { line-height:1.5 }
+.studio p { margin:6px 0 10px }
+.studio button:focus-visible,.studio select:focus-visible { outline:3px solid #279bba; outline-offset:2px }
+
+.studio summary { color:#553ab5; cursor:pointer }
+.studio footer { display:flex; flex-wrap:wrap; gap:12px }
+.studio select, .studio input, .studio button { border-radius:8px }
+.controls button:first-of-type:enabled { color:white; background:#6040cc; border-color:#6040cc }
+.controls button:first-of-type:enabled:hover { background:#4c2ab5 }

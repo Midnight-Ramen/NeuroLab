@@ -3,6 +3,7 @@ import {
   Home,
   Activity,
   Code2,
+  Gamepad2,
   Layers,
   Cpu,
   FlaskConical,
@@ -21,6 +22,7 @@ interface SidebarProps {
 const primaryNav = [
   { to: '/', icon: Home, label: 'Home', end: true },
   { to: '/signal-lab', icon: Activity, label: 'Signal Lab', end: false },
+  { to: '/game-studio', icon: Gamepad2, label: 'Game Studio', end: false },
   { to: '/code-studio', icon: Code2, label: 'Code Studio', end: false },
   { to: '/simulator', icon: Layers, label: 'Simulator', end: false },
   { to: '/devices', icon: Cpu, label: 'Devices', end: false },

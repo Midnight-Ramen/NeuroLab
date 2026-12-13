@@ -44,10 +44,10 @@ const getTelemetrySnapshot = signalSessionService.getTelemetry
 const subscribeSpikerDiag = signalRuntime.spikerBit.subscribeDiagnostics
 const getSpikerDiagSnapshot = signalRuntime.spikerBit.getDiagnostics
 
-export default function SignalLabPage() {
+export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'emg' }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const initialMode = searchParams.get('mode')
+  const initialMode = simulation ?? searchParams.get('mode')
   const [mode, setMode] = useState<SignalMode>(
     initialMode === 'emg' || initialMode === 'combined' ? initialMode : 'eeg',
   )
@@ -432,7 +432,7 @@ export default function SignalLabPage() {
   return (
     <div className={styles.page}>
       <div className={styles.topBar}>
-        <div className={styles.tabGroup} role="tablist" aria-label="Signal mode">
+        {!simulation && <div className={styles.tabGroup} role="tablist" aria-label="Signal mode">
           {(['eeg', 'emg', 'combined'] as const).map(m => (
             <button
               key={m}
@@ -456,7 +456,7 @@ export default function SignalLabPage() {
               {m === 'eeg' ? 'Brain (EEG)' : m === 'emg' ? 'Muscle (EMG)' : 'Combined'}
             </button>
           ))}
-        </div>
+        </div>}
 
         <div className={styles.sourceSelect}>
           <label className={styles.sourceLabel} htmlFor="signal-lab-source">
@@ -466,13 +466,13 @@ export default function SignalLabPage() {
             id="signal-lab-source"
             className={styles.select}
             value={activeSignalSource}
-            disabled={!!activePlayback || isRecording}
+            disabled={!!simulation || !!activePlayback || isRecording}
             onChange={e => setActiveSignalSource(e.target.value as SignalSourceType)}
           >
             <option value="synthetic-eeg">Synthetic EEG (250 Hz)</option>
             <option value="synthetic-emg">Synthetic EMG (500 Hz)</option>
             <option value="brainbit" disabled>
-              BrainBit Headband Pro (Disconnected — Phase 5)
+              BrainBit (coming soon)
             </option>
             <option value="spikerbit">
               Backyard Brains Spiker:bit ({spikerDiag.connectionState === 'connected' ? 'Connected BLE' : 'BLE UART'})
@@ -524,22 +524,15 @@ export default function SignalLabPage() {
       </div>
 
       <div className={styles.content}>
-        <div className={styles.warningBanner} role="note">
-          <AlertTriangle size={15} />
-          <div>
-            {isHardwareSpikerBit ? (
-              <>
-                <strong>Spiker:bit Hardware BLE Mode (Envelope Only · Raw: Null).</strong> Keep Spiker:bit powered strictly by 2× AA batteries when skin electrodes are attached. Local biosignal recording/export is disabled. Set rest, flex and thresholds in Devices.
-              </>
-            ) : (
-              <>
-                <strong>Synthetic preview data only.</strong> Waveforms, Welch PSD spectra, EMG RMS
-                activation, and baseline calibrations shown here use local synthetic streams — not
-                physiological measurements. Select Spiker:bit in Devices or Input Source to test BLE EMG.
-              </>
-            )}
+        {isHardwareSpikerBit ? (
+          <div className={styles.warningBanner} role="note">
+            <AlertTriangle size={15} />
+            <div>
+              <strong>Spiker:bit Hardware BLE Mode.</strong> Use two AA batteries only. Unplug USB before attaching electrodes.
+              Recording and export are off. Calibrate in Devices.
+            </div>
           </div>
-        </div>
+        ) : !simulation && <p className={styles.previewNote}>Synthetic preview data only. No sensor required.</p>}
 
         {!qualityReport.isFresh && (
           <div className={styles.staleBanner} role="alert">
@@ -788,13 +781,6 @@ export default function SignalLabPage() {
                 </div>
 
                 )}
-                <div className={styles.emgNote}>
-                  <AlertTriangle size={13} />
-                  <span>
-                    Body-connected Spiker:bit boards must remain strictly battery-powered (2× AA)
-                    with no USB cables or mains-powered robotics connected while electrodes are on skin.
-                  </span>
-                </div>
               </section>
             )}
           </div>
@@ -831,10 +817,10 @@ export default function SignalLabPage() {
               onExportRecording={handleExportRecording}
               onImportRecording={handleImportRecording}
             />
-            <ElectrodeContactPanel
+            {!simulation && <ElectrodeContactPanel
               channels={qualityReport.channels}
               overallQuality={qualityReport.overall}
-            />
+            />}
           </aside>
         </div>
       </div>
@@ -844,7 +830,7 @@ export default function SignalLabPage() {
         onClose={() => setCalibrationOpen(false)}
         signalType={calibrationTarget}
         onSignalTypeChange={setCalibrationTarget}
-        overallQuality={qualityReport.overall}
+        overallQuality={telemetry.streamQuality[calibrationTarget]}
         isFresh={telemetry.streamFreshness[calibrationTarget]}
         isSimulated={telemetry.isSimulated}
         sourceKey={`${telemetry.sourceKind}:${telemetry.sessionId}`}

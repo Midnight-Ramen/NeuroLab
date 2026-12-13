@@ -10,6 +10,7 @@ export default defineConfig({
     },
   },
   build: {
+    rollupOptions: { input: { host: 'index.html', mock: 'mock.html' } },
     target: 'ES2022',
     sourcemap: true,
   },

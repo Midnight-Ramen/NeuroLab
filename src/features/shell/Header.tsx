@@ -13,6 +13,7 @@ import styles from './Header.module.css'
 
 const WORKSPACE_TITLES: Record<string, string> = {
   '/': 'Home',
+  '/game-studio': 'Game Studio',
   '/signal-lab': 'Signal Lab',
   '/code-studio': 'Code Studio',
   '/simulator': 'Simulator',
@@ -63,11 +64,9 @@ function getOutputStatusMeta(device: OutputDeviceType, isStopped: boolean) {
     case 'finch':
       return { name: 'Finch 2 (Disconnected)', status: 'disconnected' as const }
     case 'microbit':
-      return { name: 'micro:bit V2 (Disconnected)', status: 'disconnected' as const }
     case 'esp32':
-      return { name: 'ESP32 (Planned)', status: 'disconnected' as const }
     case 'aihand':
-      return { name: 'AiHand (Planned)', status: 'disconnected' as const }
+      return { name: 'Unavailable device', status: 'disconnected' as const }
     case 'none':
       return { name: 'None', status: 'disconnected' as const }
   }
