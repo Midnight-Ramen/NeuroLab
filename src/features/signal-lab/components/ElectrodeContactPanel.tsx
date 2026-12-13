@@ -28,7 +28,7 @@ export function ElectrodeContactPanel({
         </Badge>
       </div>
       <p className={styles.cardHint}>
-        8-channel 10-20 synthetic contact simulation. Live hardware impedance activates in Phase 5.
+        8-channel 10-20 synthetic contact simulation. Live contact checks are coming soon.
       </p>
       <div className={styles.contactGrid}>
         {EEG_CHANNEL_LABELS.map((ch, idx) => {

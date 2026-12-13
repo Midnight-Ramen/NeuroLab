@@ -1,3 +1,7 @@
+# UI-02 WIP | integration/student-experience-rc1
+
+Codex owns RC1 from 4617197 with Game Studio from 6a63315. Next verify final workflow run and Linux CI. No independent or physical acceptance.
+
 # Student interface | feat/student-devices | 2026-12-13
 
 Codex released implementation ownership. [Draft PR 10](https://github.com/Midnight-Ramen/NeuroLab/pull/10) targets fix/stage-3-output-safety at b66f175. Pushed implementation bf9faf308c1c46bcd2eeb66d582c5495ba0f470a, followed by a documentation-only handoff. Resolve the tip with git ls-remote origin refs/heads/feat/student-devices. No outstanding local edits or test processes at handoff.

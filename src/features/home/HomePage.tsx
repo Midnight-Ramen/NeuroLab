@@ -19,7 +19,7 @@ const signals = [
 
 const spaces = [
   { icon: Cpu, label: 'Devices', hint: 'Choose equipment', to: '/devices' },
-  { icon: Gamepad2, label: 'Game Studio', hint: 'Coming soon', to: '/game-studio' },
+  { icon: Gamepad2, label: 'Game Studio', hint: 'Play with signals', to: '/game-studio' },
   { icon: Code2, label: 'Code Studio', hint: 'Set up a project', to: '/code-studio' },
   { icon: Layers, label: 'Simulator', hint: 'Try virtual devices', to: '/simulator' },
   { icon: FlaskConical, label: 'Experiments', hint: 'Try a guided activity', to: '/experiments' },
@@ -120,7 +120,7 @@ export default function HomePage() {
       <h2>Workspaces</h2>
       <div className={styles.spaces}>
         {spaces.map(({ icon: Icon, label, hint, to }) => (
-          <button key={to} className={`${ui.card} ${styles.space}`} disabled={to === '/game-studio'} onClick={() => navigate(to)}>
+          <button key={to} className={`${ui.card} ${styles.space}`} onClick={() => navigate(to)}>
             <span className={ui.icon}><Icon size={23} /></span>
             <ArrowUpRight className={styles.arrow} size={18} />
             <strong>{label}</strong>

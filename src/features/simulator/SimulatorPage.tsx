@@ -28,7 +28,6 @@ type Environment = {
   description: string
   icon: React.ComponentType<{ size?: number; className?: string }>
   available: boolean
-  badge: string
 }
 
 const ENVIRONMENTS: Environment[] = [
@@ -38,7 +37,6 @@ const ENVIRONMENTS: Environment[] = [
     description: 'Interactive LED output preview for testing signal thresholds safely.',
     icon: Lightbulb,
     available: true,
-    badge: 'Phase 1',
   },
   {
     id: 'virtual-servo',
@@ -46,7 +44,6 @@ const ENVIRONMENTS: Environment[] = [
     description: 'Map EMG signals to a simulated servo motor angle.',
     icon: Settings,
     available: false,
-    badge: 'Phase 3',
   },
   {
     id: 'neuroprosthetics',
@@ -54,7 +51,6 @@ const ENVIRONMENTS: Environment[] = [
     description: '3D animated prosthetic hand controlled using EEG and EMG biosignals.',
     icon: Hand,
     available: false,
-    badge: 'Phase 8A',
   },
   {
     id: 'neurofeedback',
@@ -62,7 +58,6 @@ const ENVIRONMENTS: Environment[] = [
     description: 'Real-time brainwave frequency band feedback and focus training.',
     icon: Brain,
     available: false,
-    badge: 'Phase 8B',
   },
   {
     id: 'neurohome',
@@ -70,7 +65,6 @@ const ENVIRONMENTS: Environment[] = [
     description: 'Accessible smart home environment driven by neural and muscle triggers.',
     icon: Home,
     available: false,
-    badge: 'Phase 8B',
   },
   {
     id: 'neurorobotics',
@@ -78,7 +72,6 @@ const ENVIRONMENTS: Environment[] = [
     description: 'Virtual robotics arena testing Finch & Hummingbird control rules.',
     icon: Bot,
     available: false,
-    badge: 'Phase 8B',
   },
   {
     id: 'neurospace',
@@ -86,7 +79,6 @@ const ENVIRONMENTS: Environment[] = [
     description: 'Navigate a virtual space module using brainwave state cues.',
     icon: Rocket,
     available: false,
-    badge: 'Phase 8B',
   },
   {
     id: 'neuroaccess',
@@ -94,7 +86,6 @@ const ENVIRONMENTS: Environment[] = [
     description: 'Assistive communication & adaptive switch simulation.',
     icon: Accessibility,
     available: false,
-    badge: 'Phase 8B',
   },
 ]
 
@@ -173,7 +164,7 @@ export default function SimulatorPage() {
                   <Icon size={16} className={styles.envItemIcon} />
                   <div className={styles.envItemMeta}>
                     <span className={styles.envItemName}>{e.name}</span>
-                    <span className={styles.envItemPhase}>{e.badge}</span>
+                    <span className={styles.envItemPhase}>{e.available ? 'Preview' : 'Coming soon'}</span>
                   </div>
                   {e.available
                     ? <CheckCircle size={12} className={styles.envAvailable} />
@@ -194,7 +185,7 @@ export default function SimulatorPage() {
           <div className={styles.viewportTitle}>
             <span>{env.name}</span>
             <Badge variant={env.available ? 'simulated' : 'planned'} size="sm">
-              {env.available ? 'Phase 1 Preview' : `Planned (${env.badge})`}
+              {env.available ? 'Preview' : 'Coming soon'}
             </Badge>
           </div>
           <div className={styles.viewportControls}>
@@ -269,8 +260,7 @@ export default function SimulatorPage() {
                   ))}
                 </div>
                 <p className={styles.ledNote}>
-                  Virtual LED preview. In Phase 3, Blockly programs will drive LED colors from live or
-                  synthetic biosignals.
+                  Try a color on the virtual LED.
                 </p>
               </div>
             ) : (
@@ -281,12 +271,7 @@ export default function SimulatorPage() {
                 })()}
                 <h2 className={styles.plannedTitle}>{env.name}</h2>
                 <p className={styles.plannedDesc}>{env.description}</p>
-                <Badge variant="planned">Planned — {env.badge}</Badge>
-                <p className={styles.plannedNote}>
-                  {env.id === 'neuroprosthetics'
-                    ? 'The 3D prosthetic hand simulator (Phase 8A) must be validated before physical Hiwonder AiHand integration (Phase 12).'
-                    : 'Scheduled for future milestone implementation. No 3D engine dependencies are loaded in Phase 1.'}
-                </p>
+                <Badge variant="planned">Coming soon</Badge>
               </div>
             )}
           </div>
@@ -334,8 +319,8 @@ export default function SimulatorPage() {
               : env.available
                 ? playingPreview
                   ? 'Running simulated LED preview cycle'
-                  : 'Virtual LED ready (Phase 1 preview)'
-                : `Planned environment — scheduled for ${env.badge}`}
+                  : 'Virtual LED ready'
+                : 'Coming soon'}
           </span>
         </div>
       </div>

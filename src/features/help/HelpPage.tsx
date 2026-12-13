@@ -36,8 +36,7 @@ export default function HelpPage() {
               <Badge variant="eeg" size="sm">EEG (Purple)</Badge>
               <p>
                 Electroencephalography measures microvolt electrical patterns across scalp regions
-                (Delta, Theta, Alpha, Beta, Gamma bands). BrainBit focus/relaxation indices in future
-                phases are experimental derived metrics, not diagnostic measures.
+                (Delta, Theta, Alpha, Beta, Gamma bands). BrainBit focus/relaxation indices are experimental derived metrics, not diagnostic measures.
               </p>
             </div>
             <div>
@@ -76,15 +75,12 @@ export default function HelpPage() {
         <section className={styles.card}>
           <div className={styles.cardTitleRow}>
             <Cpu size={17} />
-            <h2>Phased Feature Availability</h2>
+            <h2>What can I use?</h2>
           </div>
           <ul className={styles.list}>
-            <li><Badge variant="connected" size="sm">Phase 1</Badge> App shell, navigation, project storage, synthetic previews, Virtual LED.</li>
-            <li><Badge variant="connected" size="sm">Phase 2</Badge> Functional synthetic Signal Lab, Welch PSD/FFT, calibration, recording/playback, freshness watchdog.</li>
-            <li><Badge variant="planned" size="sm">Phase 2A</Badge> Game Studio and external game integration (`NeuroJump` / universal game adapter).</li>
-            <li><Badge variant="planned" size="sm">Phase 3</Badge> Google Blockly visual programming runtime and Virtual Servo.</li>
-            <li><Badge variant="planned" size="sm">Phases 4–6</Badge> Hummingbird, Finch 2, micro:bit V2, BrainBit Pro, and Backyard Brains Spiker:bit hardware.</li>
-            <li><Badge variant="planned" size="sm">Phases 8A–12</Badge> 3D prosthetic hand simulator before physical Hiwonder AiHand.</li>
+            <li>Explore synthetic signals, try the virtual LED or play in Game Studio.</li>
+            <li>Open Spiker:bit in Devices for live muscle activity or simulation.</li>
+            <li>Live BrainBit, Finch and Hummingbird control and block coding are coming soon.</li>
           </ul>
         </section>
 
@@ -94,9 +90,7 @@ export default function HelpPage() {
             <h2>Classroom Browser Requirements</h2>
           </div>
           <p className={styles.cardDesc}>
-            Classroom hardware stations are designed for Windows laptops running Google Chrome
-            (required for Web Bluetooth in Phase 4/5) or BirdBrain BlueBird Connector on{' '}
-            <code>127.0.0.1:30061</code>.
+            Use Chrome on Windows with Bluetooth enabled for Spiker:bit. Simulations work without a board.
           </p>
         </section>
       </div>

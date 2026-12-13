@@ -327,13 +327,13 @@ export function SpikerBitPanel() {
 
   return (
     <section className={styles.panel} aria-label="Spiker:bit Wireless BLE Testing Console">
-      <div className={styles.safetyNotice} id="station-connect" tabIndex={-1}>
+      <div className={styles.station} id="station-connect" tabIndex={-1}>
         <div>
           <strong>{!isConnected ? '1. Select your station board' : !confirmed && saved?.deviceId !== diag.deviceId ? '2. Verify the board' : '3. Start streaming'}</strong>
           {!isConnected ? <div>
             {saved ? <><span>Assigned: {saved.sticker} </span><button type="button" disabled={busy} onClick={() => { saveBoard(null); setSaved(null); setConfirmed(false) }}>Forget station assignment</button></> : 'Choose the Bluetooth name printed on your board.'}
           </div> : <div>
-            <span>{diag.deviceName} · {diag.handshake?.deviceId} </span>
+            <span>{diag.deviceName} </span>
             {!confirmed && saved?.deviceId !== diag.deviceId && <>
               {!isEmgVariant && <span>Press A on your board. </span>}
               <Button size="sm" disabled={!isEmgVariant && !diag.lastButtonEvent} onClick={rememberSelection}>This matches my board sticker</Button>
@@ -347,7 +347,7 @@ export function SpikerBitPanel() {
         <div>
           <div className={styles.titleRow}>
             <Zap size={18} />
-            <h2 className={styles.title}>Spiker:bit</h2>
+
             {isConnected ? (
               <Badge variant="connected" size="sm">
                 {diag.handshake?.variant === 'emg' ? 'Connected EMG board' : 'Connected · BLE Diagnostic'}
@@ -357,27 +357,13 @@ export function SpikerBitPanel() {
             ) : (
               <Badge variant="disconnected" size="sm">Not Connected</Badge>
             )}
-            <Badge variant="simulated" size="sm">
-              {diag.handshake?.variant === 'diag' ? 'Diagnostic · Counters only' : 'Envelope Only · Raw: Null'}
-            </Badge>
           </div>
           <p className={styles.subtitle}>
-            Connect your board, then start the stream.
+            {isConnected ? 'Check your board before streaming.' : 'Connect your board, then start the stream.'}
           </p>
         </div>
 
         <div className={styles.actions}>
-          {!isConnected && (
-            <select
-              aria-label="BLE discovery filter mode"
-              className={styles.selectCompact}
-              value={diag.discoveryMode}
-              onChange={e => signalRuntime.spikerBit.setDiscoveryMode(e.target.value as BleDiscoveryMode)}
-            >
-              <option value="microbit">Discovery: BBC micro:bit Name Filter</option>
-              <option value="all">Discovery: All BLE UART Devices (Debug)</option>
-            </select>
-          )}
           {!isConnected ? (
             <Button
               variant="primary"
@@ -435,7 +421,8 @@ export function SpikerBitPanel() {
       <div className={styles.safetyNotice} role="note">
         <AlertTriangle size={15} />
         <div>
-          <strong>Electrical &amp; Actuator Safety:</strong> Power Spiker:bit strictly from <strong>2× AA batteries</strong> while skin electrodes are attached (unplug USB; never attach mains-powered circuits). Physical LED &amp; Pin P0 servo outputs boot disabled, remain read-only until explicitly armed, and disarm on STOP or signal loss. Use the authenticated EMG HEX for muscle power. Diagnostic builds send counters only. Calibration stays in memory until the stream ends.
+          <strong>Use 2× AA batteries only.</strong> Unplug USB and disconnect mains-powered equipment before attaching electrodes.
+          Outputs require manual arming. STOP or signal loss disarms outputs, but Bluetooth cannot guarantee a physical stop.
         </div>
       </div>
 
@@ -478,6 +465,10 @@ export function SpikerBitPanel() {
           )}
           <details>
             <summary>Signal and firmware details</summary>
+            <Badge variant="simulated" size="sm">
+              {diag.handshake?.variant === 'diag' ? 'Diagnostic · Counters only' : 'Envelope Only · Raw: Null'}
+            </Badge>
+
           <div className={styles.statsGrid}>
             <div className={styles.statCell}>
               <span className={styles.statLabel}>Muscle Power</span>
@@ -741,6 +732,18 @@ export function SpikerBitPanel() {
       {/* Dedicated Chrome BLE UART Diagnostics: GATT Enumeration, Packet Visualizer, Bidirectional Test & Troubleshooter */}
       <details>
         <summary>Bluetooth diagnostics and troubleshooting</summary>
+          {!isConnected && (
+            <select
+              aria-label="BLE discovery filter mode"
+              className={styles.selectCompact}
+              value={diag.discoveryMode}
+              onChange={e => signalRuntime.spikerBit.setDiscoveryMode(e.target.value as BleDiscoveryMode)}
+            >
+              <option value="microbit">Discovery: BBC micro:bit Name Filter</option>
+              <option value="all">Discovery: All BLE UART Devices (Debug)</option>
+            </select>
+          )}
+        <p>Use authenticated EMG firmware for muscle activity. Diagnostic builds send counters only. Calibration lasts for this stream.</p>
         <p>Web Bluetooth UART (NL-SB1 v1) for micro:bit V2 and Spiker:bit. P1 reads EMG and P0 controls the servo.</p>
       <div className={styles.diagGrid}>
         <section className={styles.card} aria-label="Chrome BLE GATT Service Enumeration">

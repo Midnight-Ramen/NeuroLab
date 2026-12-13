@@ -1,3 +1,7 @@
+# UI-02 WIP | integration/student-experience-rc1
+
+Keep hardware runtime, merge per-stream dropout tracking, use Signal Lab in both device simulations and retain synthetic-only game mappings.
+
 # Student interface | feat/student-devices | 2026-12-13
 
 Prioritize two synthetic signal tiles, then group the five workspaces. Keep simulated devices first, reveal guides on demand and keep STOP and reset reachable during setup. Separate PRs preserve the two existing baselines. No runtime, firmware or dependency changes. [Visual comparison](docs/ui/README.md).

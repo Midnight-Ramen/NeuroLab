@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [Unreleased] - UI-02 student experience RC1
+
+### Changed
+
+- Bring the local Game Studio host to the Stage 3-R student interface.
+- Show four classroom kits and offer live and simulated signal workspaces.
+- Keep device diagnostics on demand and reserve output selection for the editor.
+
 ## [Unreleased] - Student interface
 
 ### Changed

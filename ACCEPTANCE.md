@@ -1,3 +1,7 @@
+# UI-02 WIP | integration/student-experience-rc1
+
+Node 24 build, lint, type-check, 77 host unit, 36 audit unit, 36 private unit and nine private bridge tests passed. Initial 58 browser passes plus two intentional skips. Exclusive browser audit initially blocked by local preview. All 18 browser audit runs then passed with exclusive port access. Final workflow rerun in progress.
+
 # Student interface | feat/student-devices | 2026-12-13
 
 Self-verification at bf9faf308c1c46bcd2eeb66d582c5495ba0f470a. Windows Node 24 passed build, lint, 69 unit tests, 36 original audit unit tests, 49 Chrome workflows and 18 original browser audits. Two duplicate performance cases intentionally skipped. Functional viewports 1366x768, 1600x900 and 1920x1080. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49140267085) passed including type-check and dependency audit. The new keyboard checks cover launching both signal modes, dialog focus, station controls and STOP. Mock Bluetooth only. No bench acceptance. Game Studio remains unavailable on this hardware baseline.

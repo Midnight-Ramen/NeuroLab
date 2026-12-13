@@ -1,3 +1,5 @@
+> Historical UI-01 evidence. See [UI-02](../ui02/README.md) for the integrated candidate.
+
 # Student interface
 
 The launchpad gives brain and muscle signals the largest targets. Each opens a labeled synthetic mode so a student can start without equipment. Five smaller cards group the other workspaces. Project creation, import, reopening and deletion remain available. The Experiments workspace contains the full activity list.

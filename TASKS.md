@@ -1,3 +1,7 @@
+# UI-02 WIP | integration/student-experience-rc1
+
+Codex owns the integrated catalog and two input modes. Screenshots captured. Final verification in progress.
+
 # Student interface | feat/student-devices | 2026-12-13
 
 Codex released ownership after the student interface redesign and regression verification in draft PR 10. Independent UI review is next. Mock Bluetooth only. No bench acceptance. Game Studio remains unavailable on this hardware baseline.
