@@ -1,3 +1,9 @@
+# Student interface | feat/student-launchpad | 2026-12-13
+
+Self-verification at ac1819b89539242390f2d9e41bfd2673be698830. Windows Node 24 passed build, lint, 54 unit tests, 36 original audit unit tests, 43 Chrome workflows and 18 original browser audits. Two duplicate performance cases intentionally skipped. Functional viewports 1366x768, 1600x900 and 1920x1080. [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49140257574) passed including type-check and dependency audit. The new keyboard checks cover launching both signal modes, dialog focus, station controls and STOP. Host checks used the local reference game. The private game suite was not rerun. No live BLE on this baseline.
+
+## Historical checkpoints
+
 # NeuroLab Acceptance Criteria & Verified Results
 
 Phase 2A-R | Implementation checkpoint da415b24c775bd9afb3b5beffdb2de6b5bed2e87. See the branch tip for the final documentation commit. [Clean Linux CI passed](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49058037796). Windows lint, build, 54 unit tests and 36 original audit tests passed. Browser regression at e05b06a passed 40 with two deliberate duplicate performance skips, plus 18 original browser audit runs. Final EMG selector and fullscreen focus verified in the private integration suite. No private artifacts on this branch. Browser conditions and local setup are documented in the [protocol](GAME_PROTOCOL_COMPATIBILITY.md). Software verification only. Independent signoff pending.

@@ -1,3 +1,9 @@
+# Student interface | feat/student-launchpad | 2026-12-13
+
+Prioritize two synthetic signal tiles, then group the five workspaces. Keep simulated devices first, reveal guides on demand and keep STOP and reset reachable during setup. Separate PRs preserve the two existing baselines. No runtime, firmware or dependency changes. [Visual comparison](docs/ui/README.md).
+
+## Historical checkpoints
+
 # NeuroLab Architectural Decision Log
 
 Phase 2A-R | Pin the game release separately from API v1. Own signal mapping in the host and check independent 750 ms leases after the 15 second startup budget. Preserve standalone operation and restrict the private adapter to the allowed local origins. Screenshots and cross-repository tests stay private.

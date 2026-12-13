@@ -6,17 +6,14 @@ import {
   Cpu,
   Bot,
   Wifi,
-  WifiOff,
   Info,
-  AlertTriangle,
-  Usb,
+  ArrowRight,
+  ChevronRight,
   Layers,
   Hand,
-  Bluetooth,
-  Wrench,
   Settings,
 } from 'lucide-react'
-import { Badge } from '@/common/components/Badge'
+import ui from '@/common/components/Launch.module.css'
 import { Button } from '@/common/components/Button'
 import { Modal } from '@/common/components/Modal'
 import { useProject } from '@/app/providers/ProjectContext'
@@ -244,6 +241,8 @@ const OUTPUT_DEVICES: DeviceEntry[] = [
 export default function DevicesPage() {
   const navigate = useNavigate()
   const { setActiveSignalSource, setActiveOutputDevice } = useProject()
+  const [stationOpen, setStationOpen] = useState(false)
+  const [safetyOpen, setSafetyOpen] = useState(false)
   const [inspectDevice, setInspectDevice] = useState<DeviceEntry | null>(null)
   const [station, setStation] = useState(() => diagnosticsService.getStationConfig())
 
@@ -260,25 +259,69 @@ export default function DevicesPage() {
     diagnosticsService.saveStationConfig(next)
   }
 
-  return (
-    <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>Devices</h1>
-        <p className={styles.pageSubtitle}>
-          Manage input signal sources and output devices. Physical hardware connection starts in Phase 4.
-        </p>
-      </div>
+  function renderDevice(device: DeviceEntry) {
+    const simulated = device.status === 'simulated'
+    const setup = () => setInspectDevice(device)
+    const Icon = device.icon
+    const label = labels[device.id]
+    const primary = simulated
+    return (
+      <article aria-label={device.name} className={`${ui.card} ${styles.device}`} key={device.id}>
+        <div className={styles.row}>
+          <span className={ui.icon}><Icon size={21} /></span>
+          <div>
+            <h3>{device.name}</h3>
+            <p>{label}</p>
+          </div>
+          {primary && (
+            <button className={styles.info} aria-label={'Setup for ' + device.name} onClick={setup}>
+              <Info size={17} />
+            </button>
+          )}
+        </div>
+        <div className={styles.footer}>
+          <span className={simulated ? styles.virtual : undefined}>
+            {simulated ? 'Simulated' : device.status === 'planned' ? 'Planned' : 'Not connected'}
+          </span>
+          <button className={primary ? styles.use : styles.details}
+            onClick={simulated ? () => handleUseSimulated(device) : setup}>
+            {simulated ? 'Use in Code Studio' : 'Details'}
+            {primary ? <ArrowRight size={14} /> : <ChevronRight size={15} />}
+          </button>
+        </div>
+      </article>
+    )
+  }
 
-      <div className={styles.safetyBanner}>
-        <Info size={15} />
+  return (
+    <div className={ui.page}>
+      <div className={ui.top}>
         <div>
-          <strong>Safety &amp; Control Notice:</strong> Physical outputs are disabled by default and
-          require explicit manual arming in Phase 4+. Software STOP and Bluetooth STOP do{' '}
-          <em>not</em> guarantee physical stopping after communication loss or packet delay.
-          Connection recovery never automatically rearms physical movement.
+          <h1>Devices</h1>
+          <p>Try a simulation or explore classroom equipment.</p>
+        </div>
+        <div className={ui.actions}>
+          <Button variant="secondary" onClick={() => setStationOpen(true)}>
+            <Settings size={16} /> Station settings
+          </Button>
+          <Button variant="secondary" onClick={() => setSafetyOpen(true)}>
+            <Info size={16} /> Safety
+          </Button>
         </div>
       </div>
 
+      <h2>Ready to use</h2>
+      <div className={styles.grid}>
+        {[...INPUT_DEVICES, ...OUTPUT_DEVICES].filter(d => d.status === 'simulated').map(renderDevice)}
+      </div>
+
+      <h2>Classroom devices</h2>
+      <div className={styles.grid}>
+        {INPUT_DEVICES.filter(d => d.status !== 'simulated').map(renderDevice)}
+        {OUTPUT_DEVICES.filter(d => d.status !== 'simulated').map(renderDevice)}
+      </div>
+
+      <Modal open={stationOpen} onClose={() => setStationOpen(false)} title="Station settings" size="md">
       <section className={styles.stationBar} aria-label="Classroom station identification">
         <div className={styles.stationInfo}>
           <strong>Station Identification (Local)</strong>
@@ -312,41 +355,14 @@ export default function DevicesPage() {
         </div>
       </section>
 
-      <div className={styles.sections}>
-        <section>
-          <h2 className={styles.sectionTitle}>
-            <Brain size={16} />
-            Input Devices
-          </h2>
-          <div className={styles.deviceGrid}>
-            {INPUT_DEVICES.map(d => (
-              <DeviceCard
-                key={d.id}
-                device={d}
-                onSetup={() => setInspectDevice(d)}
-                onUseSimulated={() => handleUseSimulated(d)}
-              />
-            ))}
-          </div>
-        </section>
-
-        <section>
-          <h2 className={styles.sectionTitle}>
-            <Usb size={16} />
-            Output Devices
-          </h2>
-          <div className={styles.deviceGrid}>
-            {OUTPUT_DEVICES.map(d => (
-              <DeviceCard
-                key={d.id}
-                device={d}
-                onSetup={() => setInspectDevice(d)}
-                onUseSimulated={() => handleUseSimulated(d)}
-              />
-            ))}
-          </div>
-        </section>
-      </div>
+      </Modal>
+      <Modal open={safetyOpen} onClose={() => setSafetyOpen(false)} title="Device safety" size="md">
+        <div className={styles.setupModalBody}>
+          <p>Physical outputs start off. You must arm them manually, including after reconnecting.</p>
+          <p>Bluetooth delays or a lost connection can prevent STOP from reaching a device.</p>
+          <strong>Use batteries only with skin electrodes. Unplug USB first.</strong>
+        </div>
+      </Modal>
 
       <Modal
         open={inspectDevice !== null}
@@ -356,6 +372,9 @@ export default function DevicesPage() {
       >
         {inspectDevice && (
           <div className={styles.setupModalBody}>
+            {inspectDevice.note && <div className={styles.safetyBanner}>{inspectDevice.note}</div>}
+            <p>{inspectDevice.description}</p>
+            <p>{[inspectDevice.phase, inspectDevice.connectionType, ...(inspectDevice.specs ?? [])].filter(Boolean).join(' / ')}</p>
             <div className={styles.setupModalSection}>
               <h3>Setup Instructions</h3>
               <ol>
@@ -384,79 +403,16 @@ export default function DevicesPage() {
   )
 }
 
-function DeviceCard({
-  device,
-  onSetup,
-  onUseSimulated,
-}: {
-  device: DeviceEntry
-  onSetup: () => void
-  onUseSimulated: () => void
-}) {
-  const Icon = device.icon
-
-  const statusConfig = {
-    simulated: { dot: 'var(--color-status-simulated)', label: 'Simulated', badge: 'simulated' as const },
-    disconnected: { dot: 'var(--color-status-disconnected)', label: 'Not connected', badge: 'disconnected' as const },
-    planned: { dot: 'var(--color-status-planned)', label: 'Planned', badge: 'planned' as const },
-  }[device.status]
-
-  return (
-    <div className={[styles.deviceCard, device.status === 'planned' ? styles.devicePlanned : ''].join(' ')}>
-      <div className={styles.deviceCardHeader}>
-        <div className={styles.deviceIconWrap}>
-          <Icon size={18} />
-        </div>
-        <div className={styles.deviceCardMeta}>
-          <span className={styles.deviceCardName}>{device.name}</span>
-          {device.phase && <span className={styles.devicePhase}>{device.phase}</span>}
-        </div>
-        <div className={styles.deviceStatus}>
-          <span className={styles.statusDot} style={{ background: statusConfig.dot }} />
-          <Badge variant={statusConfig.badge} size="sm">{statusConfig.label}</Badge>
-        </div>
-      </div>
-
-      <p className={styles.deviceDesc}>{device.description}</p>
-
-      {device.connectionType && (
-        <div className={styles.deviceMeta}>
-          <Bluetooth size={12} />
-          <span>{device.connectionType}</span>
-        </div>
-      )}
-
-      {device.specs && (
-        <ul className={styles.deviceSpecs}>
-          {device.specs.map(s => (
-            <li key={s} className={styles.deviceSpec}>{s}</li>
-          ))}
-        </ul>
-      )}
-
-      {device.note && (
-        <div className={styles.deviceNote}>
-          <AlertTriangle size={12} />
-          <span>{device.note}</span>
-        </div>
-      )}
-
-      <div className={styles.deviceCardFooter}>
-        {device.status === 'simulated' ? (
-          <button type="button" className={styles.useBtn} onClick={onUseSimulated}>
-            Use in Code Studio
-          </button>
-        ) : (
-          <button type="button" className={styles.connectBtn} disabled aria-disabled="true">
-            <WifiOff size={13} />
-            Connect ({device.phase ?? 'Planned'})
-          </button>
-        )}
-        <button type="button" className={styles.setupBtn} onClick={onSetup}>
-          <Wrench size={13} />
-          Setup Guide
-        </button>
-      </div>
-    </div>
-  )
+const labels: Record<string, string> = {
+  'synthetic-eeg': 'Brain waves',
+  'synthetic-emg': 'Muscle activity',
+  'virtual-led': 'On-screen outputs',
+  brainbit: 'Brain wave sensor',
+  spikerbit: 'Muscle sensor',
+  'spikerbit-servo': 'Servo motor',
+  hummingbird: 'Robotics controller',
+  microbit: 'Programmable board',
+  finch: 'Robot',
+  esp32: 'Wireless controller',
+  aihand: 'Robotic hand',
 }

@@ -18,6 +18,8 @@
 }
 
 .stopBanner {
+  position: relative;
+  z-index: 1001;
   display: flex;
   align-items: center;
   gap: var(--space-3);

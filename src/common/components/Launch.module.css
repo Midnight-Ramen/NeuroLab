@@ -1,0 +1,27 @@
+.page {
+  height:100%; overflow-y:auto; background:#f8f9fd; color:#20203f;
+  padding:clamp(26px,3vw,52px) max(3.5%, (100% - 1180px)/2) 38px;
+}
+.page h1 { color:#20203f; font-size:clamp(28px,2.4vw,36px); letter-spacing:-.045em; font-weight:720; line-height:1.25 }
+.page > h2 { color:#222143; font-size:18px; letter-spacing:-.025em; margin:28px 0 14px; line-height:1.35 }
+.top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px }
+.top p { color:#606880; font-size:15px; margin-top:6px }
+.actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.actions button { border-radius:10px; padding:10px 16px; font-size:14px }
+.card {
+  background:white; border:1px solid #e2e5f0; border-radius:17px; min-width:0;
+  box-shadow:0 2px 4px #20204a04; text-align:left; color:inherit;
+  transition:box-shadow .18s, transform .18s, border-color .18s;
+}
+.card:hover, .card:focus-within {
+  border-color:#b6a9f8; box-shadow:0 7px 20px #35288410; transform:translateY(-2px);
+}
+.icon {
+  display:grid; place-items:center; width:42px; height:42px; flex:none;
+  color:var(--ink,#6241d7); background:var(--tint,#f0ecff); border-radius:13px;
+}
+.page :focus-visible { outline:3px solid #593bd2; outline-offset:3px }
+.page summary { cursor:pointer; color:#5240ae; font-weight:600; font-size:14px; padding:10px 3px }
+@media (prefers-reduced-motion:reduce) {
+  .card, .card:hover, .card:focus-within { transform:none; transition:none }
+}

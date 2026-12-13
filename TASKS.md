@@ -1,3 +1,9 @@
+# Student interface | feat/student-launchpad | 2026-12-13
+
+Codex released ownership after the student interface redesign and regression verification in draft PR 9. Independent UI review is next. Host checks used the local reference game. The private game suite was not rerun. No live BLE on this baseline.
+
+## Historical checkpoints
+
 # NeuroLab Task Ledger & Ownership
 
 Phase 2A-R | 2026-12-12 | feat/phase-02a-neurojump-integration from 876d459. Codex released implementation ownership for independent review. Local integration implemented. Independent acceptance pending. No hardware or deployment.

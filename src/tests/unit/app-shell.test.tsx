@@ -27,7 +27,7 @@ describe('NeuroLab Application Shell', () => {
   it('renders Home landing page without requiring hardware', async () => {
     renderApp('/')
     expect(
-      await screen.findByText('Turn signals into possibilities.', {}, { timeout: 5000 }),
+      await screen.findByText('What will you explore?', {}, { timeout: 5000 }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Emergency stop/i })).toBeInTheDocument()
   })

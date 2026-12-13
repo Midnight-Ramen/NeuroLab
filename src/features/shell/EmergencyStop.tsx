@@ -7,7 +7,7 @@ export function EmergencyStop() {
 
   if (isStopped) {
     return (
-      <button
+      <button data-safety-control=""
         type="button"
         className={[styles.stop, styles.stopped].join(' ')}
         onClick={reset}
@@ -21,7 +21,7 @@ export function EmergencyStop() {
   }
 
   return (
-    <button
+    <button data-safety-control=""
       type="button"
       className={styles.stop}
       onClick={() => emergencyStop('Header emergency STOP activated')}

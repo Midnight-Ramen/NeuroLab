@@ -157,8 +157,8 @@ export default function CodeStudioPage() {
                 value={activeSignalSource}
                 onChange={e => setActiveSignalSource(e.target.value as SignalSourceType)}
               >
-                <option value="synthetic-eeg">Synthetic EEG (Preview)</option>
-                <option value="synthetic-emg">Synthetic EMG (Preview)</option>
+                <option value="synthetic-eeg">Brain signals (synthetic EEG)</option>
+                <option value="synthetic-emg">Muscle signals (synthetic EMG)</option>
                 <option value="brainbit" disabled>BrainBit Pro (Disconnected — Phase 5)</option>
                 <option value="spikerbit" disabled>Spiker:bit EMG (Disconnected — Phase 6)</option>
                 <option value="none">None</option>
@@ -279,7 +279,7 @@ export default function CodeStudioPage() {
               title="Blockly execution runtime will be enabled in Phase 3"
             >
               <Play size={14} />
-              Run (Phase 3)
+              Run (coming soon)
             </Button>
             <Button
               variant="danger"
@@ -297,14 +297,8 @@ export default function CodeStudioPage() {
             <Code2 size={44} style={{ color: 'var(--color-code)', opacity: 0.7 }} />
             <h2 className={styles.blocklyTitle}>Blockly Programming Workspace</h2>
             <p className={styles.blocklyDesc}>
-              Visual biosignal programming with Google Blockly is scheduled for <strong>Phase 3</strong>.
-              Student programs will remain completely independent of specific input sensors or output hardware.
+              Choose a signal and an output to preview your project. Block coding is coming soon.
             </p>
-            <div className={styles.boundaryPillRow}>
-              <Badge variant="eeg" size="sm">Signal Rules Boundary</Badge>
-              <Badge variant="emg" size="sm">Device Adapter Boundary</Badge>
-              <Badge variant="planned" size="sm">Blockly Runtime: Phase 3</Badge>
-            </div>
           </div>
         </div>
 
