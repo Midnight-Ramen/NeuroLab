@@ -131,6 +131,8 @@ test('mock authenticated variant streams a local envelope through Devices and Si
   await expect(page.getByLabel('Input Source')).toHaveValue('spikerbit')
   await expect(page.getByText('50.0%', { exact: true }).first()).toBeVisible()
   await expect(button(/Record Local Session/)).toBeDisabled()
+  await expect(page.getByText('EMG target 25 Hz')).toBeVisible()
+  await expect(button(/Simulate Dropout/)).toBeDisabled()
   await expect(root).toHaveAttribute('data-starts', '1')
   await expect(root).not.toHaveAttribute('data-servo')
   expect(await page.evaluate(() => localStorage.getItem('neurolab:calibration:emg'))).toBeNull()

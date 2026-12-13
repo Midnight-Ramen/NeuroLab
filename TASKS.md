@@ -1,6 +1,6 @@
 # NeuroLab Task Ledger & Ownership
 
-Stage 3 WIP - Codex owns codex/stage-3-live-emg from 7836c5c. Authenticated EMG only. Physical validation pending. Earlier entries below are historical.
+Stage 3 WIP - codex/stage-3-live-emg from 7836c5c. Codex released ownership. Software checkpoint and simulated verification complete. Pending [physical security, live rate, calibration, LED and watchdog checks](EMG_STAGE3_PLAN.md). Keep servo testing separate. No merge or deploy. Earlier entries below are historical.
 
 EMG-01B diagnostic connectivity closed: hardware-owner usability approval. Stage 3 design prepared; secure enrollment and bench validation are next, pending authorization. No active implementation owner.
 

@@ -98,7 +98,7 @@ export default function SignalLabPage() {
   // Render telemetry state
   const [frameRevision, setFrameRevision] = useState(0)
   const [latestEegValues, setLatestEegValues] = useState<number[]>(() => Array(8).fill(0))
-  const [latestEmgSample, setLatestEmgSample] = useState<EMGSample>({
+  const [displaySample, setLatestEmgSample] = useState<EMGSample>({
     timestamp: Date.now(),
     raw: 0,
     musclePower: 80,
@@ -106,6 +106,8 @@ export default function SignalLabPage() {
     thresholdActive: false,
     rms: 4.1,
   })
+  // Never label the last synthetic render as a hardware sample during a route change.
+  const latestEmgSample = hardwareLive ? signalRuntime.spikerBit.getLatestEMG() ?? displaySample : displaySample
   const [bandResult, setBandResult] = useState<BandPowerResult>(() => ({
     bands: [
       { band: 'delta', power: 0.14, powerDb: -8.5 },
@@ -127,6 +129,7 @@ export default function SignalLabPage() {
   const eegWindowsRef = useRef<Float64Array[]>(
     Array.from({ length: 8 }, () => new Float64Array(EEG_DISPLAY_SAMPLES)),
   )
+  const envelopeWindowRef = useRef(new Float64Array(200))
   const emgWindowRef = useRef<Float64Array>(new Float64Array(EMG_DISPLAY_SAMPLES))
   const playbackProviderRef = useRef(signalRuntime.playback)
   const recorderRef = useRef(signalRuntime.recorder)
@@ -178,13 +181,10 @@ export default function SignalLabPage() {
       if (buf && target) buf.copyLatestInto(target)
     }
     if (signalRuntime.getEmgSource() === 'spikerbit') {
-      emgWindowRef.current.fill(0)
-      const window = emgWindowRef.current.subarray(-200)
+      const window = envelopeWindowRef.current
       const count = signalRuntime.spikerBit.getPowerBuffer().copyLatestInto(window)
       window.copyWithin(window.length - count, 0, count)
       window.fill(0, 0, window.length - count)
-      const hwEmg = signalRuntime.spikerBit.getLatestEMG()
-      if (hwEmg) setLatestEmgSample(hwEmg)
     } else {
       emgProv.getRawBuffer().copyLatestInto(emgWindowRef.current)
       const emgSample = emgProv.getLatestEMG()
@@ -507,7 +507,7 @@ export default function SignalLabPage() {
             variant={artifactMode === 'dropout' ? 'danger' : 'outline'}
             size="sm"
             onClick={() => setArtifactMode(a => (a === 'dropout' ? 'none' : 'dropout'))}
-            disabled={activePlayback !== null}
+            disabled={isHardwareSpikerBit || activePlayback !== null}
           >
             <ShieldAlert size={14} />
             {artifactMode === 'dropout' ? 'Restore Signal' : 'Simulate Dropout'}
@@ -529,7 +529,7 @@ export default function SignalLabPage() {
           <div>
             {isHardwareSpikerBit ? (
               <>
-                <strong>Spiker:bit Hardware BLE Mode (Envelope Only · Raw: Null).</strong> Keep Spiker:bit powered strictly by 2× AA batteries when skin electrodes are attached. Local biosignal recording/export is disabled in EMG-01.
+                <strong>Spiker:bit Hardware BLE Mode (Envelope Only · Raw: Null).</strong> Keep Spiker:bit powered strictly by 2× AA batteries when skin electrodes are attached. Local biosignal recording/export is disabled. Set rest, flex and thresholds in Devices.
               </>
             ) : (
               <>
@@ -660,9 +660,11 @@ export default function SignalLabPage() {
                   <Zap size={16} className={styles.emgColor} />
                   <h2 className={styles.panelTitle}>EMG — Muscle Signal Acquisition</h2>
                   <Badge variant="emg" size="sm">
-                    {isHardwareSpikerBit ? `1 Channel · ${spikerDiag.measuredHz.toFixed(0) || '25'} Hz BLE` : '1 Channel · 500 Hz'}
+                    {isHardwareSpikerBit
+                      ? (hardwareLive ? `1 Channel / ${spikerDiag.measuredHz.toFixed(1)} Hz BLE` : 'EMG idle')
+                      : '1 Channel / 500 Hz'}
                   </Badge>
-                  <Badge variant={isHardwareSpikerBit && spikerDiag.connectionState === 'connected' ? 'connected' : 'simulated'} size="sm">
+                  <Badge variant={isHardwareSpikerBit ? (hardwareLive ? 'connected' : 'disconnected') : 'simulated'} size="sm">
                     {isHardwareSpikerBit ? hardwareLabel : 'Synthetic'}
                   </Badge>
                 </div>
@@ -714,7 +716,7 @@ export default function SignalLabPage() {
                 <div className={styles.emgLayout}>
                   <div className={styles.emgWaveformOuter}>
                     <WaveformDisplay
-                      data={isHardwareSpikerBit ? emgWindowRef.current.subarray(-200) : emgWindowRef.current}
+                      data={isHardwareSpikerBit ? envelopeWindowRef.current : emgWindowRef.current}
                       color="#119D91"
                       running={activePlayback ? playbackPlaying : streaming}
                       revision={frameRevision}

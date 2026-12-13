@@ -118,7 +118,7 @@ export function SignalQualityPanel({
         <div className={styles.qualityStats}>
           <div className={styles.statRow}>
             <span>Sample rates</span>
-            <strong>250 Hz EEG · 500 Hz EMG</strong>
+            <strong>{isHardwareSource ? (streaming ? 'EMG target 25 Hz' : 'No live EMG') : '250 Hz EEG / 500 Hz EMG'}</strong>
           </div>
           <div className={styles.statRow}>
             <span>Watchdog</span>
@@ -131,12 +131,12 @@ export function SignalQualityPanel({
                     : styles.freshIdle
               }
             >
-              {freshnessLabel}
+              {isHardwareSource && !streaming ? 'No fresh EMG' : freshnessLabel}
             </strong>
           </div>
           <div className={styles.statRow}>
             <span>Artifact score</span>
-            <strong>{Math.round(qualityReport.artifactScore * 100)}%</strong>
+            <strong>{isHardwareSource ? 'Unavailable' : `${Math.round(qualityReport.artifactScore * 100)}%`}</strong>
           </div>
           <div className={styles.statRow}>
             <span>Safety output</span>
@@ -208,7 +208,7 @@ export function SignalQualityPanel({
             size="sm"
             fullWidth
             onClick={onToggleArmTest}
-            disabled={isHardwareSource || isStopped || !qualityReport.isFresh}
+            disabled={!isArmed && (isHardwareSource || isStopped || !qualityReport.isFresh)}
           >
             {isArmed ? <ShieldAlert size={14} /> : <ShieldCheck size={14} />}
             {isArmed ? 'Disarm Test Output' : 'Arm Test Output (Watchdog)'}
@@ -231,7 +231,7 @@ export function SignalQualityPanel({
           <div className={styles.statRow}>
             <span>EEG baseline</span>
             <strong>
-              {eegCalibration ? `Thres ${Math.round(eegCalibration.threshold * 100)}%` : 'Default'}
+              {isHardwareSource ? 'Unavailable' : eegCalibration ? `Thres ${Math.round(eegCalibration.threshold * 100)}%` : 'Default'}
             </strong>
           </div>
           <div className={styles.statRow}>
