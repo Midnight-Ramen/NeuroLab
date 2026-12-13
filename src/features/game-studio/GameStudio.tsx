@@ -3,6 +3,7 @@ import { Maximize, RotateCcw } from 'lucide-react'
 import { games } from '@/services/games/protocol'
 import { GameSession } from '@/services/games/GameSession'
 import { readFeature, type Mapping, type Source } from '@/services/games/InputMapper'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
 import { signalSessionService } from '@/services/signals/SignalSessionService'
 import { safetyManager } from '@/services/safety/SafetyManager'
 import styles from './Studio.module.css'
@@ -13,6 +14,7 @@ export default function GameStudio() {
   const [game,setGame] = useState<typeof games[number]>(games[0])
   const neuro = game.id === 'neurojump'
   const origin = neuro ? 'http://127.0.0.1:4175' : 'http://127.0.0.1:4174'
+  const [pattern,setPattern] = useState(() => signalRuntime.emg.getConfig().preset)
   const [level,setLevel] = useState(1)
   const [mapping,setMapping] = useState<Mapping>({ source: 'emg', band: 'alpha', action: 'speed', high: .65, low: .3 })
   const [session, setSession] = useState(() => String(crypto.randomUUID()))
@@ -58,7 +60,10 @@ export default function GameStudio() {
     <header><h1>Game Studio</h1><label>Game library <select value={game.id} onChange={e => {
       reconnect(); setGame(games.find(g => g.id === e.target.value)!); setMapping(m => ({ ...m,action:'speed' }))
     }}>{games.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}</select></label></header>
-    <p>{game.objective}</p>
+    <p>{neuro && mapping.action === 'jump'
+      ? source === 'keyboard' ? 'Press Space to jump. Release before the next jump.'
+        : 'Drop below release, then cross activation to jump. Calibrate in Signal Lab.'
+      : game.objective}</p>
     <div className={styles.player} ref={viewport} tabIndex={-1}>
     <div className={styles.stage}>
       {local ? <iframe key={session} title={game.title} src={origin+(neuro ? '/#' : '/mock.html#')+params}
@@ -75,6 +80,7 @@ export default function GameStudio() {
           available ? (state === 'paused' ? 'Resume when ready' : 'Choose a level and press Start') : 'Waiting for available input'}</span>
       </div>}
       <button title="Fullscreen"  aria-label="Fullscreen" onClick={() => {
+        viewport.current?.focus()
         if (document.fullscreenElement) void document.exitFullscreen()
         else void viewport.current?.requestFullscreen().catch(() => setError('Fullscreen unavailable'))
       }}><Maximize size={17}/></button>
@@ -99,6 +105,15 @@ export default function GameStudio() {
     <div className={styles.settings}>
       <label>Input source<select value={source} onChange={e => configure({source:e.target.value as Source})}>
         <option value="emg">EMG activation</option><option value="eeg">EEG band power</option><option value="keyboard">Keyboard</option></select></label>
+      {neuro && source === 'emg' && <label>Simulated EMG<select aria-label="Simulated EMG" value={pattern} onChange={e => {
+        const preset = e.target.value as typeof pattern
+        setPattern(preset)
+        signalRuntime.emg.updateConfig({preset})
+        viewport.current?.focus()
+      }}>
+        <option value="idle">Rest</option><option value="moderate">Moderate</option>
+        <option value="strong">Flex</option><option value="intermittent">Burst cycle</option>
+      </select></label>}
       {source === 'eeg' && <label>Band<select value={mapping.band} onChange={e => configure({band:e.target.value})}>{['delta','theta','alpha','beta','gamma'].map(b => <option key={b}>{b}</option>)}</select></label>}
       <label>Action<select aria-label="Action" value={mapping.action} onChange={e => configure({action:e.target.value as Mapping['action']})}>
         <option value="speed">Proportional speed</option>{game.capabilities.some(c => c === 'jump') && <option value="jump">Threshold pulse</option>}</select></label>

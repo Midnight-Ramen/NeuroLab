@@ -1,5 +1,7 @@
 # NeuroLab Acceptance Criteria & Verified Results
 
+Phase 2A-R WIP. Codex verifying the final EMG preset selector and fullscreen keyboard focus. These reuse SignalRuntime and leave acquisition ownership unchanged. Checkpoint e05b06a passed Linux CI and Windows bridge 6/6. Next verify final host in private CI.
+
 Phase 2A-R / GAME-02 WIP. Baseline build and tests passed. Host build and 52 tests passed after correcting JSX. Expanded tests and integration pending.
 
 ## Phase 2A: YELLOW

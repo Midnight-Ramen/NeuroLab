@@ -1,5 +1,7 @@
 # NeuroLab Task Ledger & Ownership
 
+Phase 2A-R WIP. Codex verifying the final EMG preset selector and fullscreen keyboard focus. These reuse SignalRuntime and leave acquisition ownership unchanged. Checkpoint e05b06a passed Linux CI and Windows bridge 6/6. Next verify final host in private CI.
+
 Phase 2A-R / GAME-02 WIP. Local bridge and mappings implemented. Codex retains ownership during verification.
 
 Phase 2A-R / GAME-02 WIP. Codex owns feat/phase-02a-neurojump-integration for synthetic-only local integration. Earlier sections are historical.

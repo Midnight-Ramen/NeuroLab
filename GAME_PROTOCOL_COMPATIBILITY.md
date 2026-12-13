@@ -20,3 +20,7 @@ After iframe load send initialize {}. Allow 15 seconds for ready after scene ass
 ## Future hardware boundary
 
 SignalRuntime already owns acquisition across routes. InputMapper reads the SignalSessionService snapshot, source provenance, per-stream quality, freshness, calibration and STOP latch. This release explicitly restricts signal mappings to synthetic data. Future separately authorized Stage 3 work would select the existing envelope provider in SignalRuntime and permit its fresh hardware-derived activation in that mapper. Never open BLE or start a second provider from Game Studio. Keep device output control outside games.
+
+## Teaching controls
+
+In speed mode choose EMG and change the existing synthetic pattern from Rest to Flex to vary pace. Space adds a jump. In threshold mode start at Rest and choose a high threshold below your displayed flex peak, e.g. 0.40 with release 0.20. Choose Burst cycle for automatic practice or alternate Rest and Flex. For EEG select a band and use its displayed range. Calibration is performed in Signal Lab. Switching mappings pauses the session. The game remains stationary while ready. Embedded audio may require clicking the iframe once to unlock playback and then resuming from the host.
