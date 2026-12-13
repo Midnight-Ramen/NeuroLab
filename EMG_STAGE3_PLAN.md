@@ -1,3 +1,25 @@
+# Stage 3 - Live Spiker:bit EMG bench checklist
+
+2026-12-12 | WIP | codex/stage-3-live-emg from 7836c5c
+
+Use the existing [compiled EMG image](firmware/spikerbit/emg-streaming/neurolab-emg-streaming.hex) and [firmware source](firmware/spikerbit/emg-streaming/). Git blob SHA-256 is `61f0a07891628cac7cd0b22c927c6c24ec0dbf6885bdd0f81f7b4410af68c837` (before any Git newline conversion). Preserve the battery check and all diagnostic images. The proposal below is historical. Dedicated provisioning, accounts, custom encryption, cloud capture and student data storage are outside this assignment.
+
+## Short physical test - pending
+
+1. Leave the servo unplugged and electrodes off the body. Flash the EMG HEX via USB. Unplug USB and use only the board's battery supply (2 AA). Never connect USB, a charger or mains-powered circuits while electrodes are on skin.
+2. On Windows Chrome open [Devices](http://localhost:5174/devices). Use an existing bond if available. On a spare unbonded host verify protected UART access requires pairing. If first pairing is needed use A+B and Reset, pair in Windows with the PIN shown by the board and reset once. Select the labeled board, check NL-SB-EMG and safe read-only state. Disconnect, power cycle and reconnect with the existing bond. Record only pass/fail and whether a repeated PIN was needed. Stop if unauthenticated UART works, identity differs or access fails. Never use OPEN or JustWorks diagnostics for EMG.
+3. With battery power only and outputs disarmed, attach electrodes per the manufacturer's instructions. Choose Start Stream. Check about 25 Hz, loss count and envelope response to rest and comfortable flex. Capture Rest and Flex for 1.2 s each. Check activation, flex/release hysteresis, virtual LED and virtual angle. Visit Signal Lab and return. Confirm one live stream and disabled recording/export.
+4. End read-only testing before optional LED validation. Leave servo disconnected and P0 bench option off. Manually arm, choose Heart and Send LED. Check board and ACK. The firmware refreshes its status glyph every 500 ms so the pattern can be brief. Disarm.
+5. Test STOP, explicit reset, streaming interruption and disconnect. Confirm the board and host stay disarmed on recovery. In a separate electrode-free, servo-free test, suspend host writes and verify the firmware watchdog disarms after 1200 ms plus polling delay (200 ms). Bluetooth STOP cannot guarantee physical stopping after link loss. Disconnect and remove electrodes before USB. Physical servo testing remains separate.
+
+## Evidence boundary
+
+The manifest requests closed mode, whitelisting and SECURITY_MODE_ENCRYPTION_WITH_MITM. A protocol handshake identifies the firmware variant only. Neither the manifest nor the simulated GATT tests establish negotiated radio security. The prior 24.2 Hz measurement was diagnostic counters only.
+
+---
+
+## Archived pre-authorization proposal
+
 # Stage 3: secure EMG station pilot (proposal, not implemented or approved)
 
 ## Decision

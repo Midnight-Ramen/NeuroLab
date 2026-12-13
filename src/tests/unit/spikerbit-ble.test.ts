@@ -231,7 +231,7 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
 
   it('applies calibration to musclePower envelope and refuses real hardware recording in EMG-01', async () => {
     calibrationStore.saveProfile(
-      buildCalibrationProfile('emg', [95, 100, 105], [490, 500, 510], false),
+      buildCalibrationProfile('emg', [95, 100, 105], [490, 500, 510], true),
     )
 
     const transport = new MockBleTransport()
@@ -245,6 +245,14 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     await p
     await provider.start()
 
+    expect(provider.getCalibration()).toBeNull()
+    conn.emit('E,0,300,960\n')
+    expect(provider.getLatestEMG()?.normalizedActivation).toBe(0.293)
+    expect(() => provider.calibrate(Array(25).fill(100), Array(25).fill(100))).toThrow()
+    expect(() => provider.calibrate(Array(25).fill(100), Array(25).fill(1023))).toThrow()
+    provider.calibrate(Array(25).fill(100), Array(25).fill(500))
+    provider.updateConfig({ thresholdNormalized: 0.4, releaseThresholdNormalized: 0.2 })
+
     // Simulate recorder accidentally started while hardware is running
     signalRuntime.recorder.start()
     conn.emit('E,1,300,1000\n') // halfway between 100 & 500 => normalized 0.500 >= 0.4 threshold
@@ -253,6 +261,15 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     expect(sample?.normalizedActivation).toBe(0.5)
     expect(sample?.thresholdActive).toBe(true)
 
+    conn.emit('E,2,220,1040\n')
+    expect(provider.getLatestEMG()?.thresholdActive).toBe(true)
+    conn.emit('E,3,150,1080\n')
+    expect(provider.getLatestEMG()?.thresholdActive).toBe(false)
+    expect(provider.getDiagnostics().recentPackets.some(p => p.rawText.startsWith('E,'))).toBe(false)
+    await provider.stop()
+    expect(provider.getCalibration()).toBeNull()
+    expect(provider.getLatestEMG()).toBeNull()
+    expect(provider.getPowerSnapshot(20)).toHaveLength(0)
     const recorded = signalRuntime.recorder.stop('blocked')
     expect(recorded.emgSamples.length).toBe(0)
   })
@@ -281,6 +298,11 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     expect(provider.isFresh()).toBe(true)
     expect(await adapter.armPhysicalOutputs()).toBe(true)
     expect(conn1.writtenLines).toContain('W,1\n')
+    expect(await adapter.sendServoPosition(120)).toBe(false)
+    conn1.emit('K,1,1,0,0\n')
+    await expect(provider.sendDiagnosticCommand('M,100')).rejects.toThrow(/Blocked/)
+    expect(await adapter.sendLedPattern([0, 10, 31, 14, 4])).toBe(true)
+    expect(conn1.writtenLines).toContain('L,0,10,31,14,4\n')
     expect(await adapter.sendServoPosition(120)).toBe(true)
     expect(conn1.writtenLines).toContain('M,120\n')
 
@@ -298,11 +320,19 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     expect(provider.isFresh()).toBe(true)
     expect(safetyManager.getSnapshot().isArmed).toBe(false)
 
+    expect(await adapter.armPhysicalOutputs()).toBe(true)
+    conn1.emit('K,1,1,0,0\nA,W,0,WATCHDOG\n')
+    expect(safetyManager.getSnapshot().isArmed).toBe(false)
+    expect(await adapter.sendLedPattern([0, 10, 31, 14, 4])).toBe(false)
+    expect(conn1.writtenLines.filter(line => line === 'W,1\n')).toHaveLength(2)
+
     // Re-arm, then engage STOP latch -> forwards X\n to board and blocks arming
     expect(await adapter.armPhysicalOutputs()).toBe(true)
     await provider.sendEmergencyStop()
     expect(safetyManager.getSnapshot().isStopped).toBe(true)
     expect(conn1.writtenLines).toContain('X\n')
+    expect(provider.getLatestEMG()).toBeNull()
+    await expect(provider.start()).rejects.toThrow(/STOP/)
     expect(await adapter.armPhysicalOutputs()).toBe(false)
     expect(await adapter.sendServoPosition(60)).toBe(false)
 

@@ -1,5 +1,9 @@
 # NeuroLab Handoff
 
+Stage 3 WIP - ownership released by Codex on codex/stage-3-live-emg, [draft PR 6](https://github.com/Midnight-Ramen/NeuroLab/pull/6). Base 7836c5c. Verified remote implementation checkpoint 5e1b0549200e87794ba929ec7069d6e31b46b1f5 followed by this hardware display and test update. Resolve current tip with git ls-remote origin refs/heads/codex/stage-3-live-emg. See ACCEPTANCE.md for results. Devices, Signal Lab, provider/runtime, output gates, station guidance, CI and tests changed. Original firmware and dependencies unchanged. No physical acceptance, merge or deployment.
+
+Next action: verify branch status and latest CI, then with electrodes and servo disconnected perform [authenticated bench steps](EMG_STAGE3_PLAN.md). No listed board or MICROBIT drive was available. Log only outcomes. Run npm run dev -- --host localhost --port 5174 --strictPort and open /devices. Development server left running for the operator. Earlier entries below are historical.
+
 EMG-01B physical diagnostic usability accepted on 2026-12-11. Preserve firmware and interface at `7e2725d` on `feat/emg-01b-classroom-ble`; authenticated fallback remains at `062a724`. This checkpoint changes documentation only. Start the local interface with `npm run dev -- --host localhost --port 5174 --strictPort` and open /devices. See [physical results](EMG01B_CLASSROOM.md) and [Stage 3 plan](EMG_STAGE3_PLAN.md). Next decision: approve a staff-provisioned encrypted station pilot, not open student EMG. Ownership released; no deployment.
 
 Last updated: 2026-12-10. **Milestone `EMG-01` — Stopped at Physical Hardware Validation Gate. Branch: [`feat/emg-01-spikerbit-ble`](https://github.com/Midnight-Ramen/NeuroLab/tree/feat/emg-01-spikerbit-ble).**

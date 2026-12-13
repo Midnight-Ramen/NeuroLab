@@ -109,7 +109,7 @@ const INPUT_DEVICES: DeviceEntry[] = [
     setupSteps: [
       'Flash `firmware/spikerbit/ble-diagnostic` (bench test) or `firmware/spikerbit/emg-streaming` onto micro:bit V2 via MakeCode while disconnected from skin.',
       'Insert micro:bit V2 into Spiker:bit edge connector and power strictly from 2× AA batteries (`SW3` ON; unplug USB).',
-      'Put micro:bit into BLE Pairing Mode (hold A + B + Reset, release Reset), pair in Windows Chrome, then click Connect Spiker:bit below.',
+      'Use Connect Spiker:bit or Reconnect with an existing bond. For first-time authenticated EMG pairing, hold A + B, tap Reset and pair in Windows using the board PIN. Reset once for normal operation.',
     ],
     troubleshooting: [
       'If Chrome rejects pairing after flashing new firmware, remove the cached micro:bit device in Windows Bluetooth Settings and re-pair.',
@@ -273,7 +273,9 @@ export default function DevicesPage() {
     setActiveSignalSource('spikerbit')
     const panel = document.getElementById('station-connect')
     panel?.scrollIntoView({ block: 'center' })
-    document.getElementById('station-picker')?.focus()
+    const picker = document.querySelector<HTMLButtonElement>('#station-picker:enabled')
+    const help = document.getElementById('bluetooth-unavailable')
+    ;(picker ?? help ?? panel)?.focus()
   }
 
   function handleStationChange(field: 'stationId' | 'finchLabel' | 'bluetoothSticker', value: string) {

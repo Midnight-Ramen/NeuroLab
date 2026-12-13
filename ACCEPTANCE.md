@@ -1,5 +1,7 @@
 # NeuroLab Acceptance Criteria & Verified Results
 
+Stage 3 WIP (2026-12-12). At 5e1b054, [clean Linux CI passed](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49054772747). Windows build and lint passed, unit 59/59, original audit 36/36 plus 18/18 browser runs, workflows 43 passed and two intentional single-viewport performance skips. npm audit found zero vulnerabilities. Original wizard passed 3/3 on Windows. Missing navigator.bluetooth reproduces the disabled control. Supported focus, unsupported guidance and mock GATT are separate cases. Following the hardware rate label and waveform isolation edits, Windows build and all nine targeted browser checks passed. See PR 6 for final CI. [Physical test](EMG_STAGE3_PLAN.md) still pending. No physical rate or security claim.
+
 **EMG-01B diagnostic usability: physically accepted by the hardware owner (2026-12-11)** at `7e2725d`. Direct named-device connection without student pairing; 3.8 s ready, 11.0 s first packet. First run: 96 packets; latest: 188 at 24.2 Hz, zero loss/duplicates/malformed, 31 ms RTT and LED ACK. Reconnect, power cycle, browser restart and multi-board selection passed per owner. See [full evidence and limits](EMG01B_CLASSROOM.md). Approval does not extend to physiological data, secure EMG transport or servo operation.
 
 Only checks executed directly against the verified commit state are marked as passed. Unexecuted, blocked, or deferred gates are explicitly identified.

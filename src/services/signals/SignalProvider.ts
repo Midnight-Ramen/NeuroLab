@@ -1,5 +1,6 @@
 import type {
   BandPowerResult,
+  CalibrationProfile,
   ChannelQuality,
   EEGSample,
   EMGSample,
@@ -17,6 +18,7 @@ export interface SignalStreamFrame {
   isSimulated: boolean
   eeg?: EEGSample
   emg?: EMGSample
+  hardwareCalibration?: CalibrationProfile | null
   bands?: FrequencyBandPower[]
   bandResult?: BandPowerResult
   quality: SignalQuality
