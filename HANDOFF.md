@@ -1,6 +1,10 @@
-# UI-02 WIP | integration/student-experience-rc1
+# UI-02 | integration/student-experience-rc1 | 2026-12-13
 
-Codex owns RC1 from 4617197 with Game Studio from 6a63315. Next verify final workflow run and Linux CI. No independent or physical acceptance.
+Codex released ownership for independent review. [Draft PR 11](https://github.com/Midnight-Ramen/NeuroLab/pull/11) targets feat/student-devices. Pushed implementation 97b19978d3c9ad471b9b6ca9605fec1f0c5f8a10 followed by documentation only. Resolve tip with git ls-remote origin refs/heads/integration/student-experience-rc1. No outstanding implementation edits or local test runs. Loopback preview intentionally running on 4173, 4174 and 4175.
+
+Router, Home, Devices, Game Studio, shell, Signal Lab, teaching copy, session artifact aggregation, tests, preview config and CI changed. [Integration decisions, verified results and local commands](STUDENT_EXPERIENCE_RC1.md). No new dependencies. Next independently reproduce the four-device navigation, synthetic and mock hardware transitions and game isolation at the tested commit. Original components and combined candidate need separate independent acceptance. No physical signoff, merge or deployment.
+
+## Earlier checkpoints (historical)
 
 # Student interface | feat/student-devices | 2026-12-13
 

@@ -1,6 +1,8 @@
-# UI-02 WIP | integration/student-experience-rc1
+# UI-02 | integration/student-experience-rc1 | 2026-12-13
 
-Node 24 build, lint, type-check, 77 host unit, 36 audit unit, 36 private unit and nine private bridge tests passed. Initial 58 browser passes plus two intentional skips. Exclusive browser audit initially blocked by local preview. All 18 browser audit runs then passed with exclusive port access. Final workflow rerun in progress.
+97b1997 passed type-check, lint, build, 77 host unit, 36 original audit unit, 58 browser workflows (two intentional duplicate performance skips) and 18 browser audit runs. Private checkout 6537199 passed build, 36 unit, 30 standalone and 9 bridge runs. Windows Chrome at 1366x768, 1600x900 and 1920x1080. [Clean Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49145866523) passed. [Verification scope](STUDENT_EXPERIENCE_RC1.md). Self-verification only. No physical or independent acceptance.
+
+## Earlier checkpoints (historical)
 
 # Student interface | feat/student-devices | 2026-12-13
 

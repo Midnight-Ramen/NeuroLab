@@ -1,6 +1,8 @@
-# UI-02 WIP | integration/student-experience-rc1
+# UI-02 | integration/student-experience-rc1 | 2026-12-13
 
-Keep hardware runtime, merge per-stream dropout tracking, use Signal Lab in both device simulations and retain synthetic-only game mappings.
+Retain the 4617197 hardware foundation and use 6a63315 for Game Studio. One SignalRuntime, shared Signal Lab simulations, synthetic-only game mappings, four classroom kits and no output enablement changes. [Conflict resolutions and boundaries](STUDENT_EXPERIENCE_RC1.md).
+
+## Earlier checkpoints (historical)
 
 # Student interface | feat/student-devices | 2026-12-13
 
