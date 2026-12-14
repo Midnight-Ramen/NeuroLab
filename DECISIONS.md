@@ -1,3 +1,7 @@
+# EEG-01A | 2026-12-14
+
+Stop before EEG-01B. A scanner name or eight-value decoder does not establish the exact Headband Pro model. Do not substitute four-channel Headband, Flex Pro or native SDK APIs. [Compatibility and open gates](EEG01A_COMPATIBILITY.md)
+
 # Instructor EMG bench | 2026-12-14
 
 Open instructor view: use the existing calibrated threshold latch, then require 160 ms sustained ON / 240 ms OFF on incoming samples to suppress rapid visible toggles. STOP, stale, disconnect and missing calibration blank the live display without waiting. The servo uses normalized activation times 180 with a visual transition only. Manual Testing replaces the preview while open; no hardware commands. No changes to SignalRuntime, BLE, thresholds or firmware. The isolated CI build is loopback-only, outside dist.

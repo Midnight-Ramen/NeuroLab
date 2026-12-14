@@ -51,6 +51,8 @@ Before copying any source code from Sight2Motion into NeuroLab:
 
 ## BrainBit Web SDK — License Review Required (Phase 5)
 
+EEG-01A: [manifest and distribution review](EEG01A_COMPATIBILITY.md). No BrainBit dependencies or SDK files added. Approval pending.
+
 The BrainBit Web SDK (`web-neurosdk-brainbit`) is NOT installed in Phase 1.
 
 **Required before Phase 5:**
