@@ -1,3 +1,7 @@
+# School RC1 verification | 2026-12-14
+
+School self-verification: safety, student UI and private game regressions passed. Combined candidate ready for bench, not physically or independently accepted. See [results](RC1_CODEX_VERIFICATION.md).
+
 # UI-02 | integration/student-experience-rc1 | 2026-12-13
 
 97b1997 passed type-check, lint, build, 77 host unit, 36 original audit unit, 58 browser workflows (two intentional duplicate performance skips) and 18 browser audit runs. Private checkout 6537199 passed build, 36 unit, 30 standalone and 9 bridge runs. Windows Chrome at 1366x768, 1600x900 and 1920x1080. [Clean Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49145866523) passed. [Verification scope](STUDENT_EXPERIENCE_RC1.md). Self-verification only. No physical or independent acceptance.

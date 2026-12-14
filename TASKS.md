@@ -1,3 +1,7 @@
+# School RC1 verification | 2026-12-14
+
+School RC1 software reproduction complete; hardware owner next for electrode-free Bluetooth checks. No live EEG implementation authorized. See [verification](RC1_CODEX_VERIFICATION.md).
+
 # UI-02 | integration/student-experience-rc1 | 2026-12-13
 
 Codex released UI-02 ownership after Windows verification and clean Linux CI. All four cards, device modes, public host integration and [screenshots](docs/ui02/README.md) are ready for independent review. Live BrainBit, Hummingbird and Finch control remain unavailable.

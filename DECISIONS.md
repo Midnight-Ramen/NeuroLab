@@ -1,3 +1,7 @@
+# School RC1 verification | 2026-12-14
+
+Preserve the two upstream checkpoints and test suites unchanged. Use standard bonded Bluetooth for EMG; approved open firmware is diagnostic only. Keep physical measurements out of public verification artifacts.
+
 # UI-02 | integration/student-experience-rc1 | 2026-12-13
 
 Retain the 4617197 hardware foundation and use 6a63315 for Game Studio. One SignalRuntime, shared Signal Lab simulations, synthetic-only game mappings, four classroom kits and no output enablement changes. [Conflict resolutions and boundaries](STUDENT_EXPERIENCE_RC1.md).

@@ -1,3 +1,7 @@
+# School RC1 verification | 2026-12-14
+
+School station recovered at f5d2cf9; separate private checkout 6537199. Codex released software verification ownership. No source or firmware changes. See [school verification and local launch](RC1_CODEX_VERIFICATION.md) and [pending hardware gates](RC1_HARDWARE_RECORD.md). Next: instructor flashes authenticated HEX with no electrodes or servo, then tests bonded access and unauthorized-host rejection. No merge or deployment.
+
 # UI-02 | integration/student-experience-rc1 | 2026-12-13
 
 Codex released ownership for independent review. [Draft PR 11](https://github.com/Midnight-Ramen/NeuroLab/pull/11) targets feat/student-devices. Pushed implementation 97b19978d3c9ad471b9b6ca9605fec1f0c5f8a10 followed by documentation only. Resolve tip with git ls-remote origin refs/heads/integration/student-experience-rc1. No outstanding implementation edits or local test runs. Loopback preview intentionally running on 4173, 4174 and 4175.
