@@ -1,5 +1,9 @@
 # Instructor EMG bench | 2026-12-14
 
+WIP on codex/instructor-emg-readonly from cc485fe. Codex ownership released. Instructor preview http://localhost:5185/devices#station-connect (use build commands below with rc1-live-preview and port 5185). Old 5184 preview unchanged. SpikerBitPanel.tsx, its CSS module and spikerbit.spec.ts updated for live matrix and needle. See ACCEPTANCE.md. Next: confirm large previews and Signal Lab physically; never run both previews connected. No release.
+
+## Connectivity checkpoint (historical)
+
 WIP: codex/instructor-emg-readonly, verified implementation 0327684af69b22273a939bab7165acd8d8aa930d. Codex released implementation ownership. Connectivity passed on the instructor preview; [physical evidence](RC1_HARDWARE_RECORD.md) supersedes the earlier pending notes. No app or firmware edits. Checkpoint updates coordination docs, firmware guides, SHA256SUMS and branch CI trigger/checksum verification. [Local results](ACCEPTANCE.md); check Actions on the checkpoint SHA for Linux status. Independent review and release pending. No merge or deployment.
 
 Next: instructor self-test only, no servo or students. Use [the verified HEX and procedure](firmware/spikerbit/emg-open-readonly/README.md). Existing preview http://localhost:5184/devices#station-connect. To recreate from this checkout in a fresh PowerShell with Node 24 and npm ci completed, isolate the instructor bundle from dist:

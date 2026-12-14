@@ -1,5 +1,9 @@
 # Instructor EMG bench | 2026-12-14
 
+Follow-up on cc485fe: owner observed muscle activity, completed session calibration and confirmed the small virtual LED and servo responded. No traces retained. Large live matrix and dial tested with mocked BLE only; physical confirmation and Signal Lab pending. Unencrypted instructor self-test only.
+
+## Earlier transport test
+
 **Connectivity passed, not physiological acceptance.** Hardware owner on Windows Chrome, board pizag, instructor preview localhost:5184, host 0327684, NL-SB-EMG-OPEN v1.0.0. [Exact firmware, checksum and procedure](firmware/spikerbit/emg-open-readonly/README.md). The earlier identity rejection was resolved on the instructor preview.
 
 | Physical bench check | Observation |

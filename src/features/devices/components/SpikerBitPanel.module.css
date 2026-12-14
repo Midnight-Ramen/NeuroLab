@@ -284,6 +284,60 @@
   gap: var(--space-3);
 }
 
+.source {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.source[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: white;
+}
+
+.source:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.actuatorSplit[data-live="true"] {
+  text-align: center;
+  padding-block: var(--space-3);
+}
+
+.ledGrid:has(:disabled) {
+  margin-inline: auto;
+}
+
+.ledCell:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.readout {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.actuatorSplit[data-live="true"] .servoDialBox {
+  flex-direction: column;
+}
+
+.actuatorSplit[data-live="true"] .servoGauge {
+  width: min(100%, 180px);
+  height: auto;
+  aspect-ratio: 2 / 1;
+  border-radius: 100px 100px 0 0;
+  border-width: 5px;
+  border-color: var(--color-primary);
+}
+
 .servoGauge {
   position: relative;
   width: 84px;
@@ -299,11 +353,11 @@
 
 .servoNeedle {
   position: absolute;
-  bottom: 0;
+  bottom: 4px;
   left: 50%;
   width: 3px;
-  height: 36px;
-  background: var(--color-neural-violet);
+  height: 82%;
+  background: var(--color-primary);
   transform-origin: bottom center;
   border-radius: 2px;
 }

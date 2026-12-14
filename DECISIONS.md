@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+Instructor-only matrix and gauge mirror fresh threshold and normalized activation in React, never through the command adapter. Manual preview is separate. No firmware, safety, calibration or dependency changes.
+
 Preserve the tested binary unchanged and verify SHA256SUMS on branch CI pushes. Connectivity evidence applies only to this open read-only build. Keep host and board STOP resets separate. No student security, acquisition or actuator approval follows from successful transport.
 
 Separate protocol validation from local instructor access. The compiled HEX and CODAL output match H,1,emg,1.0.0,NL-SB-EMG-OPEN,emg-env,none. Envelope E,seq,power,ms and status K,streaming,0,stopped,0 use existing framing. No physical capability or student enablement.

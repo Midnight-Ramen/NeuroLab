@@ -1,5 +1,9 @@
 # Instructor EMG bench | 2026-12-14
 
+Owner confirmed muscle response, calibration and original virtual indicators on cc485fe. New large display pending hardware verification. Baseline 24 Spiker:bit unit cases passed. Instructor build, lint and 12 mocked Spiker:bit Chrome cases passed at three sizes. Queued STOP on localhost had two origin failures and one disabled-arm timeout; unchanged tests passed 3/3 on expected 127.0.0.1. No gate relaxed. Full suite delegated to branch CI; no independent acceptance.
+
+## Connectivity checkpoint (historical)
+
 **Only the instructor connectivity gate passed.** [Hardware record](RC1_HARDWARE_RECORD.md): 3.2 s direct Chrome, no Windows pairing/PIN, 24.2 Hz BLE, 1,491 packets, zero reported loss/duplicates/malformed, X latch, explicit O recovery, + disconnect, O reconnect, physical outputs disabled. Unencrypted. Muscle acquisition and calibration pending.
 
 0327684 implementation unchanged: Windows Node 24.15.0 type-check, lint, 82/82 Vitest, default production build passed; npm audit 0 vulnerabilities. Chrome spikerbit.spec.ts 12/12 default and 12/12 instructor preview (mock BLE, 1366/1600/1920). Desktop and repository HEX SHA-256 matched. Full browser/audit suites not rerun locally; Linux status tracked in Actions. No independent release acceptance.

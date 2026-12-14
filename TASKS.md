@@ -1,5 +1,9 @@
 # Instructor EMG bench | 2026-12-14
 
+Live virtual output UI implemented on codex/instructor-emg-readonly; ownership released. Next: instructor check of large indicators and Signal Lab, separate watchdog verification. No physical outputs or student testing.
+
+## Connectivity checkpoint (historical)
+
 codex/instructor-emg-readonly: connectivity checkpoint complete, Codex ownership released. [Physical record](RC1_HARDWARE_RECORD.md). Next owner action: private battery-only instructor muscle response and rest/flex calibration, then virtual outputs and Signal Lab. Watchdog bench test separate. No student use, actuator testing or release.
 
 ## Prior checkpoints (historical)
