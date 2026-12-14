@@ -1,5 +1,11 @@
 # Instructor EMG bench | 2026-12-14
 
+**Current WIP, codex/instructor-emg-readonly.** Physical milestone recorded first at 424570aa71331c6629937c38b607726950a4f8d6. Follow-up changes SpikerBitPanel.tsx, CSS module, spikerbit.spec.ts, isolated Playwright config, tsconfig, branch CI and coordination docs. See ACCEPTANCE.md for results. No firmware or dependency change. Ownership released for hardware retest, no merge or deployment.
+
+Current instructor preview: http://localhost:5187/devices#station-connect (supersedes 5184/5185). To recreate, use the PowerShell instructions below substituting rc1-emg-final and port 5187. Stop and disconnect any older tab first. Recalibrate once per new stream. See RC1_HARDWARE_RECORD.md for pending flicker and Signal Lab checks. Keep unencrypted signals instructor-only; no recordings.
+
+**BrainBit connectivity preparation only:** after authorization, confirm exact headband model and firmware, supported browser/OS and official SDK licensing, BLE transport and available documented APIs. Start with discovery, station identification, connect/disconnect and power-cycle recovery on one unit, then test nearby units. Require signal provenance, stale/disconnected handling and local-only read-only operation before EEG work. No SDK installed or implementation started. No joint Spiker:bit testing or physical outputs.
+
 **Physical milestone passed (owner, 2026-12-14):** actual wireless muscle acquisition, successful rest and flex calibration, responsive normalized activation, muscle-controlled virtual LED and proportional virtual servo. Tested on cc485fe with unchanged NL-SB-EMG-OPEN v1.0.0 (unencrypted instructor self-test only). No physical actuator, student use, Signal Lab hardware continuity or revised UI acceptance implied.
 
 ## Earlier notes

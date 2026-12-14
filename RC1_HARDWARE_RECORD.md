@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+**UI follow-up:** Owner reported rapid LED toggling on the initial large display (5185). Threshold crossings are a possible cause, not proven. Retest the revised display on 5187: verify a steady rest and sustained flex, release, proportional angle, manual preview closure, then use the same tab's Signal Lab link and vary flex without restarting or recalibrating. Confirm STOP and disconnect clear the indicators. No physical confirmation of the revised UI or Signal Lab yet. Use only two AA cells, no USB, mains or servo, private instructor only.
+
 **Physical milestone passed (owner, 2026-12-14):** actual wireless muscle acquisition, successful rest and flex calibration, responsive normalized activation, muscle-controlled virtual LED and proportional virtual servo. Tested on cc485fe with unchanged NL-SB-EMG-OPEN v1.0.0 (unencrypted instructor self-test only). No physical actuator, student use, Signal Lab hardware continuity or revised UI acceptance implied.
 
 ## Earlier notes

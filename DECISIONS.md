@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+Open instructor view: use the existing calibrated threshold latch, then require 160 ms sustained ON / 240 ms OFF on incoming samples to suppress rapid visible toggles. STOP, stale, disconnect and missing calibration blank the live display without waiting. The servo uses normalized activation times 180 with a visual transition only. Manual Testing replaces the preview while open; no hardware commands. No changes to SignalRuntime, BLE, thresholds or firmware. The isolated CI build is loopback-only, outside dist.
+
 Instructor-only matrix and gauge mirror fresh threshold and normalized activation in React, never through the command adapter. Manual preview is separate. No firmware, safety, calibration or dependency changes.
 
 Preserve the tested binary unchanged and verify SHA256SUMS on branch CI pushes. Connectivity evidence applies only to this open read-only build. Keep host and board STOP resets separate. No student security, acquisition or actuator approval follows from successful transport.

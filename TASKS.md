@@ -1,6 +1,6 @@
 # Instructor EMG bench | 2026-12-14
 
-Codex owns instructor display refinement and continuity checks on codex/instructor-emg-readonly from beed9a0.
+Instructor refinement and mocked continuity complete, codex/instructor-emg-readonly. Codex ownership released. Owner retest on 5187: stability, release, Signal Lab continuity. Physical watchdog verification separate. BrainBit discovery checklist in HANDOFF.md, planning only pending authorization.
 
 ## Earlier notes
 

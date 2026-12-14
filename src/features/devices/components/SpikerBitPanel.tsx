@@ -37,6 +37,27 @@ const subscribeDiag = signalRuntime.spikerBit.subscribeDiagnostics
 const getDiagSnapshot = signalRuntime.spikerBit.getDiagnostics
 const subscribeOutput = spikerBitOutputAdapter.subscribe
 const getOutputSnapshot = spikerBitOutputAdapter.getState
+
+// Require sustained hysteresis changes on fresh samples, never a delayed timer.
+// This affects the instructor's display only, not the signal or physical commands.
+function useStableLed(sample: { timestamp: number; thresholdActive: boolean } | null) {
+  const [lit, setLit] = useState(false)
+  const pendingSince = useRef<number | null>(null)
+  useEffect(() => {
+    if (!sample || sample.thresholdActive === lit) {
+      pendingSince.current = null
+      if (!sample) setLit(false)
+      return
+    }
+    pendingSince.current ??= sample.timestamp
+    if (sample.timestamp - pendingSince.current >= (lit ? 240 : 160)) {
+      pendingSince.current = null
+      setLit(sample.thresholdActive)
+    }
+  }, [sample, lit])
+  return !!sample && lit
+}
+
 export function SpikerBitPanel() {
   const diag = useSyncExternalStore(subscribeDiag, getDiagSnapshot)
   const [saved, setSaved] = useState(readBoard)
@@ -184,20 +205,28 @@ export function SpikerBitPanel() {
   const isEmgVariant = diag.handshake?.variant === 'emg'
   const openBench = diag.handshake?.deviceId === OPEN_EMG_ID
   const isStreamingEmg = !isStopped && isConnected && diag.streaming && isEmgVariant && signalRuntime.spikerBit.isFresh()
-  const activationPct = isStreamingEmg ? Math.round((latestSample?.normalizedActivation ?? 0) * 100) : 0
   const [manualPreview, setManualPreview] = useState(false)
-  const liveView = openBench && !manualPreview
-  const liveSample = isStreamingEmg && !diag.fwStopped ? latestSample : null
-  const liveAngle = Math.round(activationPct * 1.8)
+  const canPreview = openBench && isStreamingEmg && !diag.fwStopped
+  const manual = canPreview && manualPreview
+  const liveView = openBench && !manual
+  const liveSample = isStreamingEmg && !diag.fwStopped && (!openBench || calibration) ? latestSample : null
+  const activationPct = Math.round((liveSample?.normalizedActivation ?? 0) * 100)
+  const liveAngle = Math.round((liveSample?.normalizedActivation ?? 0) * 180)
+  const ledOn = useStableLed(openBench ? liveSample : null)
   // Presentation only: never write live values into the manual command buffer.
   const previewMask = liveView
-    ? (liveSample?.thresholdActive ? LED_PRESETS.Heart : LED_PRESETS.Clear)
+    ? (ledOn ? LED_PRESETS.Heart : LED_PRESETS.Clear)
     : output.virtualLedMask
   const previewAngle = liveView ? (liveSample ? liveAngle : null) : output.virtualServoDeg
 
   useEffect(() => {
-    if (!openBench || isStopped || diag.fwStopped) setManualPreview(false)
-  }, [openBench, isStopped, diag.fwStopped])
+    if (!canPreview) setManualPreview(false)
+    if ((openBench && !manual) || (manualPreview && !canPreview)) {
+      spikerBitOutputAdapter.setVirtualLedMask(LED_PRESETS.Clear)
+      spikerBitOutputAdapter.setVirtualServoAngle(0)
+      setServoAngleInput(0)
+    }
+  }, [canPreview, openBench, manual, manualPreview])
 
   useEffect(() => {
     if (!isStreamingEmg) {
@@ -340,6 +369,39 @@ export function SpikerBitPanel() {
     spikerBitOutputAdapter.setVirtualLedMask(next)
   }
 
+  const ledPatterns = (
+    <div className={styles.ledPresetBar}>
+      {Object.entries(LED_PRESETS).map(([label, mask]) => (
+        <Button
+          key={label}
+          variant="outline"
+          size="sm"
+          onClick={() => spikerBitOutputAdapter.setVirtualLedMask(mask)}
+        >
+          {label}
+        </Button>
+      ))}
+    </div>
+  )
+  const servoControl = (
+    <label className={[styles.sliderLabel, styles.servoSlider].join(' ')}>
+      <span>Test Servo Position ({servoAngleInput}°)</span>
+      <input
+        type="range"
+        aria-label="Virtual and test servo angle"
+        min="0"
+        max="180"
+        step="5"
+        value={servoAngleInput}
+        onChange={e => {
+          const deg = Number(e.target.value)
+          setServoAngleInput(deg)
+          spikerBitOutputAdapter.setVirtualServoAngle(deg)
+        }}
+      />
+    </label>
+  )
+
   return (
     <section className={styles.panel} aria-label="Spiker:bit Wireless BLE Testing Console">
       {openBench && <strong role="alert">Instructor only: unencrypted EMG. No students. Virtual outputs only.</strong>}
@@ -465,14 +527,14 @@ export function SpikerBitPanel() {
 
           <div className={styles.meterRow}>
             <span className={styles.meterLabel}>Normalized Flex</span>
-            <div className={styles.meterTrack} role="progressbar" aria-valuenow={activationPct} aria-valuemin={0} aria-valuemax={100}>
+            <div className={styles.meterTrack} role="progressbar" aria-label="Normalized Flex" aria-valuenow={activationPct} aria-valuemin={0} aria-valuemax={100}>
               <div className={styles.meterFill} style={{ width: `${activationPct}%` }} />
               <span className={styles.meterMarker} style={{ left: `${Math.round(thresholdNorm * 100)}%` }} />
             </div>
-            <span className={styles.meterValue}>{isStreamingEmg ? activationPct + '%' : '--'}</span>
+            <span className={openBench ? styles.activation : styles.meterValue}>{isStreamingEmg && (!openBench || liveSample) ? activationPct + '%' : '--'}</span>
           </div>
 
-          {isStreamingEmg && latestSample && (
+          {!openBench && isStreamingEmg && latestSample && (
             <div className={styles.controlsRow} aria-label="Live virtual outputs">
               <Badge variant={latestSample.thresholdActive ? 'emg' : 'disconnected'} size="sm">
                 Virtual LED {latestSample.thresholdActive ? 'ON' : 'OFF'}
@@ -589,21 +651,12 @@ export function SpikerBitPanel() {
         {/* Right: Virtual LED / Servo & Gated Physical Outputs */}
         <div className={styles.card}>
           <div className={styles.cardTitleRow}>
-            <h3 className={styles.cardTitle}>{openBench ? 'Virtual LED and servo' : 'LED and servo controls'}</h3>
+            <h3 className={styles.cardTitle}>{openBench ? manual ? 'Manual preview' : 'Virtual outputs' : 'LED and servo controls'}</h3>
             <Badge variant={output.physicalPermitted ? 'safety' : 'connected'} size="sm">
               {isStopped ? 'STOP Latched' : output.physicalPermitted ? 'Physical Armed' : 'Safe (Read-Only)'}
             </Badge>
           </div>
 
-          {openBench && (
-            <div className={styles.actions} role="group" aria-label="Virtual output source">
-              <button type="button" className={styles.source} aria-pressed={liveView}
-                onClick={() => setManualPreview(false)}>Live EMG</button>
-              <button type="button" className={styles.source} aria-pressed={manualPreview}
-                disabled={isStopped || diag.fwStopped}
-                onClick={() => setManualPreview(true)}>Manual preview</button>
-            </div>
-          )}
           <div className={styles.actuatorSplit} data-live={liveView}>
             <div>
               <div className={styles.ledGrid} role="group" aria-label="Virtual 5x5 LED matrix">
@@ -626,20 +679,9 @@ export function SpikerBitPanel() {
               </div>
               {liveView ? (
                 <strong className={styles.readout}>
-                  {liveSample ? (liveSample.thresholdActive ? 'LED on' : 'LED off') : 'No live signal'}
+                  {liveSample ? (ledOn ? 'Virtual LED ON' : 'Virtual LED OFF') : canPreview ? 'Calibrate first' : 'Idle'}
                 </strong>
-              ) : <div className={styles.ledPresetBar}>
-                {Object.entries(LED_PRESETS).map(([label, mask]) => (
-                  <Button
-                    key={label}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => spikerBitOutputAdapter.setVirtualLedMask(mask)}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>}
+              ) : !openBench && ledPatterns}
             </div>
 
             <div>
@@ -659,26 +701,20 @@ export function SpikerBitPanel() {
                 </div>
               </div>
 
-              {!liveView && <label className={[styles.sliderLabel, styles.servoSlider].join(' ')}>
-                <span>Test Servo Position ({servoAngleInput}°)</span>
-                <input
-                  type="range"
-                  aria-label="Virtual and test servo angle"
-                  min="0"
-                  max="180"
-                  step="5"
-                  value={servoAngleInput}
-                  onChange={e => {
-                    const deg = Number(e.target.value)
-                    setServoAngleInput(deg)
-                    spikerBitOutputAdapter.setVirtualServoAngle(deg)
-                  }}
-                />
-              </label>}
+              {!openBench && servoControl}
             </div>
           </div>
 
-          <div className={styles.physicalBox}>
+          {canPreview && (
+            <details open={manual} onToggle={event => setManualPreview(event.currentTarget.open)}>
+              <summary>Manual Testing</summary>
+              <div className={styles.controlsRow}>
+                {ledPatterns}
+                {servoControl}
+              </div>
+            </details>
+          )}
+          <div className={styles.physicalBox} hidden={openBench}>
             <div className={styles.actions}>
               <Button
                 variant={isArmed ? 'danger' : 'secondary'}
@@ -693,7 +729,7 @@ export function SpikerBitPanel() {
                 variant="outline"
                 size="sm"
                 onClick={() => void spikerBitOutputAdapter.sendLedPattern(output.virtualLedMask)}
-                disabled={!isConnected || isStopped || (isEmgVariant && !output.physicalPermitted)}
+                disabled={openBench || !isConnected || isStopped || (isEmgVariant && !output.physicalPermitted)}
               >
                 Send LED to Board
               </Button>
@@ -701,7 +737,7 @@ export function SpikerBitPanel() {
                 variant="outline"
                 size="sm"
                 onClick={() => void spikerBitOutputAdapter.sendServoPosition(servoAngleInput)}
-                disabled={!servoBench || !output.physicalPermitted}
+                disabled={openBench || !servoBench || !output.physicalPermitted}
               >
                 Move Servo (P0)
               </Button>
@@ -751,20 +787,23 @@ export function SpikerBitPanel() {
               <div className={styles.calStatus} role="status">{output.lastBlockedReason}</div>
             )}
 
-            {diag.recentLogs.length > 0 && (
+          </div>
+          {!openBench && diag.recentLogs.length > 0 && (
               <ul className={styles.logList} aria-label="Spiker:bit protocol diagnostics log">
                 {diag.recentLogs.slice(0, 6).map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
               </ul>
             )}
-          </div>
         </div>
       </div>
 
       {/* Dedicated Chrome BLE UART Diagnostics: GATT Enumeration, Packet Visualizer, Bidirectional Test & Troubleshooter */}
       <details>
         <summary>Bluetooth diagnostics and troubleshooting</summary>
+        {openBench && <ul className={styles.logList} aria-label="Spiker:bit protocol diagnostics log">
+          {diag.recentLogs.slice(0, 6).map((item, idx) => <li key={idx}>{item}</li>)}
+        </ul>}
           {!isConnected && (
             <select
               aria-label="BLE discovery filter mode"
