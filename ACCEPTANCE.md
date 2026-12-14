@@ -1,3 +1,7 @@
+# EEG-01A | 2026-12-14
+
+Hardware owner reports three eight-channel units received. No physical tests attempted. Windows type-check and 82/82 baseline unit tests passed; four registry artifacts verified against SHA-512 and inspected statically. Documentation only. Full tests delegated to branch CI. [Compatibility and open gates](EEG01A_COMPATIBILITY.md)
+
 # Instructor EMG bench | 2026-12-14
 
 CI 49411530239 at 3adcf13 failed three standard-build rejection tests because the role selector excluded hidden controls. Fresh standard Vite build: corrected tests passed 3/3 on Windows Chrome, checking rejected identity, hidden AND disabled arm, no arm or stream command. Application unchanged. See subsequent branch CI for clean Linux results.

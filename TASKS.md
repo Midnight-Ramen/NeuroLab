@@ -1,3 +1,7 @@
+# EEG-01A | 2026-12-14
+
+EEG-01A investigation complete; EEG-01B blocked. Codex released ownership on feat/eeg-01-brainbit-integration from be2f38f12715a7cfa4840e54f96a2272bc9e1189. [Report and vendor request](EEG01A_COMPATIBILITY.md). Await official product mapping, browser lifecycle and terms before diagnostic work. No SDK, firmware, dependencies, UI or dev server changes. See ACCEPTANCE.md for checks. No hardware test, merge or deploy.
+
 # Instructor EMG bench | 2026-12-14
 
 Instructor refinement and mocked continuity complete, codex/instructor-emg-readonly. Codex ownership released. Owner retest on 5187: stability, release, Signal Lab continuity. Physical watchdog verification separate. BrainBit discovery checklist in HANDOFF.md, planning only pending authorization.

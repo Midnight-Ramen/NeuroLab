@@ -2,7 +2,7 @@
 
 ## Deployment Status (Updated Dec 2026)
 
-- **BrainBit Headband Pro (3 units):** Shipped — direct Windows Chrome Web Bluetooth integration scheduled for **Phase 5**.
+- **BrainBit Headband Pro (3 units):** Received. [EEG-01A compatibility blocker](EEG01A_COMPATIBILITY.md).
 - **Primary EMG Platform:** **Backyard Brains Spiker:bit** (amended from SparkFun MyoWare) — **Phase 6** (`SpikerBitProvider` + compatible micro:bit BLE firmware + onboard `P0` servo capability).
 - **BirdBrain Robotics (Hummingbird Bit & Finch 2):** Preserved via **BlueBird Connector** (`http://127.0.0.1:30061`) in **Phase 4**.
 - **BlueBird Independence:** Spiker:bit **does not** use or require BirdBrain BlueBird Connector.
@@ -15,14 +15,14 @@
 
 | Property | Value |
 |---|---|
-| Units | 3 classroom units (shipped) |
+| Units | 3 classroom units received, not tested |
 | EEG Channels | 8 |
 | Sample Rate | 250 Hz |
-| Connection | Direct Web Bluetooth (Windows Chrome 70+) |
-| SDK | `web-neurosdk-brainbit` (not installed until Phase 5) |
+| Connection | Windows Chrome Web Bluetooth planned, pairing requirements unverified |
+| SDK | Legacy four-channel package rejected. Candidate @neurosdk2/websdk 1.0.1 not verified or installed. |
 | Developer Resources | `https://sdk.brainbit.com/`, `https://sdk.brainbit.com/web-quickstart/`, `https://gitlab.com/brainbit-inc/brainbit-web` |
 
-**Confirmed by vendor (written):**
+**Previously reported vendor correspondence, not verified against a delivered Web SDK:**
 - Web Bluetooth SDK support for all 8 EEG channels
 - Real-time raw EEG streaming
 - Precalculated frequency band access
