@@ -181,6 +181,7 @@ export function SpikerBitPanel() {
 
   const isConnected = diag.connectionState === 'connected'
   const isEmgVariant = diag.handshake?.variant === 'emg'
+  const openBench = diag.handshake?.deviceId === 'NL-SB-EMG-OPEN'
   const isStreamingEmg = !isStopped && isConnected && diag.streaming && isEmgVariant && signalRuntime.spikerBit.isFresh()
   const activationPct = isStreamingEmg ? Math.round((latestSample?.normalizedActivation ?? 0) * 100) : 0
 
@@ -215,7 +216,7 @@ export function SpikerBitPanel() {
       station: {sticker:saved?.sticker, deviceId:saved?.deviceId, reconnect} })) {
       setElapsed((performance.now() - started) / 1000)
       const selected = getDiagSnapshot()
-      if (selected.handshake?.deviceId === 'NL-SB-DIAG-OPEN') rememberSelection()
+      if (selected.handshake?.deviceId === 'NL-SB-DIAG-OPEN' || selected.handshake?.deviceId === 'NL-SB-EMG-OPEN') rememberSelection()
     }
   }
 
@@ -327,6 +328,7 @@ export function SpikerBitPanel() {
 
   return (
     <section className={styles.panel} aria-label="Spiker:bit Wireless BLE Testing Console">
+      {openBench && <strong role="alert">Instructor only: unencrypted EMG. No students. Virtual outputs only.</strong>}
       <div className={styles.station} id="station-connect" tabIndex={-1}>
         <div>
           <strong>{!isConnected ? '1. Select your station board' : !confirmed && saved?.deviceId !== diag.deviceId ? '2. Verify the board' : '3. Start streaming'}</strong>
@@ -651,7 +653,7 @@ export function SpikerBitPanel() {
                 variant={isArmed ? 'danger' : 'secondary'}
                 size="sm"
                 onClick={() => void handleTogglePhysicalArm()}
-                disabled={!isArmed && (!isStreamingEmg || calStage !== 'idle')}
+                disabled={!isArmed && (openBench || !isStreamingEmg || calStage !== 'idle')}
               >
                 <Shield size={14} />
                 {isArmed ? 'Disarm Physical Outputs' : 'Arm Physical Outputs'}
@@ -743,7 +745,7 @@ export function SpikerBitPanel() {
               <option value="all">Discovery: All BLE UART Devices (Debug)</option>
             </select>
           )}
-        <p>Use authenticated EMG firmware for muscle activity. Diagnostic builds send counters only. Calibration lasts for this stream.</p>
+        <p>Use authenticated firmware for student EMG. Diagnostic builds send counters only. Calibration lasts for this stream.</p>
         <p>Web Bluetooth UART (NL-SB1 v1) for micro:bit V2 and Spiker:bit. P1 reads EMG and P0 controls the servo.</p>
       <div className={styles.diagGrid}>
         <section className={styles.card} aria-label="Chrome BLE GATT Service Enumeration">

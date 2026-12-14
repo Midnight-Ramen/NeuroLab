@@ -359,7 +359,8 @@ export class SpikerBitProvider implements EMGSignalProvider {
   canControlPhysicalOutputs(): boolean {
     return (
       this.canStreamEmg() &&
-      this.diagState.handshake?.servoPin === 'P0' &&
+      this.diagState.handshake?.deviceId === VALID_DEVICE_IDS.emg &&
+      this.diagState.handshake.servoPin === 'P0' &&
       this.diagState.handshake?.capabilities.includes('servo-p0') === true
     )
   }
@@ -768,7 +769,8 @@ export class SpikerBitProvider implements EMGSignalProvider {
       }
       const diagnostic = this.diagState.handshake?.variant === 'diag' && this.diagState.streaming
       if (this.armRequested && !this.isFresh()) safetyManager.disarm('EMG stream stale')
-      if (diagnostic || (this.isFresh() && this.diagState.fwArmed && safetyManager.isOutputPermitted())) {
+      const bench = this.diagState.handshake?.deviceId === 'NL-SB-EMG-OPEN' && this.isFresh()
+      if (bench || diagnostic || (this.isFresh() && this.diagState.fwArmed && safetyManager.isOutputPermitted())) {
         void this.sendPing().catch(() => undefined)
       }
     }, KEEPALIVE_INTERVAL_MS)
@@ -863,8 +865,13 @@ export class SpikerBitProvider implements EMGSignalProvider {
       const h = msg.handshake
       const expectedId = VALID_DEVICE_IDS[h.variant]
       const validVersion = h.protocolVersion === SPIKERBIT_PROTOCOL_VERSION
-      const validIdentity = h.deviceId === expectedId || (h.variant === 'diag' && ['NL-SB-DIAG-JW','NL-SB-DIAG-OPEN'].includes(h.deviceId))
-      const validPin = h.variant === 'diag' ? h.servoPin === 'none' : h.servoPin === 'P0'
+      const bench = h.variant === 'emg' && h.deviceId === 'NL-SB-EMG-OPEN'
+      const localBench = bench && import.meta.env.VITE_INSTRUCTOR_EMG === '1' &&
+        ['localhost', '127.0.0.1'].includes(location.hostname) &&
+        h.capabilities.length === 1 && h.capabilities[0] === 'emg-env'
+      const validIdentity = localBench || h.deviceId === expectedId ||
+        (h.variant === 'diag' && ['NL-SB-DIAG-JW','NL-SB-DIAG-OPEN'].includes(h.deviceId))
+      const validPin = h.variant === 'diag' || bench ? h.servoPin === 'none' : h.servoPin === 'P0'
 
       if (!validVersion || !validIdentity || !validPin || (h.variant === 'emg' && !h.capabilities.includes('emg-env'))) {
         const reason = !validVersion

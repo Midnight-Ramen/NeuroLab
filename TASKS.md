@@ -1,3 +1,7 @@
+# Instructor EMG bench | 2026-12-14
+
+Codex completed instructor-only read-only bench preparation; ownership released. Physical verification pending. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+
 # School RC1 verification | 2026-12-14
 
 School RC1 software reproduction complete; hardware owner next for electrode-free Bluetooth checks. No live EEG implementation authorized. See [verification](RC1_CODEX_VERIFICATION.md).

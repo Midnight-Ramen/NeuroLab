@@ -1,3 +1,7 @@
+# Instructor EMG bench | 2026-12-14
+
+Instructor open variant: HEX compiled and copied. Physical discovery, timing, watchdog, STOP and acquisition pending. This separate experiment cannot satisfy the authenticated security gate below. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+
 # RC1 school bench | 2026-12-14
 
 Host f5d2cf9609fb99788f4a819143fcf374bea5cc9f. Operator: hardware owner. No student identifiers, biosignal traces or screenshots of real measurements in this record. Enter pass/fail, timings, packet statistics and exceptions only.

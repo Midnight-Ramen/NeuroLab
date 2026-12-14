@@ -1,3 +1,7 @@
+# Instructor EMG bench | 2026-12-14
+
+Open BLE permitted only for a separate instructor self-test. No pairing, encryption requirement or actuator implementation. Normal builds reject this identity. No change to student security requirements. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+
 # School RC1 verification | 2026-12-14
 
 Preserve the two upstream checkpoints and test suites unchanged. Use standard bonded Bluetooth for EMG; approved open firmware is diagnostic only. Keep physical measurements out of public verification artifacts.

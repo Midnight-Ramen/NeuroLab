@@ -529,6 +529,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
             <AlertTriangle size={15} />
             <div>
               <strong>Spiker:bit Hardware BLE Mode.</strong> Use two AA batteries only. Unplug USB before attaching electrodes.
+              {spikerDiag.handshake?.deviceId === 'NL-SB-EMG-OPEN' && <strong> Instructor only: unencrypted EMG. No students.</strong>}
               Recording and export are off. Calibrate in Devices.
             </div>
           </div>

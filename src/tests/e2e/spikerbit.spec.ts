@@ -75,8 +75,9 @@ test('unsupported browsers keep Connect disabled and focus accessible Bluetooth 
   await expect(page.getByText(/Web Bluetooth API is unavailable/)).toBeFocused()
 })
 
-test('mock authenticated variant streams a local envelope through Devices and Signal Lab', async ({ page }) => {
-  await page.addInitScript(() => {
+for (const bench of [false, true]) {
+test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local envelope through Devices and Signal Lab`, async ({ page }) => {
+  await page.addInitScript((bench) => {
     const tx = Object.assign(new EventTarget(), {
       startNotifications: async () => {}, stopNotifications: async () => {},
       value: new DataView(new ArrayBuffer(0)),
@@ -91,7 +92,8 @@ test('mock authenticated variant streams a local envelope through Devices and Si
       async writeValueWithResponse(data: ArrayBuffer) {
         const cmd = new TextDecoder().decode(data).trim()
         const root = document.documentElement
-        if (cmd === 'I') emit('H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0')
+        if (cmd === 'I') emit(bench ? 'H,1,emg,1.0.0,NL-SB-EMG-OPEN,emg-env,none' : 'H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0')
+        if (cmd.startsWith('P,')) root.dataset.ping = 'yes'
         if (cmd === 'S,1') {
           root.dataset.starts = String(Number(root.dataset.starts ?? 0) + 1)
           timer = window.setInterval(() => {
@@ -111,13 +113,18 @@ test('mock authenticated variant streams a local envelope through Devices and Si
       gatt: { connect: async () => ({ connected: true, getPrimaryService: async () => service }) },
     })
     Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device } })
-  })
+  }, bench)
   await page.goto('/devices')
   await page.getByRole('button', { name: /^Spiker:bit Muscle/ }).click()
   const button = (name: RegExp) => page.getByRole('button', { name })
   const root = page.locator('html')
   await button(/^Connect Spiker:bit$/).click()
-  await button(/matches my board/).click()
+  if (bench && process.env.VITE_INSTRUCTOR_EMG !== '1') {
+    await expect(page.getByText(/Unrecognized firmware identity/).first()).toBeVisible()
+    await expect(button(/^Arm Physical Outputs$/)).toBeDisabled()
+    return
+  }
+  if (!bench) await button(/matches my board/).click()
   await button(/^Start Stream$/).click()
   await button(/Capture Rest/).click()
   await expect(page.getByText(/Rest captured/)).toBeVisible()
@@ -128,12 +135,21 @@ test('mock authenticated variant streams a local envelope through Devices and Si
   await expect(page.getByText('50%', { exact: true })).toBeVisible()
   await expect(page.getByText('Virtual LED ON')).toBeVisible()
   await expect(root).not.toHaveAttribute('data-armed')
+  if (bench) {
+    await expect(page.getByText(/Instructor only: unencrypted/)).toBeVisible()
+    await expect(button(/^Arm Physical Outputs$/)).toBeDisabled()
+    await expect(button(/Send LED to Board/)).toBeDisabled()
+    await expect(button(/Move Servo/)).toBeDisabled()
+    await expect(root).toHaveAttribute('data-ping', 'yes')
+    await expect(root).not.toHaveAttribute('data-led')
+  } else {
   await button(/^Arm Physical Outputs$/).click()
   await button(/^Heart$/).click()
   await button(/Send LED to Board/).click()
   await expect(root).toHaveAttribute('data-led', /^L,/)
   await expect(button(/Move Servo/)).toBeDisabled()
   await button(/Disarm Physical Outputs/).click()
+  }
   await page.locator('a[href="/signal-lab"]').first().click()
   await expect(page.getByLabel('Input Source')).toHaveValue('spikerbit')
   await expect(page.getByText('50.0%', { exact: true }).first()).toBeVisible()
@@ -151,3 +167,4 @@ test('mock authenticated variant streams a local envelope through Devices and Si
   await expect(root).toHaveAttribute('data-starts','1')
   await expect(root).not.toHaveAttribute('data-servo')
 })
+}

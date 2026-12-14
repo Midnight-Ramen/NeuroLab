@@ -1,3 +1,7 @@
+# Instructor EMG bench | 2026-12-14
+
+Both builds and lint passed, 77 unit, 15 focused instructor-build browser and 3 default-build rejection checks passed across all three laptop sizes. Mock BLE only. Full RC1 and private game suites not repeated. No independent or physical acceptance. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+
 # School RC1 verification | 2026-12-14
 
 School self-verification: safety, student UI and private game regressions passed. Combined candidate ready for bench, not physically or independently accepted. See [results](RC1_CODEX_VERIFICATION.md).

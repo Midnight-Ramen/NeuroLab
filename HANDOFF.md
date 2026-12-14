@@ -1,3 +1,7 @@
+# Instructor EMG bench | 2026-12-14
+
+Branch codex/instructor-emg-readonly from 1425e6a. Codex released ownership. Added separate firmware, provider validation, warnings and browser cases. See ACCEPTANCE.md. Next: electrode-free flash and Chrome discovery on localhost:5184, then validate STOP before body contact. No deployment. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+
 # School RC1 verification | 2026-12-14
 
 School station recovered at f5d2cf9; separate private checkout 6537199. Codex released software verification ownership. No source or firmware changes. See [school verification and local launch](RC1_CODEX_VERIFICATION.md) and [pending hardware gates](RC1_HARDWARE_RECORD.md). Next: instructor flashes authenticated HEX with no electrodes or servo, then tests bonded access and unauthorized-host rejection. No merge or deployment.
