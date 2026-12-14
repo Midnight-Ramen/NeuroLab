@@ -1,8 +1,17 @@
 # Instructor EMG bench | 2026-12-14
 
-Owner observed Chrome connection and NL-SB-EMG-OPEN identity rejection. Actual origin and full UART capture unavailable. Retry on marked local instructor preview pending; no physical acquisition claimed.
+**Connectivity passed, not physiological acceptance.** Hardware owner on Windows Chrome, board pizag, instructor preview localhost:5184, host 0327684, NL-SB-EMG-OPEN v1.0.0. [Exact firmware, checksum and procedure](firmware/spikerbit/emg-open-readonly/README.md). The earlier identity rejection was resolved on the instructor preview.
 
-Instructor open variant: HEX compiled and copied. Physical discovery, timing, watchdog, STOP and acquisition pending. This separate experiment cannot satisfy the authenticated security gate below. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+| Physical bench check | Observation |
+| --- | --- |
+| Direct picker | Ready in 3.2 s without Windows pairing or PIN. |
+| Explicit start | Up arrow, 24.2 Hz BLE during streaming. Picker-to-first-packet 42.5 s includes operator wait before Start, not start latency. |
+| Final counters | 1,491 received; zero reported lost, duplicate or malformed packets. These counters do not establish signal quality. |
+| Emergency STOP | Matrix X, stream idle, 0.0 Hz, Start disabled. Host reset alone left X. Reset Board STOP changed X to O (idle). |
+| Disconnect during streaming | Arrow to O then advertising (+); reconnect returned to O without automatic streaming. |
+| Outputs | Physical controls disabled, P0 disabled. Board glyphs indicate status only. No actuator test. |
+
+Next: private instructor-only muscle response, rest/flex calibration, normalized activation, virtual outputs and Signal Lab. No student use: unencrypted, unauthenticated BLE. Physical watchdog timeout and authenticated security gates remain unverified by this run. No recording or uploading traces. The separate authenticated baseline below is unchanged.
 
 # RC1 school bench | 2026-12-14
 

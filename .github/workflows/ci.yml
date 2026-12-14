@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, 'feat/phase-02-signal-lab']
   push:
-    branches: ['integration/student-experience-rc1', 'feat/**', 'fix/**', 'codex/stage-3-live-emg']
+    branches: ['integration/student-experience-rc1', 'feat/**', 'fix/**', 'codex/stage-3-live-emg', 'codex/instructor-emg-readonly']
 
 jobs:
   verify:
@@ -13,6 +13,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Verify instructor bench HEX
+        working-directory: firmware/spikerbit/emg-open-readonly
+        run: sha256sum --check SHA256SUMS
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'

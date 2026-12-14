@@ -1,6 +1,8 @@
 # Instructor EMG bench | 2026-12-14
 
-Instructor identity handling verified in software. Next: operator retry on instructor preview, no electrodes or servo.
+codex/instructor-emg-readonly: connectivity checkpoint complete, Codex ownership released. [Physical record](RC1_HARDWARE_RECORD.md). Next owner action: private battery-only instructor muscle response and rest/flex calibration, then virtual outputs and Signal Lab. Watchdog bench test separate. No student use, actuator testing or release.
+
+## Prior checkpoints (historical)
 
 Codex completed instructor-only read-only bench preparation; ownership released. Physical verification pending. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
 

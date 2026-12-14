@@ -1,5 +1,18 @@
 # Instructor EMG bench | 2026-12-14
 
+WIP: codex/instructor-emg-readonly, verified implementation 0327684af69b22273a939bab7165acd8d8aa930d. Codex released implementation ownership. Connectivity passed on the instructor preview; [physical evidence](RC1_HARDWARE_RECORD.md) supersedes the earlier pending notes. No app or firmware edits. Checkpoint updates coordination docs, firmware guides, SHA256SUMS and branch CI trigger/checksum verification. [Local results](ACCEPTANCE.md); check Actions on the checkpoint SHA for Linux status. Independent review and release pending. No merge or deployment.
+
+Next: instructor self-test only, no servo or students. Use [the verified HEX and procedure](firmware/spikerbit/emg-open-readonly/README.md). Existing preview http://localhost:5184/devices#station-connect. To recreate from this checkout in a fresh PowerShell with Node 24 and npm ci completed, isolate the instructor bundle from dist:
+
+```powershell
+$env:VITE_INSTRUCTOR_EMG = '1'
+npm.cmd run build -- --outDir "$env:TEMP/rc1-bench-identity"
+Remove-Item Env:VITE_INSTRUCTOR_EMG
+npm.cmd run preview -- --host localhost --port 5184 --strictPort --outDir "$env:TEMP/rc1-bench-identity"
+```
+
+## Prior checkpoints (historical)
+
 WIP on codex/instructor-emg-readonly from 2408d31. Protocol validator, provider, panel and tests updated. Codex released ownership; instructor preview restarted on localhost:5184. Refresh and check the instructor banner before reconnecting. No reflash. Physical packet and calibration tests pending.
 
 Branch codex/instructor-emg-readonly from 1425e6a. Codex released ownership. Added separate firmware, provider validation, warnings and browser cases. See ACCEPTANCE.md. Next: electrode-free flash and Chrome discovery on localhost:5184, then validate STOP before body contact. No deployment. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
