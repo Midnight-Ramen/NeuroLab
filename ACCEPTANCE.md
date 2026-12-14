@@ -1,5 +1,9 @@
 # Instructor EMG bench | 2026-12-14
 
+**Physical milestone passed (owner, 2026-12-14):** actual wireless muscle acquisition, successful rest and flex calibration, responsive normalized activation, muscle-controlled virtual LED and proportional virtual servo. Tested on cc485fe with unchanged NL-SB-EMG-OPEN v1.0.0 (unencrypted instructor self-test only). No physical actuator, student use, Signal Lab hardware continuity or revised UI acceptance implied.
+
+## Earlier notes
+
 Owner confirmed muscle response, calibration and original virtual indicators on cc485fe. New large display pending hardware verification. Baseline 24 Spiker:bit unit cases passed. Instructor build, lint and 12 mocked Spiker:bit Chrome cases passed at three sizes. Queued STOP on localhost had two origin failures and one disabled-arm timeout; unchanged tests passed 3/3 on expected 127.0.0.1. No gate relaxed. Full suite delegated to branch CI; no independent acceptance.
 
 ## Connectivity checkpoint (historical)

@@ -1,5 +1,9 @@
 # Instructor EMG bench | 2026-12-14
 
+Codex owns instructor display refinement and continuity checks on codex/instructor-emg-readonly from beed9a0.
+
+## Earlier notes
+
 Live virtual output UI implemented on codex/instructor-emg-readonly; ownership released. Next: instructor check of large indicators and Signal Lab, separate watchdog verification. No physical outputs or student testing.
 
 ## Connectivity checkpoint (historical)

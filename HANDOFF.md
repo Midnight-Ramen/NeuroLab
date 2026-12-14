@@ -1,5 +1,9 @@
 # Instructor EMG bench | 2026-12-14
 
+**Physical milestone passed (owner, 2026-12-14):** actual wireless muscle acquisition, successful rest and flex calibration, responsive normalized activation, muscle-controlled virtual LED and proportional virtual servo. Tested on cc485fe with unchanged NL-SB-EMG-OPEN v1.0.0 (unencrypted instructor self-test only). No physical actuator, student use, Signal Lab hardware continuity or revised UI acceptance implied.
+
+## Earlier notes
+
 WIP on codex/instructor-emg-readonly from cc485fe. Codex ownership released. Instructor preview http://localhost:5185/devices#station-connect (use build commands below with rc1-live-preview and port 5185). Old 5184 preview unchanged. SpikerBitPanel.tsx, its CSS module and spikerbit.spec.ts updated for live matrix and needle. See ACCEPTANCE.md. Next: confirm large previews and Signal Lab physically; never run both previews connected. No release.
 
 ## Connectivity checkpoint (historical)

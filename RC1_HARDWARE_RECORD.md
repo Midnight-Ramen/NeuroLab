@@ -1,5 +1,9 @@
 # Instructor EMG bench | 2026-12-14
 
+**Physical milestone passed (owner, 2026-12-14):** actual wireless muscle acquisition, successful rest and flex calibration, responsive normalized activation, muscle-controlled virtual LED and proportional virtual servo. Tested on cc485fe with unchanged NL-SB-EMG-OPEN v1.0.0 (unencrypted instructor self-test only). No physical actuator, student use, Signal Lab hardware continuity or revised UI acceptance implied.
+
+## Earlier notes
+
 Follow-up on cc485fe: owner observed muscle activity, completed session calibration and confirmed the small virtual LED and servo responded. No traces retained. Large live matrix and dial tested with mocked BLE only; physical confirmation and Signal Lab pending. Unencrypted instructor self-test only.
 
 ## Earlier transport test
