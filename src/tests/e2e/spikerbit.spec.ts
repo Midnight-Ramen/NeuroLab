@@ -75,8 +75,9 @@ test('unsupported browsers keep Connect disabled and focus accessible Bluetooth 
   await expect(page.getByText(/Web Bluetooth API is unavailable/)).toBeFocused()
 })
 
-test('mock authenticated variant streams a local envelope through Devices and Signal Lab', async ({ page }) => {
-  await page.addInitScript(() => {
+for (const bench of [false, true]) {
+test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local envelope through Devices and Signal Lab`, async ({ page }) => {
+  await page.addInitScript((bench) => {
     const tx = Object.assign(new EventTarget(), {
       startNotifications: async () => {}, stopNotifications: async () => {},
       value: new DataView(new ArrayBuffer(0)),
@@ -91,11 +92,16 @@ test('mock authenticated variant streams a local envelope through Devices and Si
       async writeValueWithResponse(data: ArrayBuffer) {
         const cmd = new TextDecoder().decode(data).trim()
         const root = document.documentElement
-        if (cmd === 'I') emit('H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0')
+        if (cmd === 'I') emit(bench ? 'H,1,emg,1.0.0,NL-SB-EMG-OPEN,emg-env,none' : 'H,1,emg,1.0.0,NL-SB-EMG,emg-env:led:servo-p0,P0')
+        if (cmd.startsWith('P,')) root.dataset.ping = 'yes'
         if (cmd === 'S,1') {
           root.dataset.starts = String(Number(root.dataset.starts ?? 0) + 1)
+          const started = performance.now()
           timer = window.setInterval(() => {
-            emit('E,' + (++seq) + ',' + (root.dataset.power ?? '100') + ',' + seq * 40)
+            // Simulate a delivery gap, not a frozen acquisition clock.
+            if (root.dataset.freeze) return
+            const power = root.dataset.jitter ? (seq % 2 ? '100' : '300') : root.dataset.power ?? '100'
+            emit('E,' + (++seq) + ',' + power + ',' + Math.round(performance.now() - started))
           }, 40)
         }
         if (cmd === 'S,0' || cmd === 'X') { window.clearInterval(timer); timer = 0 }
@@ -110,14 +116,27 @@ test('mock authenticated variant streams a local envelope through Devices and Si
       id: 'mock', name: 'BBC micro:bit [abcde]',
       gatt: { connect: async () => ({ connected: true, getPrimaryService: async () => service }) },
     })
-    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device } })
-  })
+    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => {
+      const { dataset } = document.documentElement
+      dataset.picks = String(Number(dataset.picks ?? 0) + 1)
+      return device
+    } } })
+  }, bench)
   await page.goto('/devices')
   await page.getByRole('button', { name: /^Spiker:bit Muscle/ }).click()
   const button = (name: RegExp) => page.getByRole('button', { name })
   const root = page.locator('html')
   await button(/^Connect Spiker:bit$/).click()
-  await button(/matches my board/).click()
+  if (bench && process.env.VITE_INSTRUCTOR_EMG !== '1') {
+    await expect(page.getByRole('alert').filter({ hasText: /NL-SB-EMG-OPEN is instructor-only/ })).toBeVisible()
+    const arm = page.getByRole('button', { name: /^Arm Physical Outputs$/, includeHidden: true })
+    await expect(arm).toBeHidden()
+    await expect(arm).toBeDisabled()
+    await expect(root).not.toHaveAttribute('data-armed')
+    await expect(root).not.toHaveAttribute('data-starts')
+    return
+  }
+  if (!bench) await button(/matches my board/).click()
   await button(/^Start Stream$/).click()
   await button(/Capture Rest/).click()
   await expect(page.getByText(/Rest captured/)).toBeVisible()
@@ -128,14 +147,70 @@ test('mock authenticated variant streams a local envelope through Devices and Si
   await expect(page.getByText('50%', { exact: true })).toBeVisible()
   await expect(page.getByText('Virtual LED ON')).toBeVisible()
   await expect(root).not.toHaveAttribute('data-armed')
+  if (bench) {
+    const heart = button(/^LED row 1 col 2$/)
+    await expect(heart).toBeDisabled()
+    await expect(heart).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText('90°', { exact: true })).toBeVisible()
+    await page.locator('[data-live="true"]').screenshot({ path: 'logs/virtual-' + test.info().project.name + '.png' })
+    const flickered = await heart.evaluate(async cell => {
+      let changed = false
+      const observer = new MutationObserver(() => { changed = true })
+      observer.observe(cell, { attributes: true, attributeFilter: ['aria-pressed'] })
+      const { dataset } = document.documentElement
+      dataset.jitter = 'yes'
+      await new Promise(resolve => setTimeout(resolve, 600))
+      delete dataset.jitter
+      observer.disconnect()
+      return changed
+    })
+    expect(flickered).toBe(false)
+    await expect(page.getByText('90°', { exact: true })).toBeVisible()
+    await expect(page.getByText('50%', { exact: true })).toBeVisible()
+    await page.evaluate(() => { document.documentElement.dataset.power = '180' })
+    await expect(page.getByText('36°', { exact: true })).toBeVisible()
+    await expect(heart).toHaveAttribute('aria-pressed', 'true')
+    const manual = page.getByText('Manual Testing', { exact: true })
+    await expect(button(/^Heart$/)).toBeHidden()
+    await manual.click()
+    await expect(heart).toBeEnabled()
+    await expect(heart).toHaveAttribute('aria-pressed', 'false')
+    await button(/^Heart$/).click()
+    await page.evaluate(() => { document.documentElement.dataset.power = '100' })
+    await page.getByLabel('Virtual and test servo angle').fill('120')
+    await expect(page.getByText('120° (0–180°)')).toBeVisible()
+    await manual.click()
+    await expect(heart).toBeDisabled()
+    await expect(heart).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByText('0°', { exact: true })).toBeVisible()
+    await page.evaluate(() => { document.documentElement.dataset.power = '180' })
+    await expect(page.getByText('36°', { exact: true })).toBeVisible()
+    await expect(heart).toHaveAttribute('aria-pressed', 'false')
+    await page.evaluate(() => { document.documentElement.dataset.power = '300' })
+    await expect(heart).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText(/Instructor only: unencrypted/)).toBeVisible()
+    for (const name of [/^Arm Physical Outputs$/, /Send LED to Board/, /Move Servo/]) {
+      const control = page.getByRole('button', { name, includeHidden: true })
+      await expect(control).toBeHidden()
+      await expect(control).toBeDisabled()
+    }
+    await expect(root).toHaveAttribute('data-ping', 'yes')
+    await expect(root).not.toHaveAttribute('data-led')
+  } else {
   await button(/^Arm Physical Outputs$/).click()
   await button(/^Heart$/).click()
   await button(/Send LED to Board/).click()
   await expect(root).toHaveAttribute('data-led', /^L,/)
   await expect(button(/Move Servo/)).toBeDisabled()
   await button(/Disarm Physical Outputs/).click()
+  }
   await page.locator('a[href="/signal-lab"]').first().click()
   await expect(page.getByLabel('Input Source')).toHaveValue('spikerbit')
+  await expect(page.getByText('50.0%', { exact: true }).first()).toBeVisible()
+  await page.evaluate(() => { document.documentElement.dataset.power = '400' })
+  await expect(page.getByText('75.0%', { exact: true }).first()).toBeVisible()
+  await expect(root).toHaveAttribute('data-picks', '1')
+  await page.evaluate(() => { document.documentElement.dataset.power = '300' })
   await expect(page.getByText('50.0%', { exact: true }).first()).toBeVisible()
   await expect(button(/Record Local Session/)).toBeDisabled()
   await expect(page.getByText('EMG target 25 Hz')).toBeVisible()
@@ -150,4 +225,24 @@ test('mock authenticated variant streams a local envelope through Devices and Si
   await expect(page.getByText('50.0%', { exact:true }).first()).toBeVisible()
   await expect(root).toHaveAttribute('data-starts','1')
   await expect(root).not.toHaveAttribute('data-servo')
+  if (bench) {
+    await page.locator('a[href="/devices"]').first().click()
+    await button(/^Spiker:bit Muscle/).click()
+    await expect(page.getByText('90°', { exact: true })).toBeVisible()
+    await page.evaluate(() => { document.documentElement.dataset.freeze = 'yes' })
+    const heart = button(/^LED row 1 col 2$/)
+    await expect(heart).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByText('90°', { exact: true })).toBeHidden()
+    await expect(page.getByText('Manual Testing', { exact: true })).toBeHidden()
+    await page.evaluate(() => { delete document.documentElement.dataset.freeze })
+    await expect(heart).toHaveAttribute('aria-pressed', 'true')
+    await button(/Emergency stop/i).click()
+    await expect(heart).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByText('90°', { exact: true })).toBeHidden()
+    await button(/^Disconnect$/).click()
+    await expect(heart).toHaveAttribute('aria-pressed', 'false')
+    await expect(root).not.toHaveAttribute('data-led')
+    await expect(root).not.toHaveAttribute('data-servo')
+  }
 })
+}

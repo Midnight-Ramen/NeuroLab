@@ -1,5 +1,13 @@
 # Spiker:bit micro:bit V2 Firmware (`NL-SB1`)
 
+**Current RC1 instructor bench only:** [neurolab-emg-open-readonly.hex](emg-open-readonly/neurolab-emg-open-readonly.hex) ([instructions and checksum](emg-open-readonly/README.md)). NL-SB-EMG-OPEN v1.0.0 sends an unencrypted envelope, no physical commands. No student use. The guide below describes the earlier authenticated path.
+
+| Preserved alternative | Purpose |
+| --- | --- |
+| battery-power-check | Battery boot only, no BLE |
+| ble-diagnostic / ble-diagnostic-justworks / ble-diagnostic-open | Passkey / JustWorks / open transport checks with counters, not muscle data |
+| emg-streaming | NL-SB-EMG, authenticated passkey and whitelist, separate physical output gates |
+
 Reproducible Microsoft MakeCode projects and precompiled Universal `.hex` binaries (`mbdal` V1 + `mbcodal` V2) for **NeuroLab EMG-01** wireless Bluetooth LE UART communication with **BBC micro:bit V2** and **Backyard Brains Spiker:bit (V4.21)**.
 
 > **Diagnostic-First Rule:** Do **not** assume working USB serial acquisition establishes wireless BLE compatibility. Always run Stage 0 (`battery-power-check`) and Stage 1 (`ble-diagnostic`) cleanly before progressing to physical EMG streaming (`emg-streaming`).

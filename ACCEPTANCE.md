@@ -1,3 +1,27 @@
+# Instructor EMG bench | 2026-12-14
+
+CI 49411530239 at 3adcf13 failed three standard-build rejection tests because the role selector excluded hidden controls. Fresh standard Vite build: corrected tests passed 3/3 on Windows Chrome, checking rejected identity, hidden AND disabled arm, no arm or stream command. Application unchanged. See subsequent branch CI for clean Linux results.
+
+Display refinement after 424570a: Windows type-check, lint, instructor build, Vitest 82/82 and isolated instructor Chrome 15/15 passed at 1366, 1600 and 1920. Includes rapid alternation, threshold hysteresis, proportional angle, collapsed manual controls, no actuator writes, stale/STOP/disconnect and queued STOP. Mocked Signal Lab followed 50% to 75% to 50% on one picker and stream start, retaining calibration. Initial stale-recovery fixture failed at all sizes because it froze the board clock; corrected delivery gap simulation, no freshness changes. Full Linux results in branch Actions. Real-board retest of flicker and Signal Lab pending. No independent release acceptance.
+
+**Physical milestone passed (owner, 2026-12-14):** actual wireless muscle acquisition, successful rest and flex calibration, responsive normalized activation, muscle-controlled virtual LED and proportional virtual servo. Tested on cc485fe with unchanged NL-SB-EMG-OPEN v1.0.0 (unencrypted instructor self-test only). No physical actuator, student use, Signal Lab hardware continuity or revised UI acceptance implied.
+
+## Earlier notes
+
+Owner confirmed muscle response, calibration and original virtual indicators on cc485fe. New large display pending hardware verification. Baseline 24 Spiker:bit unit cases passed. Instructor build, lint and 12 mocked Spiker:bit Chrome cases passed at three sizes. Queued STOP on localhost had two origin failures and one disabled-arm timeout; unchanged tests passed 3/3 on expected 127.0.0.1. No gate relaxed. Full suite delegated to branch CI; no independent acceptance.
+
+## Connectivity checkpoint (historical)
+
+**Only the instructor connectivity gate passed.** [Hardware record](RC1_HARDWARE_RECORD.md): 3.2 s direct Chrome, no Windows pairing/PIN, 24.2 Hz BLE, 1,491 packets, zero reported loss/duplicates/malformed, X latch, explicit O recovery, + disconnect, O reconnect, physical outputs disabled. Unencrypted. Muscle acquisition and calibration pending.
+
+0327684 implementation unchanged: Windows Node 24.15.0 type-check, lint, 82/82 Vitest, default production build passed; npm audit 0 vulnerabilities. Chrome spikerbit.spec.ts 12/12 default and 12/12 instructor preview (mock BLE, 1366/1600/1920). Desktop and repository HEX SHA-256 matched. Full browser/audit suites not rerun locally; Linux status tracked in Actions. No independent release acceptance.
+
+## Prior checkpoints (historical)
+
+Build, lint and 82 unit checks passed. Compiled instructor preview 12 browser checks; standard preview 3 rejection and 3 queued STOP checks passed at all three sizes. A development-server run was interrupted after simulated calibration went stale; compiled reruns passed without relaxing freshness. No full regression or physical acceptance.
+
+Both builds and lint passed, 77 unit, 15 focused instructor-build browser and 3 default-build rejection checks passed across all three laptop sizes. Mock BLE only. Full RC1 and private game suites not repeated. No independent or physical acceptance. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+
 # School RC1 verification | 2026-12-14
 
 School self-verification: safety, student UI and private game regressions passed. Combined candidate ready for bench, not physically or independently accepted. See [results](RC1_CODEX_VERIFICATION.md).

@@ -1,3 +1,19 @@
+# Instructor EMG bench | 2026-12-14
+
+Instructor refinement and mocked continuity complete, codex/instructor-emg-readonly. Codex ownership released. Owner retest on 5187: stability, release, Signal Lab continuity. Physical watchdog verification separate. BrainBit discovery checklist in HANDOFF.md, planning only pending authorization.
+
+## Earlier notes
+
+Live virtual output UI implemented on codex/instructor-emg-readonly; ownership released. Next: instructor check of large indicators and Signal Lab, separate watchdog verification. No physical outputs or student testing.
+
+## Connectivity checkpoint (historical)
+
+codex/instructor-emg-readonly: connectivity checkpoint complete, Codex ownership released. [Physical record](RC1_HARDWARE_RECORD.md). Next owner action: private battery-only instructor muscle response and rest/flex calibration, then virtual outputs and Signal Lab. Watchdog bench test separate. No student use, actuator testing or release.
+
+## Prior checkpoints (historical)
+
+Codex completed instructor-only read-only bench preparation; ownership released. Physical verification pending. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+
 # School RC1 verification | 2026-12-14
 
 School RC1 software reproduction complete; hardware owner next for electrode-free Bluetooth checks. No live EEG implementation authorized. See [verification](RC1_CODEX_VERIFICATION.md).

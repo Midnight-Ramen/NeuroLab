@@ -10,7 +10,8 @@ import {
 } from './SignalProvider'
 import { providerRegistry } from './ProviderRegistry'
 import {
-  SPIKERBIT_PROTOCOL_VERSION,
+  firmwareError,
+  OPEN_EMG_ID,
   UartLineReassembler,
   parseSpikerBitLine,
   spikerBitCommands,
@@ -97,10 +98,7 @@ const MAX_DIAGNOSTIC_LOGS = 20
 const MAX_PACKET_TRACE = 50
 const packetEncoder = new TextEncoder()
 const packetDecoder = new TextDecoder()
-const VALID_DEVICE_IDS: Record<'diag' | 'emg', string> = {
-  diag: 'NL-SB-DIAG',
-  emg: 'NL-SB-EMG',
-}
+
 
 /**
  * Hardware Backyard Brains Spiker:bit provider over direct micro:bit V2 BLE UART (`NL-SB1`).
@@ -359,7 +357,8 @@ export class SpikerBitProvider implements EMGSignalProvider {
   canControlPhysicalOutputs(): boolean {
     return (
       this.canStreamEmg() &&
-      this.diagState.handshake?.servoPin === 'P0' &&
+      this.diagState.handshake?.deviceId === 'NL-SB-EMG' &&
+      this.diagState.handshake.servoPin === 'P0' &&
       this.diagState.handshake?.capabilities.includes('servo-p0') === true
     )
   }
@@ -768,7 +767,8 @@ export class SpikerBitProvider implements EMGSignalProvider {
       }
       const diagnostic = this.diagState.handshake?.variant === 'diag' && this.diagState.streaming
       if (this.armRequested && !this.isFresh()) safetyManager.disarm('EMG stream stale')
-      if (diagnostic || (this.isFresh() && this.diagState.fwArmed && safetyManager.isOutputPermitted())) {
+      const bench = this.diagState.handshake?.deviceId === OPEN_EMG_ID && this.isFresh()
+      if (bench || diagnostic || (this.isFresh() && this.diagState.fwArmed && safetyManager.isOutputPermitted())) {
         void this.sendPing().catch(() => undefined)
       }
     }, KEEPALIVE_INTERVAL_MS)
@@ -861,17 +861,8 @@ export class SpikerBitProvider implements EMGSignalProvider {
         this.lastAcceptedSeq = null
       }
       const h = msg.handshake
-      const expectedId = VALID_DEVICE_IDS[h.variant]
-      const validVersion = h.protocolVersion === SPIKERBIT_PROTOCOL_VERSION
-      const validIdentity = h.deviceId === expectedId || (h.variant === 'diag' && ['NL-SB-DIAG-JW','NL-SB-DIAG-OPEN'].includes(h.deviceId))
-      const validPin = h.variant === 'diag' ? h.servoPin === 'none' : h.servoPin === 'P0'
-
-      if (!validVersion || !validIdentity || !validPin || (h.variant === 'emg' && !h.capabilities.includes('emg-env'))) {
-        const reason = !validVersion
-          ? `Incompatible protocol v${h.protocolVersion} (expected v${SPIKERBIT_PROTOCOL_VERSION}).`
-          : !validIdentity
-            ? `Unrecognized firmware identity "${h.deviceId}" (expected "${expectedId}").`
-            : `Invalid capabilities or servo pin declaration "${h.servoPin}" for ${h.variant} firmware.`
+      const reason = firmwareError(h)
+      if (reason) {
         this.patchDiagnostics({
           connectionState: 'incompatible',
           compatibility: 'incompatible',

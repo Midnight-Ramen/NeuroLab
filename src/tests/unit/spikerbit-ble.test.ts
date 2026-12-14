@@ -134,6 +134,45 @@ describe('Spiker:bit BLE protocol, provider, & safety gates (EMG-01)', () => {
     expect(parseSpikerBitLine('H,1,emg,1.0.0,NL-SB-EMG,emg-env,P8').kind).toBe('malformed')
   })
 
+  it.each([
+    ['NL-SB-EMG-OPEN,emg-env,none', true],
+    ['NL-SB-EMG-OPEN,emg-env:led,none', false],
+    ['NL-SB-EMG-OPEN,emg-env,P0', false],
+    ['NL-SB-EMG-OPEN,cnt,none', false],
+    ['NL-SB-EMG-OTHER,emg-env,P0', false],
+  ] as const)('validates instructor handshake %s and denies physical dispatch', async (fields, accepted) => {
+    vi.stubEnv('VITE_INSTRUCTOR_EMG', '1')
+    const transport = new MockBleTransport()
+    const conn = new MockBleConnection()
+    transport.nextConnection = conn
+    const provider = new SpikerBitProvider(transport)
+    try {
+      const pending = provider.connect()
+      await vi.advanceTimersByTimeAsync(10)
+      conn.emit('H,1,emg,1.0.0,NL-SB-')
+      conn.emit(fields.slice(6) + '\r\n')
+      expect(await pending).toBe(accepted)
+      expect(provider.canStreamEmg()).toBe(accepted)
+      expect(provider.canControlPhysicalOutputs()).toBe(false)
+      if (!accepted) return
+      await provider.start()
+      conn.emit('K,1,0,0,0\r\nE,1,220,1000\r\n')
+      expect(provider.isFresh()).toBe(false)
+      conn.emit('E,2,340,1040\r\n')
+      expect(provider.isFresh()).toBe(true)
+      expect(provider.getLatestEMG()).toMatchObject({ musclePower: 340, raw: null })
+      await expect(provider.setFirmwareArmed(true)).rejects.toThrow()
+      await expect(provider.setLedMask([1, 1, 1, 1, 1])).rejects.toThrow()
+      await expect(provider.setServoAngle(90)).rejects.toThrow()
+      expect(conn.writtenLines.some(l => /^(W,1|M,|L,)/.test(l))).toBe(false)
+      await vi.advanceTimersByTimeAsync(850)
+      expect(provider.isFresh()).toBe(false)
+    } finally {
+      vi.unstubAllEnvs()
+      await provider.disconnect()
+    }
+  })
+
   it('rejects wrong device or incompatible firmware protocol versions cleanly', async () => {
     const transport = new MockBleTransport()
     const conn = new MockBleConnection()

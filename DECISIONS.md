@@ -1,3 +1,15 @@
+# Instructor EMG bench | 2026-12-14
+
+Open instructor view: use the existing calibrated threshold latch, then require 160 ms sustained ON / 240 ms OFF on incoming samples to suppress rapid visible toggles. STOP, stale, disconnect and missing calibration blank the live display without waiting. The servo uses normalized activation times 180 with a visual transition only. Manual Testing replaces the preview while open; no hardware commands. No changes to SignalRuntime, BLE, thresholds or firmware. The isolated CI build is loopback-only, outside dist.
+
+Instructor-only matrix and gauge mirror fresh threshold and normalized activation in React, never through the command adapter. Manual preview is separate. No firmware, safety, calibration or dependency changes.
+
+Preserve the tested binary unchanged and verify SHA256SUMS on branch CI pushes. Connectivity evidence applies only to this open read-only build. Keep host and board STOP resets separate. No student security, acquisition or actuator approval follows from successful transport.
+
+Separate protocol validation from local instructor access. The compiled HEX and CODAL output match H,1,emg,1.0.0,NL-SB-EMG-OPEN,emg-env,none. Envelope E,seq,power,ms and status K,streaming,0,stopped,0 use existing framing. No physical capability or student enablement.
+
+Open BLE permitted only for a separate instructor self-test. No pairing, encryption requirement or actuator implementation. Normal builds reject this identity. No change to student security requirements. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+
 # School RC1 verification | 2026-12-14
 
 Preserve the two upstream checkpoints and test suites unchanged. Use standard bonded Bluetooth for EMG; approved open firmware is diagnostic only. Keep physical measurements out of public verification artifacts.

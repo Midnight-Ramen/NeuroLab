@@ -1,3 +1,38 @@
+# Instructor EMG bench | 2026-12-14
+
+UI source checkpoint 3adcf13e554b8f1d8d4da86a805aafa3334c35f9. Follow-up fixes standard preview rejection assertion only (ACCEPTANCE.md); hardware retest still pending. Ownership released.
+
+**Current WIP, codex/instructor-emg-readonly.** Physical milestone recorded first at 424570aa71331c6629937c38b607726950a4f8d6. Follow-up changes SpikerBitPanel.tsx, CSS module, spikerbit.spec.ts, isolated Playwright config, tsconfig, branch CI and coordination docs. See ACCEPTANCE.md for results. No firmware or dependency change. Ownership released for hardware retest, no merge or deployment.
+
+Current instructor preview: http://localhost:5187/devices#station-connect (supersedes 5184/5185). To recreate, use the PowerShell instructions below substituting rc1-emg-final and port 5187. Stop and disconnect any older tab first. Recalibrate once per new stream. See RC1_HARDWARE_RECORD.md for pending flicker and Signal Lab checks. Keep unencrypted signals instructor-only; no recordings.
+
+**BrainBit connectivity preparation only:** after authorization, confirm exact headband model and firmware, supported browser/OS and official SDK licensing, BLE transport and available documented APIs. Start with discovery, station identification, connect/disconnect and power-cycle recovery on one unit, then test nearby units. Require signal provenance, stale/disconnected handling and local-only read-only operation before EEG work. No SDK installed or implementation started. No joint Spiker:bit testing or physical outputs.
+
+**Physical milestone passed (owner, 2026-12-14):** actual wireless muscle acquisition, successful rest and flex calibration, responsive normalized activation, muscle-controlled virtual LED and proportional virtual servo. Tested on cc485fe with unchanged NL-SB-EMG-OPEN v1.0.0 (unencrypted instructor self-test only). No physical actuator, student use, Signal Lab hardware continuity or revised UI acceptance implied.
+
+## Earlier notes
+
+WIP on codex/instructor-emg-readonly from cc485fe. Codex ownership released. Instructor preview http://localhost:5185/devices#station-connect (use build commands below with rc1-live-preview and port 5185). Old 5184 preview unchanged. SpikerBitPanel.tsx, its CSS module and spikerbit.spec.ts updated for live matrix and needle. See ACCEPTANCE.md. Next: confirm large previews and Signal Lab physically; never run both previews connected. No release.
+
+## Connectivity checkpoint (historical)
+
+WIP: codex/instructor-emg-readonly, verified implementation 0327684af69b22273a939bab7165acd8d8aa930d. Codex released implementation ownership. Connectivity passed on the instructor preview; [physical evidence](RC1_HARDWARE_RECORD.md) supersedes the earlier pending notes. No app or firmware edits. Checkpoint updates coordination docs, firmware guides, SHA256SUMS and branch CI trigger/checksum verification. [Local results](ACCEPTANCE.md); check Actions on the checkpoint SHA for Linux status. Independent review and release pending. No merge or deployment.
+
+Next: instructor self-test only, no servo or students. Use [the verified HEX and procedure](firmware/spikerbit/emg-open-readonly/README.md). Existing preview http://localhost:5184/devices#station-connect. To recreate from this checkout in a fresh PowerShell with Node 24 and npm ci completed, isolate the instructor bundle from dist:
+
+```powershell
+$env:VITE_INSTRUCTOR_EMG = '1'
+npm.cmd run build -- --outDir "$env:TEMP/rc1-bench-identity"
+Remove-Item Env:VITE_INSTRUCTOR_EMG
+npm.cmd run preview -- --host localhost --port 5184 --strictPort --outDir "$env:TEMP/rc1-bench-identity"
+```
+
+## Prior checkpoints (historical)
+
+WIP on codex/instructor-emg-readonly from 2408d31. Protocol validator, provider, panel and tests updated. Codex released ownership; instructor preview restarted on localhost:5184. Refresh and check the instructor banner before reconnecting. No reflash. Physical packet and calibration tests pending.
+
+Branch codex/instructor-emg-readonly from 1425e6a. Codex released ownership. Added separate firmware, provider validation, warnings and browser cases. See ACCEPTANCE.md. Next: electrode-free flash and Chrome discovery on localhost:5184, then validate STOP before body contact. No deployment. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
+
 # School RC1 verification | 2026-12-14
 
 School station recovered at f5d2cf9; separate private checkout 6537199. Codex released software verification ownership. No source or firmware changes. See [school verification and local launch](RC1_CODEX_VERIFICATION.md) and [pending hardware gates](RC1_HARDWARE_RECORD.md). Next: instructor flashes authenticated HEX with no electrodes or servo, then tests bonded access and unauthorized-host rejection. No merge or deployment.
