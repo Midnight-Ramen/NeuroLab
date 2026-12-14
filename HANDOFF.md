@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+UI source checkpoint 3adcf13e554b8f1d8d4da86a805aafa3334c35f9. Follow-up fixes standard preview rejection assertion only (ACCEPTANCE.md); hardware retest still pending. Ownership released.
+
 **Current WIP, codex/instructor-emg-readonly.** Physical milestone recorded first at 424570aa71331c6629937c38b607726950a4f8d6. Follow-up changes SpikerBitPanel.tsx, CSS module, spikerbit.spec.ts, isolated Playwright config, tsconfig, branch CI and coordination docs. See ACCEPTANCE.md for results. No firmware or dependency change. Ownership released for hardware retest, no merge or deployment.
 
 Current instructor preview: http://localhost:5187/devices#station-connect (supersedes 5184/5185). To recreate, use the PowerShell instructions below substituting rc1-emg-final and port 5187. Stop and disconnect any older tab first. Recalibrate once per new stream. See RC1_HARDWARE_RECORD.md for pending flicker and Signal Lab checks. Keep unencrypted signals instructor-only; no recordings.

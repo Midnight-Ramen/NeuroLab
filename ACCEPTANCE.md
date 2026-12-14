@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+CI 49411530239 at 3adcf13 failed three standard-build rejection tests because the role selector excluded hidden controls. Fresh standard Vite build: corrected tests passed 3/3 on Windows Chrome, checking rejected identity, hidden AND disabled arm, no arm or stream command. Application unchanged. See subsequent branch CI for clean Linux results.
+
 Display refinement after 424570a: Windows type-check, lint, instructor build, Vitest 82/82 and isolated instructor Chrome 15/15 passed at 1366, 1600 and 1920. Includes rapid alternation, threshold hysteresis, proportional angle, collapsed manual controls, no actuator writes, stale/STOP/disconnect and queued STOP. Mocked Signal Lab followed 50% to 75% to 50% on one picker and stream start, retaining calibration. Initial stale-recovery fixture failed at all sizes because it froze the board clock; corrected delivery gap simulation, no freshness changes. Full Linux results in branch Actions. Real-board retest of flicker and Signal Lab pending. No independent release acceptance.
 
 **Physical milestone passed (owner, 2026-12-14):** actual wireless muscle acquisition, successful rest and flex calibration, responsive normalized activation, muscle-controlled virtual LED and proportional virtual servo. Tested on cc485fe with unchanged NL-SB-EMG-OPEN v1.0.0 (unencrypted instructor self-test only). No physical actuator, student use, Signal Lab hardware continuity or revised UI acceptance implied.

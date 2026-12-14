@@ -129,7 +129,11 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
   await button(/^Connect Spiker:bit$/).click()
   if (bench && process.env.VITE_INSTRUCTOR_EMG !== '1') {
     await expect(page.getByRole('alert').filter({ hasText: /NL-SB-EMG-OPEN is instructor-only/ })).toBeVisible()
-    await expect(button(/^Arm Physical Outputs$/)).toBeDisabled()
+    const arm = page.getByRole('button', { name: /^Arm Physical Outputs$/, includeHidden: true })
+    await expect(arm).toBeHidden()
+    await expect(arm).toBeDisabled()
+    await expect(root).not.toHaveAttribute('data-armed')
+    await expect(root).not.toHaveAttribute('data-starts')
     return
   }
   if (!bench) await button(/matches my board/).click()
