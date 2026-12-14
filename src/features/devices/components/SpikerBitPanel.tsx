@@ -23,6 +23,7 @@ import {
 } from '@/services/signals'
 import styles from './SpikerBitPanel.module.css'
 import { readBoard, saveBoard, pairingHelp } from '@/services/signals/ClassroomStation'
+import { instructorEmgEnabled, OPEN_EMG_ID } from '@/services/signals/SpikerBitProtocol'
 import { supportsRememberedBoards } from '@/services/signals/SpikerBitBleTransport'
 
 const LED_PRESETS: Record<string, [number, number, number, number, number]> = {
@@ -181,7 +182,7 @@ export function SpikerBitPanel() {
 
   const isConnected = diag.connectionState === 'connected'
   const isEmgVariant = diag.handshake?.variant === 'emg'
-  const openBench = diag.handshake?.deviceId === 'NL-SB-EMG-OPEN'
+  const openBench = diag.handshake?.deviceId === OPEN_EMG_ID
   const isStreamingEmg = !isStopped && isConnected && diag.streaming && isEmgVariant && signalRuntime.spikerBit.isFresh()
   const activationPct = isStreamingEmg ? Math.round((latestSample?.normalizedActivation ?? 0) * 100) : 0
 
@@ -329,6 +330,7 @@ export function SpikerBitPanel() {
   return (
     <section className={styles.panel} aria-label="Spiker:bit Wireless BLE Testing Console">
       {openBench && <strong role="alert">Instructor only: unencrypted EMG. No students. Virtual outputs only.</strong>}
+      {!isConnected && instructorEmgEnabled() && <strong>Instructor bench · Read-only EMG enabled</strong>}
       <div className={styles.station} id="station-connect" tabIndex={-1}>
         <div>
           <strong>{!isConnected ? '1. Select your station board' : !confirmed && saved?.deviceId !== diag.deviceId ? '2. Verify the board' : '3. Start streaming'}</strong>
@@ -416,7 +418,7 @@ export function SpikerBitPanel() {
       {(diag.compatibilityReason || diag.lastError) && (
         <div className={styles.errorBanner} role="alert">
           <ShieldAlert size={14} />
-          <span>{diag.compatibilityReason ?? diag.lastError} {pairingHelp(diag.compatibilityReason ?? diag.lastError ?? '')}</span>
+          <span>{diag.compatibilityReason ?? diag.lastError} {!diag.compatibilityReason && pairingHelp(diag.lastError ?? '')}</span>
         </div>
       )}
 

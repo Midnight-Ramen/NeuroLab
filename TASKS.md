@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+Instructor identity handling verified in software. Next: operator retry on instructor preview, no electrodes or servo.
+
 Codex completed instructor-only read-only bench preparation; ownership released. Physical verification pending. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
 
 # School RC1 verification | 2026-12-14

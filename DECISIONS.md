@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+Separate protocol validation from local instructor access. The compiled HEX and CODAL output match H,1,emg,1.0.0,NL-SB-EMG-OPEN,emg-env,none. Envelope E,seq,power,ms and status K,streaming,0,stopped,0 use existing framing. No physical capability or student enablement.
+
 Open BLE permitted only for a separate instructor self-test. No pairing, encryption requirement or actuator implementation. Normal builds reject this identity. No change to student security requirements. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
 
 # School RC1 verification | 2026-12-14

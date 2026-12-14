@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+Owner observed Chrome connection and NL-SB-EMG-OPEN identity rejection. Actual origin and full UART capture unavailable. Retry on marked local instructor preview pending; no physical acquisition claimed.
+
 Instructor open variant: HEX compiled and copied. Physical discovery, timing, watchdog, STOP and acquisition pending. This separate experiment cannot satisfy the authenticated security gate below. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
 
 # RC1 school bench | 2026-12-14

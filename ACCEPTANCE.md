@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+Build, lint and 82 unit checks passed. Compiled instructor preview 12 browser checks; standard preview 3 rejection and 3 queued STOP checks passed at all three sizes. A development-server run was interrupted after simulated calibration went stale; compiled reruns passed without relaxing freshness. No full regression or physical acceptance.
+
 Both builds and lint passed, 77 unit, 15 focused instructor-build browser and 3 default-build rejection checks passed across all three laptop sizes. Mock BLE only. Full RC1 and private game suites not repeated. No independent or physical acceptance. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
 
 # School RC1 verification | 2026-12-14

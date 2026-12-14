@@ -27,6 +27,34 @@ export interface SpikerBitHandshake {
   servoPin: 'none' | 'P0'
 }
 
+export const OPEN_EMG_ID = 'NL-SB-EMG-OPEN'
+
+export function instructorEmgEnabled(): boolean {
+  return import.meta.env.VITE_INSTRUCTOR_EMG === '1' &&
+    ['localhost', '127.0.0.1'].includes(location.hostname)
+}
+
+export function firmwareError(h: SpikerBitHandshake): string | null {
+  if (h.protocolVersion !== SPIKERBIT_PROTOCOL_VERSION) {
+    return `Incompatible protocol v${h.protocolVersion} (expected v${SPIKERBIT_PROTOCOL_VERSION}).`
+  }
+  if (h.variant === 'emg' && h.deviceId === OPEN_EMG_ID) {
+    if (h.servoPin !== 'none' || h.capabilities.length !== 1 || h.capabilities[0] !== 'emg-env') {
+      return 'Invalid instructor firmware: expected emg-env only and no servo pin.'
+    }
+    return instructorEmgEnabled() ? null :
+      'NL-SB-EMG-OPEN is instructor-only. Use the local instructor server at http://localhost:5184/devices#station-connect.'
+  }
+  const diagnostic = h.variant === 'diag'
+  const known = diagnostic ? ['NL-SB-DIAG', 'NL-SB-DIAG-JW', 'NL-SB-DIAG-OPEN'].includes(h.deviceId)
+    : h.deviceId === 'NL-SB-EMG'
+  if (!known) return `Unrecognized firmware identity "${h.deviceId}".`
+  if (diagnostic ? h.servoPin !== 'none' : h.servoPin !== 'P0' || !h.capabilities.includes('emg-env')) {
+    return `Invalid capabilities or servo pin declaration "${h.servoPin}" for ${h.variant} firmware.`
+  }
+  return null
+}
+
 export type ParsedSpikerBitMessage =
   | { kind: 'handshake'; handshake: SpikerBitHandshake }
   | { kind: 'diag'; seq: number; counter: number; deviceMs: number }

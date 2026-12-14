@@ -1,5 +1,7 @@
 # Instructor EMG bench | 2026-12-14
 
+WIP on codex/instructor-emg-readonly from 2408d31. Protocol validator, provider, panel and tests updated. Codex released ownership; instructor preview restarted on localhost:5184. Refresh and check the instructor banner before reconnecting. No reflash. Physical packet and calibration tests pending.
+
 Branch codex/instructor-emg-readonly from 1425e6a. Codex released ownership. Added separate firmware, provider validation, warnings and browser cases. See ACCEPTANCE.md. Next: electrode-free flash and Chrome discovery on localhost:5184, then validate STOP before body contact. No deployment. [Procedure](firmware/spikerbit/emg-open-readonly/README.md)
 
 # School RC1 verification | 2026-12-14

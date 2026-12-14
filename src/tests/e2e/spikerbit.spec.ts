@@ -120,7 +120,7 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
   const root = page.locator('html')
   await button(/^Connect Spiker:bit$/).click()
   if (bench && process.env.VITE_INSTRUCTOR_EMG !== '1') {
-    await expect(page.getByText(/Unrecognized firmware identity/).first()).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: /NL-SB-EMG-OPEN is instructor-only/ })).toBeVisible()
     await expect(button(/^Arm Physical Outputs$/)).toBeDisabled()
     return
   }
