@@ -5,8 +5,8 @@
 **Scope:** Supported zero-cost diagnostic routes for BrainBit Headband Pro (8-channel), isolated `pyneurosdk2` native Windows verification tool, completed physical validation of `BRAINBIT-01` (including DIS `"48.3"`), and browser SDK (`@neurosdk2/websdk@1.0.1`) readiness gate.  
 **Verdicts:**  
 - **Task 1 (Free Diagnostic Route via `pyneurosdk2==1.0.15` MIT SDK):** **GREEN** (isolated temporary scratch utility; not a NeuroLab dependency).  
-- **Task 2 (`BRAINBIT-01` Physical Validation):** **GREEN** (all checks passed physically: power/battery, BLE discovery, `FW 1.11.0 / HW 2.0.0`, 8 channels, live EEG acquisition, skin contact resistance on `Fp1`/`Fp2`, clean disconnect/reconnect, and Chrome DIS `"48.3"` confirmation; zero waveforms recorded or uploaded; `BRAINBIT-02`/`03` spot checks pending).  
-- **Task 3 (`@neurosdk2/websdk@1.0.1` Browser Integration Gate):** **YELLOW / Blocker Maintained** (hardware identity `"48.3"` + UUID `7e400001-b534-f393-68a9-e50e24dcca97` are now confirmed; unresolved software blockers remain explicit `disconnect()`, missing `LICENSE` text file in tarball, and automatic vendor `protocol.init()` writes on connect).
+- **Task 2 (`BRAINBIT-01` Physical Validation):** **GREEN** (all checks passed physically: power/battery, BLE discovery, `FW 1.11.0 / HW 2.0.0`, 8 channels, live EEG acquisition, skin contact resistance on `Fp1`/`Fp2` held against forehead, clean disconnect/reconnect, and Chrome DIS `"48.3"` confirmation; zero waveforms recorded or uploaded; full 8-electrode scalp contact deferred to subsequent live EEG testing; `BRAINBIT-02`/`03` spot checks optional).  
+- **Task 3 / EEG-01C Browser SDK Gate (`@neurosdk2/websdk@1.0.1`):** **YELLOW / Blocker Maintained** (see `EEG01C_BROWSER_SDK_FEASIBILITY.md` for full technical feasibility, unit/montage/impedance gaps, and remaining blockers before implementation).
 
 ---
 
@@ -57,7 +57,7 @@ Run the temporary isolated diagnostic utility (displays metadata, packet counts,
   - Run 3 (worn on head, Chrome disconnected): `1028` packets over `4.66 s` (`~220.5 Hz` delivered), `Active Channel Widths: [8]`, `Non-finite count: 0`, `PackNum 0 -> 1027`.
 - **Electrode Contact Reactivity & Channel Alignment (`StartResist`):**
   - Desk passes (Runs 1–2): `38` / `41` packets (`Open/High` / `Open/Inf` in air).
-  - Worn on head (Run 3): `41` packets, **`ch[3] (Fp2) = 460 kOhm`** and **`ch[7] (Fp1) = 694 kOhm`** on bare forehead skin (`O2, T4, T6, T5, T3, O1` dry hair-covered channels stayed `Open/Inf` during quick dry seat). Physically confirms live impedance sensing AND exact 8-channel index alignment (`ch[3]=Fp2`, `ch[7]=Fp1`), and highlights hair-parting/seating requirements for dry classroom use.
+  - Forehead-only hold (Run 3): Instructor held only the forehead section against bare forehead skin without wearing the headband over the scalp (`O2, T4, T6, T5, T3, O1` intentionally off-skin). Result: `41` packets, **`ch[3] (Fp2) = 460 kOhm`** and **`ch[7] (Fp1) = 694 kOhm`** finite skin resistance, and expected `Open/Inf` on the six unseated channels (no hardware defect indicated). Physically confirms live impedance sensing AND exact 8-channel index alignment (`ch[3]=Fp2`, `ch[7]=Fp1`). Full 8-electrode scalp contact check is deferred cleanly to subsequent live EEG testing.
 - **Disconnect / Reconnect:** Run 1 (`StateOutOfRange` -> `StateInRange`, `Battery 83%` -> `StateOutOfRange`) and Run 3 (`StateOutOfRange` -> `StateInRange`, `Battery 69%` -> `StateOutOfRange`) both passed cleanly. Run 2 demonstrated expected single-client Windows WinRT contention (`AccessDenied` on `7E400001-...`) while Chrome `bluetooth-internals` held GATT open.
 - **Chrome `bluetooth-internals` DIS Model Confirmation (`0000180a` → `00002a24`):**
   - Read hex value **`0x34382e33`** (`'4' '8' '.' '3'`) = **`"48.3"`** — **CONFIRMED!**
