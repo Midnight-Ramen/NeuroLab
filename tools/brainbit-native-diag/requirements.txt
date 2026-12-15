@@ -1,0 +1,3 @@
+# Official BrainBit Python NeuroSDK2 wrapper (MIT License, Copyright (c) 2023 BrainBit LLC)
+# Python 3.14 compatibility note: launcher maps ctypes.POINTER -> _ctypes.POINTER before import.
+pyneurosdk2==1.0.15

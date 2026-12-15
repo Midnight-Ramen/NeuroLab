@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BrainBit Headband Pro — Standalone BLE Diagnostic</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <span class="pill">EEG-01C Isolated Browser Diagnostic</span>
+          <h1>BrainBit Headband Pro — Direct Web Bluetooth</h1>
+          <p class="subtitle">
+            Standalone local utility (`@neurosdk2/websdk@1.0.1`). Zero recording, zero storage, zero cloud upload.
+          </p>
+        </div>
+        <div class="actions">
+          <button id="btn-connect" class="primary">Connect BrainBit</button>
+          <button id="btn-disconnect" disabled>Disconnect</button>
+        </div>
+      </header>
+
+      <section class="grid-cards" aria-label="Device identity and controls">
+        <article class="card">
+          <h2>Device Identity &amp; State</h2>
+          <dl class="meta-list">
+            <div><dt>Connection</dt><dd id="meta-state">Disconnected</dd></div>
+            <div><dt>Name / Type</dt><dd id="meta-name">—</dd></div>
+            <div><dt>Device ID</dt><dd id="meta-id" class="mono">—</dd></div>
+            <div><dt>Firmware</dt><dd id="meta-fw">—</dd></div>
+            <div><dt>Battery</dt><dd id="meta-battery">—</dd></div>
+            <div><dt>Sensor Mode</dt><dd id="meta-mode">—</dd></div>
+            <div><dt>Channel Order</dt><dd id="meta-channels" class="mono">O2, T4, T6, Fp2, T5, T3, O1, Fp1</dd></div>
+            <div><dt>Teardown Status</dt><dd id="meta-teardown">—</dd></div>
+          </dl>
+        </article>
+
+        <article class="card">
+          <h2>Acquisition Controls &amp; Stats</h2>
+          <div class="control-row">
+            <button id="btn-start-eeg" class="primary" disabled>Start EEG</button>
+            <button id="btn-stop-eeg" disabled>Stop EEG</button>
+            <button id="btn-start-resist" disabled>Start Resistance</button>
+            <button id="btn-stop-resist" disabled>Stop Resistance</button>
+          </div>
+          <dl class="meta-list compact">
+            <div><dt>Configured Rate</dt><dd id="stat-configured-hz">250 Hz</dd></div>
+            <div><dt>Measured Rate</dt><dd id="stat-measured-hz">0.0 Hz</dd></div>
+            <div><dt>Freshness</dt><dd id="stat-freshness">Idle</dd></div>
+            <div><dt>Total Samples</dt><dd id="stat-samples">0</dd></div>
+            <div><dt>BLE Callbacks</dt><dd id="stat-callbacks">0</dd></div>
+            <div><dt>Seq Gaps</dt><dd id="stat-gaps">0</dd></div>
+            <div><dt>Non-Finite</dt><dd id="stat-nonfinite">0</dd></div>
+            <div><dt>Last PackNum</dt><dd id="stat-packnum">—</dd></div>
+          </dl>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>8 Live EEG Waveforms (µV, local in-memory preview)</h2>
+          <div class="scale-controls">
+            <label>
+              Display scale
+              <select id="select-scale">
+                <option value="50">±50 µV</option>
+                <option value="150" selected>±150 µV</option>
+                <option value="500">±500 µV</option>
+                <option value="2000">±2000 µV</option>
+              </select>
+            </label>
+            <label class="checkbox">
+              <input id="chk-detrend" type="checkbox" checked />
+              DC offset removal (display only)
+            </label>
+          </div>
+        </div>
+        <canvas
+          id="eeg-canvas"
+          width="1120"
+          height="520"
+          aria-label="Live eight-channel BrainBit EEG waveform display"
+        ></canvas>
+      </section>
+
+      <section class="grid-cards">
+        <article class="card">
+          <h2>Electrode Resistance Mode (O2 → Fp1)</h2>
+          <p class="hint">
+            Dry BrainBit contacts typically range 100 kΩ – 2.5 MΩ on skin; &gt;4 MΩ reports Open/Inf.
+            Resistance and live EEG cannot run simultaneously on BrainBit2 hardware.
+          </p>
+          <div id="resist-grid" class="resist-grid" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <h2>Diagnostic Event Log</h2>
+          <ul id="event-log" class="event-log" aria-label="Bluetooth lifecycle and acquisition log"></ul>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
