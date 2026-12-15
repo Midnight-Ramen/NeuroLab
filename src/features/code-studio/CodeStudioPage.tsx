@@ -19,7 +19,7 @@ import { Modal } from '@/common/components/Modal'
 import { signalRuntime } from '@/services/signals/SignalRuntime'
 import { safetyManager } from '@/services/safety/SafetyManager'
 import { editor } from '@/services/programming/BlocklyBridge'
-import { examples, parseProgram } from '@/services/programming/Program'
+import { examples, parseProgram, type Program } from '@/services/programming/Program'
 import { Runner, idle, type Frame } from '@/services/programming/Runner'
 import { readFrame } from '@/services/programming/Frame'
 import Preview from './Preview'
@@ -83,11 +83,21 @@ export default function CodeStudioPage() {
   const [initial] = useState(() => currentProject?.programXml)
   const [name, setName] = useState(currentProject?.name ?? 'Muscle LED')
   const [dirty, setDirty] = useState(false)
+  const [activity, setActivity] = useState(currentProject ? 'Project' : 'Muscle LED')
+  const drafts = useRef(new Map<string, { program: Program; name: string; dirty: boolean }>())
+  const [live, setLive] = useState(false)
+  const [alphaGain, setAlphaGain] = useState(() => signalRuntime.eeg.getConfig().alphaGain)
+  const alphaMode = activity === 'Alpha motor' && !live
+  useEffect(() => {
+    if (!alphaMode) return
+    const previous = signalRuntime.eeg.getConfig().alphaGain
+    signalRuntime.eeg.updateConfig({ alphaGain })
+    return () => signalRuntime.eeg.updateConfig({ alphaGain: previous })
+  }, [alphaMode, alphaGain])
   const [status, setStatus] = useState('Ready')
   const [open, setOpen] = useState(false)
   const [left, setLeft] = useState(154)
   const [right, setRight] = useState(292)
-  const [live, setLive] = useState(false)
   const [frame, setFrame] = useState<Frame | null>(null)
   const [out, setOut] = useState(idle)
   const [config] = useState(() => signalRuntime.emg.getConfig())
@@ -180,6 +190,24 @@ export default function CodeStudioPage() {
     }
   }
   const discard = () => !dirty || window.confirm('Discard unsaved changes?')
+  function switchActivity(key: string) {
+    if (!key || key === activity || !ws.current) return
+    const draft = drafts.current.get(key)
+    const next = draft?.program ?? examples[key]
+    if (!next) return
+    const keepRunning = runner.running && !live && !draft?.dirty && key !== 'Project' && next.blocks.length > 0
+    stop('Ready')
+    try {
+      drafts.current.set(activity, { program: ws.current.save(), name, dirty })
+      ws.current.load(next)
+      setActivity(key)
+      setName(draft?.name ?? key)
+      setDirty(draft?.dirty ?? false)
+      if (keepRunning) run()
+    } catch {
+      setStatus('Cannot switch. Check the current blocks.')
+    }
+  }
   function save(download = false) {
     try {
       const project = {
@@ -195,8 +223,13 @@ export default function CodeStudioPage() {
         setTimeout(() => URL.revokeObjectURL(link.href), 1000)
         return
       }
-      if (currentProject) updateProject(project)
-      else importProject(JSON.stringify(project))
+      if (currentProject && activity === 'Project') updateProject(project)
+      else {
+        importProject(JSON.stringify(project))
+        setActivity('Project')
+        drafts.current.delete('Project')
+        drafts.current.delete(activity)
+      }
       setName(project.name)
       setDirty(false)
       if (!runner.running) setStatus('Saved locally')
@@ -211,6 +244,8 @@ export default function CodeStudioPage() {
       const program = project.programXml ? parseProgram(project.programXml) : examples['Blank workspace']
       ws.current!.load(program)
       openProject(project.id)
+      drafts.current.delete('Project')
+      setActivity('Project')
       setDirty(false)
       setName(project.name)
     } catch {
@@ -232,19 +267,10 @@ export default function CodeStudioPage() {
         />
         <select
           aria-label="Starter activities"
-          value=""
-          onChange={(e) => {
-            const key = e.target.value
-            if (!key || !discard()) return
-            stop('Ready')
-            ws.current!.load(examples[key])
-            setDirty(true)
-            if (!currentProject) setName(key)
-          }}
+          value={activity}
+          onChange={(e) => switchActivity(e.target.value)}
         >
-          <option disabled value="">
-            Starters
-          </option>
+          {currentProject && <option value="Project">My project</option>}
           {Object.keys(examples).map((k) => (
             <option key={k}>{k}</option>
           ))}
@@ -301,6 +327,9 @@ export default function CodeStudioPage() {
         <Divider label="Resize preview" width={right} min={254} max={390} set={setRight} reverse />
         <Preview
           {...{ out, frame, live, level }}
+          alphaMode={alphaMode}
+          alphaGain={alphaGain}
+          setAlphaGain={setAlphaGain}
           setLive={(v) => {
             stop('Ready')
             setFrame(null)

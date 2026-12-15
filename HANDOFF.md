@@ -1,6 +1,8 @@
 # CODE-01 | 2026-12-15
 
-Codex released implementation ownership on `feat/code-01-blockly-studio`. Base:
+Starter switching follow-up to 8df6c12 on `feat/code-01-blockly-studio`. Codex ownership released.
+CodeStudioPage, Preview and browser checks updated. Test repeated switches on /code-studio.
+See ACCEPTANCE.md for results. Draft PR #14; check latest branch CI. Base:
 `be2f38f12715a7cfa4840e54f96a2272bc9e1189`. Resolve this checkpoint with
 `git log -1 --format=%H -- docs/code01/README.md`. No merge or deployment.
 

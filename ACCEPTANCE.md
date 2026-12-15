@@ -1,5 +1,7 @@
 # CODE-01 | 2026-12-15
 
+Starter fix after 8df6c12: initial dev checks hit a retired port and a transient initialization error; corrected. Build and lint passed. All 12 Code Studio Chrome checks passed across three sizes, including draft recovery, dialog-free switches and alpha response. Switching also passed on 5190. Five baseline interpreter tests passed. Full suite delegated to branch CI.
+
 Local Windows Chrome: [report and three synthetic screenshots](docs/code01/README.md).
 Type-check, lint, 87 unit tests, production build and npm audit (0 vulnerabilities)
 passed. An alternate-origin test was interrupted because the game mock requires

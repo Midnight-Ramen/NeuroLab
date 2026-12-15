@@ -15,6 +15,9 @@ export default function Preview({
   frame,
   level,
   setLevel,
+  alphaMode,
+  alphaGain,
+  setAlphaGain,
   setLive,
 }: {
   out: ReturnType<typeof idle>
@@ -22,6 +25,9 @@ export default function Preview({
   frame: Frame | null
   level: number
   setLevel: (n: number) => void
+  alphaMode: boolean
+  alphaGain: number
+  setAlphaGain: (n: number) => void
   setLive: (v: boolean) => void
 }) {
   const color = colors[out.color]
@@ -46,12 +52,13 @@ export default function Preview({
       )}
       {!live && (
         <input
-          aria-label="Synthetic muscle contraction"
+          aria-label={alphaMode ? 'Synthetic alpha gain' : 'Synthetic muscle contraction'}
+          title={alphaMode ? 'Synthetic alpha gain' : 'Synthetic muscle contraction'}
           type="range"
           min="0"
           max="100"
-          value={level}
-          onChange={(e) => setLevel(+e.target.value)}
+          value={alphaMode ? alphaGain * 50 : level}
+          onChange={(e) => alphaMode ? setAlphaGain(+e.target.value / 50) : setLevel(+e.target.value)}
         />
       )}
       <div className={s.panel}>

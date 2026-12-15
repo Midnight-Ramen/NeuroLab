@@ -13,7 +13,10 @@ activation percent by 1.8. **Alpha motor** uses synthetic relative alpha power
 as a percentage. Stop clears the virtual state. Emergency STOP remains latched
 until explicitly reset; reset does not run a program.
 
-Save updates the active local project, or creates one when none is open.
+Switching starters retains drafts until leaving the editor. A running synthetic
+preview continues on clean examples. The Alpha motor slider adjusts synthetic EEG
+alpha gain, not muscle contraction. Save creates a project from a starter and
+updates the active local project when editing My project.
 Download exports just the name, version and program. Open accepts a saved project
 or imports the downloaded JSON as a new local project. Save before navigating away.
 There is no automatic recording, upload or hardware output. Live input is opt-in:

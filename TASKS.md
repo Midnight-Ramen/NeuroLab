@@ -1,6 +1,6 @@
 # CODE-01 | 2026-12-15
 
-Codex ownership released: `feat/code-01-blockly-studio` from be2f38f.
+Starter switching fix complete on `feat/code-01-blockly-studio` from 8df6c12. Codex ownership released.
 Editor, local projects, bounded runtime, synthetic starters and virtual preview implemented.
 Pending: draft review, Linux CI confirmation, optional instructor hardware check.
 BrainBit investigation preserved at 2d515c5; no SDK or physical output work.

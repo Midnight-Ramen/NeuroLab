@@ -1,5 +1,7 @@
 # CODE-01 | 2026-12-15
 
+Retain per-starter drafts in memory, not persistent storage. Only continue a running synthetic preview into an unedited starter. Never start live input automatically. Alpha motor adjusts synthetic alpha gain and restores the previous setting on exit.
+
 Use the official Blockly editor and an allowlisted, cooperative interpreter, not generated JavaScript. Keep the existing local project key with a versioned JSON payload. Read SignalRuntime only for program input; virtual output state never dispatches hardware commands. [Details and limits](docs/code01/README.md).
 
 # Instructor EMG bench | 2026-12-14
