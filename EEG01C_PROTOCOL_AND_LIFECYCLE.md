@@ -40,7 +40,26 @@ Verified in `@neurosdk2/websdk@1.0.1` `dist/index.js`:
 
 ---
 
-## 2. Priority 2 Standalone Browser Diagnostic (`tools/brainbit-web-diag/`)
+## 2. Physical Round 1 Findings & Upstream `@neurosdk2/websdk@1.0.1` Blocker
+
+### Observed Physical Results (2026-12-15, `BRAINBIT-01` `'BB Pro'`, Windows Chrome @ `http://localhost:5189`)
+- **Connect & Identity (PASS):** `InRange`, `BB Pro (BrainBit2)`, `FW 1.11.0`, battery `88% -> 87% -> 85%`, channel order `O2, T4, T6, Fp2, T5, T3, O1, Fp1`, initial non-streaming `PowerDown` state, `250 Hz` configured.
+- **Resistance Mode (PASS, forehead-only hold):** `Start Resistance` displayed live impedance values **`3: Fp2 = 195 kΩ`**, **`7: Fp1 = 190 kΩ`**, and `Open (>4 MΩ)` on the 6 unseated scalp positions.
+- **Live EEG Mode (`0` packets before fix — UPSTREAM SDK BUG):** Switching to `Start EEG` set `Sensor Mode: Signal` on hardware, but Chrome received **`0` samples / `0` callbacks** (`Stale / waiting`).
+
+### Root Cause Inspected in `@neurosdk2/websdk@1.0.1` (`dist/index.js`)
+1. `class V` constructs `this.V = new C(t.m.u("Signal"), t.tt, G, x, t.signalCallback, i)` with `i.R = 8` (`samplesPerPack = 8`).
+2. `class C`'s constructor evaluates `this.S(this.config)` (`x(i) = 4 + 8 * (1 + 8 * 3) = 204` bytes) **once** and passes the literal number `204` into `function b(t, e, i, a, s)`.
+3. Immediately afterward, `protocol.init()` calls `ut() -> kt(4)` (since `channelCount !== 4`), sending BLE command `[11, 4]` and mutating `this.V.config.R = 4` (now **`104` bytes** per 4-sample 8-channel notification).
+4. Because `b()` retained `204`, `104 % 204 !== 0` silently rejected 100% of 8-channel EEG frames with `"incomplete message received"`. (`Resist` uses a fixed 36-byte frame `B(a)` and was unaffected.)
+
+### Narrowest Diagnostic Resolution & Priority 3 Gate
+- **Isolated Diagnostic Workaround (`tools/brainbit-web-diag/`):** `vite.config.ts` (`websdkFrameSizeWorkaroundPlugin` + `optimizeDeps.exclude: ['@neurosdk2/websdk']`) transforms `node_modules/@neurosdk2/websdk/dist/index.js` cleanly via `src/websdkFrameSizePatch.ts` so `class C` passes a size getter `() => this.S(this.config)` and `b()` evaluates `"function"==typeof i?i():i` per notification. No files inside `node_modules` are altered on disk, and zero undocumented BLE commands are added.
+- **Priority 3 Integration Gate Maintained:** Unmodified `@neurosdk2/websdk@1.0.1` drops 100% of 8-channel EEG packets AND lacks a public `disconnect()` method and tarball `LICENSE` file. Main NeuroLab (`src/` / root `package.json`) remains untouched until physical Round 2 validates EEG + Disconnect/Reconnect cleanly AND either an upstream `@neurosdk2/websdk` fix (`1.0.2+`) or explicit licensing/adapter approval is recorded.
+
+---
+
+## 3. Priority 2 Standalone Browser Diagnostic (`tools/brainbit-web-diag/`)
 
 Run on Windows Google Chrome against `BRAINBIT-01`:
 
@@ -50,8 +69,8 @@ Run on Windows Google Chrome against `BRAINBIT-01`:
    cd tools/brainbit-web-diag
    npm run dev
    ```
-3. Open Chrome to `http://localhost:5189` and verify:
-   - **Connect BrainBit** -> choose `BB Pro` -> check `InRange`, device ID, `FW 1.11.0`, battery `%`, `250 Hz`, channel order `O2, T4, T6, Fp2, T5, T3, O1, Fp1`, `Idle` default.
+3. Open Chrome to `http://localhost:5189` (use **Ctrl+Shift+R** after pulling updates) and verify:
+   - **Connect BrainBit** -> choose `BB Pro` -> check `InRange`, device ID, `FW 1.11.0`, battery `%`, `250 Hz`, channel order `O2, T4, T6, Fp2, T5, T3, O1, Fp1`, `PowerDown`/`Idle` default.
    - **Start Resistance** (seat headset fully on scalp if testing all 8 contacts, or hold forehead pins for `Fp1`/`Fp2`) -> confirm live `Ω` values update -> **Stop Resistance**.
    - **Start EEG** -> confirm 8 live traces animate cleanly (`~250 Hz`, sequential `packNum`, `0` non-finite, eye-blink/eyes-closed modulation on `Fp1`/`Fp2`/`O1`/`O2`) -> **Stop EEG**.
    - **Disconnect** -> check teardown log confirms `Idle + notifications stopped + GATT disconnected` and headset LED returns to standby blink -> test **Connect BrainBit** reconnect cleanly.
