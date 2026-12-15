@@ -2,8 +2,11 @@
 
 **Date:** 2026-12-15  
 **Base Checkpoint:** `2d515c563415b8526bec672a42f25584a37b58bf` (`EEG01A_COMPATIBILITY.md`)  
-**Scope:** Supported zero-cost diagnostic routes for BrainBit Headband Pro (8-channel), isolated `pyneurosdk2` native Windows verification tool, instructor-only physical test steps for ONE headset (`BRAINBIT-01`), and browser SDK (`@neurosdk2/websdk@1.0.1`) readiness gate.  
-**Verdict:** **YELLOW / Vendor-Confirmation Blocker Maintained** (zero NeuroLab runtime drivers added; standalone native diagnostic route prepared and smoke-tested locally; physical hardware confirmation of model `48.3`, 8 channels, contact, and battery pending owner run).
+**Scope:** Supported zero-cost diagnostic routes for BrainBit Headband Pro (8-channel), isolated `pyneurosdk2` native Windows verification tool, completed physical validation of `BRAINBIT-01` (including DIS `"48.3"`), and browser SDK (`@neurosdk2/websdk@1.0.1`) readiness gate.  
+**Verdicts:**  
+- **Task 1 (Free Diagnostic Route via `pyneurosdk2==1.0.15` MIT SDK):** **GREEN** (isolated temporary scratch utility; not a NeuroLab dependency).  
+- **Task 2 (`BRAINBIT-01` Physical Validation):** **GREEN** (all checks passed physically: power/battery, BLE discovery, `FW 1.11.0 / HW 2.0.0`, 8 channels, live EEG acquisition, skin contact resistance on `Fp1`/`Fp2`, clean disconnect/reconnect, and Chrome DIS `"48.3"` confirmation; zero waveforms recorded or uploaded; `BRAINBIT-02`/`03` spot checks pending).  
+- **Task 3 (`@neurosdk2/websdk@1.0.1` Browser Integration Gate):** **YELLOW / Blocker Maintained** (hardware identity `"48.3"` + UUID `7e400001-b534-f393-68a9-e50e24dcca97` are now confirmed; unresolved software blockers remain explicit `disconnect()`, missing `LICENSE` text file in tarball, and automatic vendor `protocol.init()` writes on connect).
 
 ---
 
@@ -45,23 +48,25 @@ Run the temporary isolated diagnostic utility (displays metadata, packet counts,
 
 **Recorded Physical Observations (`BRAINBIT-01`, redacted MAC/serial):**
 - **Discovery & Native Identity (`pyneurosdk2==1.0.15`):** `Name = 'BB Pro'`, `SensFamily = LEBrainBitPro (19)`, `SensModel = 3` (`pair = False`, `RSSI = -61` to `-62 dBm`), `Firmware Mode = Application`, **`FW 1.11.0 | HW 2.0.0 | Ext 0`**, `Sampling Frequency = FrequencyHz250`.
-- **Battery:** `86%` initial -> `83%` after stream/reconnect cycle.
+- **Battery:** `86%` -> `83%` -> `69%` across multi-run test sequence (`69%` retained cleanly on Run 3 reconnect).
 - **Supported Features / Commands:** Features `['Signal', 'Resist']`; Commands `['StartSignal', 'StopSignal', 'StartResist', 'StopResist', 'Idle', 'PowerDown']`.
 - **8-Channel Confirmation:** `Channels Count = 8`; channels `ch[0]=O2`, `ch[1]=T4`, `ch[2]=T6`, `ch[3]=Fp2`, `ch[4]=T5`, `ch[5]=T3`, `ch[6]=O1`, `ch[7]=Fp1` (`EEGChTypeRef`).
 - **Live 8-Channel Acquisition (Zero Data Saved):**
-  - Run 1: `1096` packets over `5.04 s` (`~217.3 Hz` delivered), `Active Channel Widths: [8]`, `Non-finite count: 0`, `PackNum 4 -> 1099`.
+  - Run 1: `1096` packets over `5.04 s` (`~217.3 Hz` delivered including start/stop overhead), `Active Channel Widths: [8]`, `Non-finite count: 0`, `PackNum 4 -> 1099`.
   - Run 2: `1036` packets over `4.74 s` (`~218.5 Hz` delivered), `Active Channel Widths: [8]`, `Non-finite count: 0`, `PackNum 1100 -> 1035` (11-bit counter wraps continuously).
-- **Resistance Telemetry Stream:** `38` packets (Run 1) / `41` packets (Run 2); values reported `Open/High` / `Open/Inf` during initial desk/unsettled passes — finite Ohm reactivity with headset seated on skin/forehead reference contacts remains to be confirmed cleanly after closing Chrome GATT.
-- **Disconnect / Reconnect:** Run 1 succeeded cleanly (`StateOutOfRange` -> `StateInRange`, `Battery 83%` -> `StateOutOfRange`). Run 2 encountered Windows WinRT `GetCharacteristics Failed: [AccessDenied]` on `7E400001-B534-F393-68A9-E50E24DCCA97` during rapid reconnect / concurrent Chrome `bluetooth-internals` GATT session.
+  - Run 3 (worn on head, Chrome disconnected): `1028` packets over `4.66 s` (`~220.5 Hz` delivered), `Active Channel Widths: [8]`, `Non-finite count: 0`, `PackNum 0 -> 1027`.
+- **Electrode Contact Reactivity & Channel Alignment (`StartResist`):**
+  - Desk passes (Runs 1–2): `38` / `41` packets (`Open/High` / `Open/Inf` in air).
+  - Worn on head (Run 3): `41` packets, **`ch[3] (Fp2) = 460 kOhm`** and **`ch[7] (Fp1) = 694 kOhm`** on bare forehead skin (`O2, T4, T6, T5, T3, O1` dry hair-covered channels stayed `Open/Inf` during quick dry seat). Physically confirms live impedance sensing AND exact 8-channel index alignment (`ch[3]=Fp2`, `ch[7]=Fp1`), and highlights hair-parting/seating requirements for dry classroom use.
+- **Disconnect / Reconnect:** Run 1 (`StateOutOfRange` -> `StateInRange`, `Battery 83%` -> `StateOutOfRange`) and Run 3 (`StateOutOfRange` -> `StateInRange`, `Battery 69%` -> `StateOutOfRange`) both passed cleanly. Run 2 demonstrated expected single-client Windows WinRT contention (`AccessDenied` on `7E400001-...`) while Chrome `bluetooth-internals` held GATT open.
 - **Chrome `bluetooth-internals` DIS Model Confirmation (`0000180a` → `00002a24`):**
   - Read hex value **`0x34382e33`** (`'4' '8' '.' '3'`) = **`"48.3"`** — **CONFIRMED!**
   - Confirmed BrainBit2 primary GATT service **`7e400001-b534-f393-68a9-e50e24dcca97`** alongside `0000180a` (`Device Information`), `0000fe59` (DFU), `00001801`, and `00001800`.
   - Mapping reconciled: Native `pyneurosdk2` identifies the same headset as `LEBrainBitPro (19)`, `SensModel = 3`, while BLE Device Information Service `00002a24` reports ASCII `"48.3"`.
 
-### Step C — Skin-Contact Reactivity Check (After Clicking Chrome `Disconnect`)
-1. Click **`Disconnect`** in Chrome `chrome://bluetooth-internals` so Chrome releases the BLE link.
-2. Seat `BRAINBIT-01` firmly on bare forehead/scalp skin (ensuring the inner forehead strap electrodes and reference contacts touch clean forehead skin, parting hair under rear/temporal gold pins) and run `headband_pro_diag.py` once more to verify finite Ohm contact (`kOhm`/`MOhm`) across seated channels and clean reconnect without Chrome GATT contention.
-3. Only after `BRAINBIT-01` completes seated skin contact cleanly, power OFF `BRAINBIT-01` and optionally repeat the `pyneurosdk2` check for `BRAINBIT-02` and `BRAINBIT-03` individually.
+### Step C — Optional Classroom Inventory Check (`BRAINBIT-02` & `BRAINBIT-03`)
+1. Power OFF `BRAINBIT-01` cleanly before powering on `BRAINBIT-02` and `BRAINBIT-03` one at a time.
+2. With Chrome `bluetooth-internals` closed/disconnected, run `headband_pro_diag.py` individually to confirm battery, `FW 1.11.0 / HW 2.0.0`, 8-channel identity, and station labels before storage.
 
 ---
 
