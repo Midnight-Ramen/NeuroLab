@@ -1,5 +1,12 @@
 # CODE-01 | 2026-12-15
 
+Codex released bench preparation on feat/code-01-blockly-studio at code fc0ba2f.
+Documentation only: [pending physical checks](RC1_HARDWARE_RECORD.md), acceptance,
+decisions and tasks. Instructor build passed; five 1366 mock checks passed.
+PowerShell: set `$env:VITE_INSTRUCTOR_EMG='1'`, run `npx vite build --outDir logs/instructor-preview`,
+then `npx vite preview --host localhost --port 5184 --strictPort --outDir logs/instructor-preview`.
+Keep calibrated tab open. Next: collect owner observations; no GAME-03 implementation.
+
 Starter switching follow-up to 8df6c12 on `feat/code-01-blockly-studio`. Codex ownership released.
 CodeStudioPage, Preview and browser checks updated. Test repeated switches on /code-studio.
 See ACCEPTANCE.md for results. Draft PR #14; check latest branch CI. Base:

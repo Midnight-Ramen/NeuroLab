@@ -1,5 +1,10 @@
 # CODE-01 | 2026-12-15
 
+[Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49592298433) passed at fc0ba2f.
+Isolated instructor build and five Chrome 1366 checks passed locally (mock BLE),
+including calibrated 50% to 90 degrees, single picker/start, stale reset and no auto-resume.
+No physical Code Studio results claimed. See [hardware record](RC1_HARDWARE_RECORD.md).
+
 Starter fix after 8df6c12: initial dev checks hit a retired port and a transient initialization error; corrected. Build and lint passed. All 12 Code Studio Chrome checks passed across three sizes, including draft recovery, dialog-free switches and alpha response. Switching also passed on 5190. Five baseline interpreter tests passed. Full suite delegated to branch CI.
 
 Local Windows Chrome: [report and three synthetic screenshots](docs/code01/README.md).

@@ -1,3 +1,29 @@
+# CODE-01 instructor validation | 2026-12-15 | WIP
+
+Target: fc0ba2f2903ab0d987d4bb1561439cb26be822f0 (includes 8df6c12).
+Private instructor only, NL-SB-EMG-OPEN v1.0.0, unencrypted. Two AA cells only;
+USB and mains disconnected, no physical servo. No recordings or identifying data.
+The earlier Devices milestone below is **not** Code Studio signoff.
+
+Stay in one Chrome tab on the local instructor origin. If already calibrated,
+use sidebar navigation directly. Otherwise connect in Devices, start once,
+capture rest and comfortable flex (hold each through capture). In Code Studio
+choose Live Spiker:bit explicitly. Never arm hardware.
+
+| Physical check | Expected observation | Owner result |
+| --- | --- | --- |
+| Continuity and Muscle LED | Run; three flex/release cycles light and clear the heart, without another picker or calibration. | Pending |
+| Muscle servo | Select starter and Run again. Rest, partial and comfortable full flex give increasing virtual angles; approximate degrees = activation percent x 1.8, bounded 0-180. | Pending |
+| Program persistence | Name and Save. Local Stop clears outputs. Select another starter, Open the saved project; blocks and name return, no automatic Run. | Pending |
+| Emergency STOP | During nonzero output, header STOP clears matrix and angle, inhibits Run and board shows X. Reset to safe state alone must not resume. | Pending |
+| Restart | In Devices, Reset Board STOP, verify idle O; explicitly restart and recalibrate after STOP. Return to Code Studio and explicitly Run. | Pending |
+| Stale signal | Only count a verified acquisition gap beyond 750 ms while still connected. Output clears, Run inhibited until fresh; no automatic resume. No controlled physical gap available yet. | Pending, mock only |
+| Disconnect | With virtual output active, power off the board; verify output clears and Run is disabled. Reconnect only in Devices, no automatic restart. | Pending |
+| Reload persistence | After disconnect, reload the same origin. Open the saved program; verify name and blocks, no acquisition, saved calibration or automatic execution. | Pending |
+
+Do not count relaxed muscles, switching tabs, a manual Stop or a disconnect as
+proof of a stale connected stream. Record pass/fail and anomalies only.
+
 # Instructor EMG bench | 2026-12-14
 
 **UI follow-up:** Owner reported rapid LED toggling on the initial large display (5185). Threshold crossings are a possible cause, not proven. Retest the revised display on 5187: verify a steady rest and sustained flex, release, proportional angle, manual preview closure, then use the same tab's Signal Lab link and vary flex without restarting or recalibrating. Confirm STOP and disconnect clear the indicators. No physical confirmation of the revised UI or Signal Lab yet. Use only two AA cells, no USB, mains or servo, private instructor only.
