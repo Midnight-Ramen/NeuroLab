@@ -5,7 +5,7 @@ import { signalSessionService, evaluateSignalFreshness } from '../signals/Signal
 import { instructorEmgEnabled } from '../signals/SpikerBitProtocol'
 import { leaseMs, unit } from './protocol'
 
-// Preparation only. No GameSession registration, channel, hardware writes or connection.
+// Read the existing session only; never connect, arm, write or record here.
 function readInput() {
   if (
     !instructorEmgEnabled() ||
@@ -64,9 +64,15 @@ function readInput() {
   return { profile, sample, high, low }
 }
 
+export const liveGameEnabled = () => instructorEmgEnabled() && import.meta.env.VITE_GAME03 === '1'
+export const liveGameValue = () => liveGameEnabled() ? readInput()?.sample.normalizedActivation ?? null : null
+
 export class EmgPreflight {
+  constructor(private interrupted?: () => void) {}
+  private interrupt() { this.pause(); this.interrupted?.() }
   private baseline: Omit<NonNullable<ReturnType<typeof readInput>>, 'sample'> | null = null
   private released = false
+  private releaseSince: number | null = null
   private last = 0
   private lastPoll = 0
   private detach?: () => void
@@ -75,6 +81,7 @@ export class EmgPreflight {
     this.detach?.()
     this.detach = undefined
     this.baseline = null
+    this.releaseSince = null
     this.released = false
   }
 
@@ -90,10 +97,10 @@ export class EmgPreflight {
     const offBoard = board.subscribeDiagnostics(() => {
       const d = board.getDiagnostics()
       if (!d.streaming || d.clock !== 'advancing' || d.connectionState !== 'connected' ||
-          d.fwStopped || d.fwArmed || board.getCalibration() !== this.baseline?.profile) this.pause()
+          d.fwStopped || d.fwArmed || board.getCalibration() !== this.baseline?.profile) this.interrupt()
     })
     const offSafety = safetyManager.subscribe(s => {
-      if (s.stopLatch || s.isStopped || s.isArmed) this.pause()
+      if (s.stopLatch || s.isStopped || s.isArmed) this.interrupt()
     })
     this.detach = () => { offBoard(); offSafety() }
     return true
@@ -126,7 +133,10 @@ export class EmgPreflight {
       return { command: 'inputs', payload: { speed: value } } as const
     }
     // The board provider owns hysteresis. Require a post-resume release before an edge.
-    if (!input.sample.thresholdActive && value <= input.low) this.released = true
+    if (!input.sample.thresholdActive && value <= input.low) {
+      this.releaseSince ??= this.last
+      if (this.last - this.releaseSince >= 100) this.released = true
+    } else this.releaseSince = null
     if (this.released && input.sample.thresholdActive) {
       this.released = false
       return { command: 'jump', payload: { strength: value } } as const

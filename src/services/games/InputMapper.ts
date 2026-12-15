@@ -3,9 +3,9 @@ import { unit } from './protocol'
 import { normalizeWithCalibration } from '@/services/signals/SignalProcessing'
 
 export type Source = 'keyboard' | 'eeg' | 'emg'
-export interface Mapping { source: Source; band: string; action: 'speed' | 'jump'; high: number; low: number }
+export interface Mapping { source: Source; live?: boolean; band: string; action: 'speed' | 'jump'; high: number; low: number }
 export function readFeature(t: SignalTelemetrySnapshot, m: Mapping, key: boolean, now = Date.now()) {
-  if (t.safety.stopLatch || !unit(m.low) || !unit(m.high) || m.low >= m.high) return null
+  if (m.live || t.safety.stopLatch || !unit(m.low) || !unit(m.high) || m.low >= m.high) return null
   if (m.source === 'keyboard') return Number(key)
   if (!t.isSimulated || t.sourceKind !== 'synthetic') return null
   const s = m.source

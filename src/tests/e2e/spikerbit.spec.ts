@@ -122,7 +122,8 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
       return device
     } } })
   }, bench)
-  await page.goto('/devices')
+  const gameBench = process.env.NEUROLAB_GAME_BENCH === '1'
+  await page.goto(gameBench ? 'http://localhost:5173/devices' : '/devices')
   await page.getByRole('button', { name: /^Spiker:bit Muscle/ }).click()
   const button = (name: RegExp) => page.getByRole('button', { name })
   const root = page.locator('html')
@@ -147,6 +148,33 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
   await expect(page.getByText('50%', { exact: true })).toBeVisible()
   await expect(page.getByText('Virtual LED ON')).toBeVisible()
   await expect(root).not.toHaveAttribute('data-armed')
+  if (gameBench) {
+    await page.getByRole('link', {name:'Game Studio', exact:true}).click()
+    await page.getByLabel('Game library').selectOption('neurojump')
+    await page.getByLabel('Input source').selectOption('live')
+    await expect(page.getByLabel('Session diagnostics')).toContainText('ready')
+    if (bench) { await expect(button(/^Start$/)).toBeDisabled(); return }
+    await button(/^Start$/).click()
+    const power = (n: number) => page.evaluate(n => { document.documentElement.dataset.power = String(n) }, n)
+    await power(100)
+    await expect(page.getByText('Live activation 0%', {exact:true})).toBeVisible()
+    await page.waitForTimeout(450)
+    await power(500)
+    await expect(page.getByText(/Jumps 1$/)).toBeVisible()
+    await page.evaluate(() => { document.documentElement.dataset.freeze = 'yes' })
+    await expect(page.getByLabel('Session diagnostics')).toContainText('paused')
+    await page.evaluate(() => { delete document.documentElement.dataset.freeze })
+    await button(/^Resume$/).click()
+    await page.waitForTimeout(500)
+    await expect(page.getByText(/Jumps 1$/)).toBeVisible()
+    await page.getByRole('button', {name:'STOP', exact:true}).click()
+    await expect(page.getByLabel('Session diagnostics')).toContainText('paused')
+    await expect(button(/^Resume$/)).toBeDisabled()
+    await expect(root).toHaveAttribute('data-picks','1')
+    await expect(root).toHaveAttribute('data-starts','1')
+    await expect(root).not.toHaveAttribute('data-servo')
+    return
+  }
   if (bench) {
     const heart = button(/^LED row 1 col 2$/)
     await expect(heart).toBeDisabled()

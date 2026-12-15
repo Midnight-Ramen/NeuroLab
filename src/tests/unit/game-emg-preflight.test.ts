@@ -99,6 +99,12 @@ it('requires a new release after every resume and emits only normalized controls
   emit(0)
   expect(gate.poll('jump')).toBeUndefined()
   emit(0.8)
+  expect(gate.poll('jump')).toBeUndefined()
+  for (let i = 0; i < 4; i++) {
+    emit(0)
+    expect(gate.poll('jump')).toBeUndefined()
+  }
+  emit(0.8)
   expect(gate.poll('jump')).toEqual({ command: 'jump', payload: { strength: 0.8 } })
   expect(gate.poll('jump')).toBeUndefined()
   emit(0.5)

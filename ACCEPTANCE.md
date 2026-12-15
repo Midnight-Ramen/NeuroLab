@@ -1,3 +1,10 @@
+# GAME-03 local bench (WIP)
+
+93 unit tests passed. Real private NeuroJump acknowledged a keyboard jump and
+a separate jump using simulated authenticated BLE packets. Both Chrome bench
+cases passed including OPEN rejection, dropout, manual Resume and STOP.
+Not physical EMG acceptance. See GAME03_BENCH.md.
+
 # GAME-03 preparation (WIP)
 
 Antigravity reported four timeouts with parallel browser workers. On Windows Chrome,

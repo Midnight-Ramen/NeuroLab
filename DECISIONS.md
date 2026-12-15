@@ -1,3 +1,10 @@
+# GAME-03 instructor bench
+
+Explicit opt-in loopback build only. Authenticated EMG uses provider thresholds
+and requires 100 ms sampled release before a jump. No raw fallback, game
+recording, physical outputs or new BLE connection. OPEN remains excluded.
+Code Studio display smoothing is downstream of execution and safety.
+
 # GAME-03 preparation
 
 Leave the host and private game unchanged. Test a read-only preflight separately:

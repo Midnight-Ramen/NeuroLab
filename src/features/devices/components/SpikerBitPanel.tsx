@@ -714,7 +714,7 @@ export function SpikerBitPanel() {
               </div>
             </details>
           )}
-          <div className={styles.physicalBox} hidden={openBench}>
+          <div className={styles.physicalBox} hidden={openBench || import.meta.env.VITE_GAME03 === '1'}>
             <div className={styles.actions}>
               <Button
                 variant={isArmed ? 'danger' : 'secondary'}

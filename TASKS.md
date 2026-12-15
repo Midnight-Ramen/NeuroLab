@@ -1,3 +1,9 @@
+# GAME-03 instructor test
+
+Codex implementation released for independent review. Owner: verify Windows
+bond and authenticated physical jumps, STOP/disconnect and recovery. Antigravity
+retains BrainBit. No classroom release. See GAME03_BENCH.md.
+
 # GAME-03 preparation | 2026-12-15
 
 Codex preparation checkpoint available for review; live game integration remains blocked.
