@@ -1,3 +1,14 @@
+# GAME-03 preparation (WIP)
+
+Antigravity reported four timeouts with parallel browser workers. On Windows Chrome,
+the six game cases passed serially (37.4 s); with the sustained Combined workload,
+seven passed (1.1 min). All three laptop sizes passed. Navigation-to-load and subsequent
+ready-check timings were logged separately: ready checks 143-317 ms isolated and
+174-264 ms concurrent. Frame p95 was 16.8-16.9 ms. This does not establish the original
+cause or rule out environment-specific startup failures. No acceptance timeout or
+750 ms watchdog change. Reproduce concurrency with playwright.game-load.config.ts.
+Physical CODE-01 continuity, flicker and cancellation remain pending owner observations.
+
 # CODE-01 | 2026-12-15
 
 [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49592298433) passed at fc0ba2f.

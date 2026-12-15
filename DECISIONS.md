@@ -1,3 +1,10 @@
+# GAME-03 preparation
+
+Leave the host and private game unchanged. Test a read-only preflight separately:
+authenticated hardware, current calibration and sample identity, provider hysteresis,
+manual resume and a new release before jumping. Only normalized controls may leave it.
+OPEN is rejected even on loopback for games. No private assets or hardware commands.
+
 # CODE-01 | 2026-12-15
 
 GAME-03 remains blocked. [Antigravity review](https://github.com/Midnight-Ramen/NeuroLab/blob/2585a078b8340d84fd73a3e706bfa962df11ec1d/GAME_STUDIO_FINAL_ACCEPTANCE.md)
