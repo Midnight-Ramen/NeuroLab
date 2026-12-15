@@ -1,3 +1,14 @@
+# EMG-02 | zapeg | owner observations
+
+Normal Chrome Connect listed BBC micro:bit [zapeg] with both whitelist-off
+diagnostics. Authenticated Discovery requested a Bluetooth passkey after
+selection. JustWorks: selected zapeg, clicked Connect, immediate Authentication
+failed, no PIN or confirmation dialog. No successful protected UART session,
+counter stream, encryption verification or reconnect established in these runs.
+Discovery succeeded; neither run met classroom acceptance. No claim about
+existing keys, exact failed operation or causality from the picker alone.
+Keep pizag unchanged. Only zapeg is authorized for further diagnostics.
+
 # CODE-01 instructor validation | 2026-12-15 | WIP
 
 Target: fc0ba2f2903ab0d987d4bb1561439cb26be822f0 (includes 8df6c12).

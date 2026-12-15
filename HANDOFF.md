@@ -1,3 +1,32 @@
+# EMG-02B | WIP
+
+Codex released baseline documentation on feat/ble-auth-discovery from fc6f870 (CI passed).
+See [bench checklist](EMG02B_ACCEPTANCE.md). Localhost:5173/devices served
+NeuroLab. Desktop policy rejected isolated Chrome launch; no setting changed
+by agent. Owner reported Authentication failed after Windows restart.
+Confirm disposable control and no prompt before isolated B, then verify restoration.
+Only comparison approved. Spare available, provisioning not authorized.
+28 targeted Vitest tests passed; full local suite and physical tests not run
+by agent. Docs only: checklist, handoff, acceptance, tasks, decisions.
+
+# EMG-02 | WIP | feat/ble-auth-discovery
+
+Codex released investigation ownership after physical record d0babd2 (Linux CI
+49667320078 passed). See [report](EMG02_SECURE_CONNECTIVITY.md) for generated
+configs, stack, Chrome failure paths and the next isolated staff-only test
+on localhost:5173/devices (npm run dev). 24 Spiker:bit tests passed locally;
+six archived HEX matches and V2 stack checks passed. Docs only since d0babd2:
+report, handoff, tasks, acceptance and decisions. No local full suite rerun,
+new physical trial or independent acceptance. Exact failed await and bond state
+unknown. No reflash, no classroom approval. Preserve pizag and GAME-03.
+
+# BLE discovery (WIP)
+
+Codex released feat/ble-auth-discovery from 567bd3d for instructor bench.
+See firmware/spikerbit/ble-diagnostic-discovery/README.md. Build and desktop
+copy verified. Owner confirmed discovery, passkey prompt and separate silent
+JustWorks authentication failure. See RC1_HARDWARE_RECORD.md. No UART pass.
+
 # GAME-03 instructor bench | WIP
 
 Codex handoff on feat/game-03-live-instructor from 295cdde (ed5965e + a78a2ae).

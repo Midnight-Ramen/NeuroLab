@@ -1,3 +1,22 @@
+# EMG-02B | WIP
+
+[Acceptance gates](EMG02B_ACCEPTANCE.md): local classroom-ble and spikerbit-ble
+28/28 passed (simulated). Owner reproduced authentication error after reboot.
+No protected session established. B and default restoration unverified;
+all provisioning gates blocked pending separate IT approval. No EMG or game test.
+
+# Discovery bench (WIP)
+
+EMG-02: six generated configs matched archived HEX outputs; V2 S113 7.0.1
+verified across all six. Linux CI passed d0babd2. Browser confirmation path
+is a hypothesis. Bond retention, exact failure stage, authenticated reconnect,
+wrong-peer denial and multi-station classroom use remain unverified.
+
+24 Spiker:bit unit tests passed; PXT cloud build passed. Generated V2 config:
+open=0, whitelist=0, SECURITY_MODE_ENCRYPTION_WITH_MITM. Owner: zapeg visible,
+passkey requested. JustWorks visible but authentication failed without prompt.
+Neither is approved. Details in RC1_HARDWARE_RECORD.md.
+
 # GAME-03 local bench (WIP)
 
 93 unit tests passed. Real private NeuroJump acknowledged a keyboard jump and

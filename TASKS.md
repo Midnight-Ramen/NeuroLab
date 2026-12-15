@@ -1,3 +1,15 @@
+# EMG-02B | WIP
+
+Codex released preparation on feat/ble-auth-discovery. Only isolated Chrome
+comparison authorized. Baseline error recorded; verify isolation before B and C.
+Spare pilot awaits separate IT approval.
+
+# BLE discovery experiment (WIP)
+
+Codex released EMG-02 investigation on feat/ble-auth-discovery. Next: staff
+isolate Chrome confirmation handling on zapeg per EMG02_SECURE_CONNECTIVITY.md.
+Protected UART unresolved. No new firmware, GAME-03 or BrainBit changes.
+
 # GAME-03 instructor test
 
 Codex implementation released for independent review. Owner: verify Windows
