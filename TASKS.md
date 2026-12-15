@@ -1,7 +1,7 @@
 # BLE discovery experiment (WIP)
 
-Codex: feat/ble-auth-discovery, standalone counters only. Hardware owner checks
-fresh-board visibility and protected UART separately. No change to GAME-03.
+Codex owns EMG-02 investigation on feat/ble-auth-discovery. Discovery recorded;
+protected UART unresolved. No new firmware, GAME-03 or BrainBit changes.
 
 # GAME-03 instructor test
 

@@ -18,4 +18,4 @@ See [CODAL advertising](https://github.com/lancaster-university/codal-microbit-v
    PIN, cancel: this fails the no-passkey goal. Do not switch to OPEN.
 4. Only on success verify the diagnostic version, Ping UART and growing counter.
    Stop, disconnect, power-cycle, reconnect. Test Windows restart separately.
-5. No game or physiological use. Hardware validation pending.
+5. No game or physiological use. Owner observed discovery then passkey prompt.

@@ -1,7 +1,9 @@
 # Discovery bench (WIP)
 
 24 Spiker:bit unit tests passed; PXT cloud build passed. Generated V2 config:
-open=0, whitelist=0, SECURITY_MODE_ENCRYPTION_WITH_MITM. No physical claim.
+open=0, whitelist=0, SECURITY_MODE_ENCRYPTION_WITH_MITM. Owner: zapeg visible,
+passkey requested. JustWorks visible but authentication failed without prompt.
+Neither is approved. Details in RC1_HARDWARE_RECORD.md.
 
 # GAME-03 local bench (WIP)
 

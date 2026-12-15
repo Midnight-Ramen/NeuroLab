@@ -2,7 +2,8 @@
 
 Codex released feat/ble-auth-discovery from 567bd3d for instructor bench.
 See firmware/spikerbit/ble-diagnostic-discovery/README.md. Build and desktop
-copy verified. No app edits. Await picker, UART and reconnect observations.
+copy verified. Owner confirmed discovery, passkey prompt and separate silent
+JustWorks authentication failure. See RC1_HARDWARE_RECORD.md. No UART pass.
 
 # GAME-03 instructor bench | WIP
 

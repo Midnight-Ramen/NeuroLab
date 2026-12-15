@@ -1,5 +1,8 @@
 # Discovery diagnostic
 
+EMG-02: distinguish picker visibility from authenticated access; investigate
+the pinned stack and operation boundaries before another firmware change.
+
 Isolate whitelist removal from UART security. Counters only, no game access.
 The previously unsuccessful JustWorks build is not being relabeled or reused.
 
