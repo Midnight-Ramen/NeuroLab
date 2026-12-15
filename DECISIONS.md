@@ -1,5 +1,9 @@
 # Discovery diagnostic
 
+EMG-02: [investigation](EMG02_SECURE_CONNECTIVITY.md). Prefer testing staff
+provisioning on fixed stations over unfiltered JustWorks. No experimental
+browser flags for daily use. Legacy pairing needs IT review before student EMG.
+
 EMG-02: distinguish picker visibility from authenticated access; investigate
 the pinned stack and operation boundaries before another firmware change.
 

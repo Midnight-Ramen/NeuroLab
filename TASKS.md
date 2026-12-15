@@ -1,7 +1,8 @@
 # BLE discovery experiment (WIP)
 
-Codex owns EMG-02 investigation on feat/ble-auth-discovery. Discovery recorded;
-protected UART unresolved. No new firmware, GAME-03 or BrainBit changes.
+Codex released EMG-02 investigation on feat/ble-auth-discovery. Next: staff
+isolate Chrome confirmation handling on zapeg per EMG02_SECURE_CONNECTIVITY.md.
+Protected UART unresolved. No new firmware, GAME-03 or BrainBit changes.
 
 # GAME-03 instructor test
 
