@@ -1,10 +1,24 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 
-test('negotiates across origins, STOP requires resume, reload requires reconnect, switches games',async ({page}) => {
+async function openGameStudio(page: Page) {
+  const start = Date.now()
   await page.goto('/game-studio')
+  const loaded = Date.now()
   const status = page.getByLabel('Session diagnostics')
-  await expect(status).toContainText('ready')
+  try {
+    await expect(status).toContainText('ready')
+  } finally {
+    console.log('Game startup', JSON.stringify({
+      start, width: page.viewportSize()?.width, navigationMs: loaded - start,
+      readyCheckMs: Date.now() - loaded, state: await status.textContent({timeout: 500}).catch(() => 'missing'),
+    }))
+  }
+  return status
+}
+
+test('negotiates across origins, STOP requires resume, reload requires reconnect, switches games',async ({page}) => {
+  const status = await openGameStudio(page)
   await page.getByRole('button',{name:'Start',exact:true}).click()
   await expect(status).toContainText('playing')
   await page.getByRole('button',{name:/Emergency stop/}).click()
@@ -28,9 +42,13 @@ test('samples active workspace frame scheduling and captures both viewports', as
   const dir='logs/phase2-audit/studio'
   await mkdir(dir,{recursive:true})
   for(const route of ['signal-lab','game-studio']) {
-    await page.goto('/'+route)
-    if(route==='game-studio') await page.getByRole('button',{name:'Start',exact:true}).click()
-    else await page.getByRole('tab',{name:'COMBINED'}).click()
+    if(route==='game-studio') {
+      await openGameStudio(page)
+      await page.getByRole('button',{name:'Start',exact:true}).click()
+    } else {
+      await page.goto('/'+route)
+      await page.getByRole('tab',{name:'COMBINED'}).click()
+    }
     const samples = await page.evaluate(()=>new Promise<number[]>(resolve=>{
       const intervals:number[]=[]; let last=performance.now(); const start=last
       function frame(now:number){ if(now>last) intervals.push(now-last);last=now
