@@ -43,22 +43,23 @@ Run the temporary isolated diagnostic utility (displays metadata, packet counts,
 
 *Optional bench-only metadata check (before wearing headband):* add `--skip-stream`.
 
-**Record Observed Values (`BRAINBIT-01`):**
-- Advertisement Name & Family (`SensFamily` + `SensModel`): `____________________`
-- Firmware Version (`FwMajor.FwMinor.FwPatch`) & Hardware Version: `____________________`
-- Battery `%` (initial & on reconnect): `____________________`
-- `Channels Count` (expect `8`) & `Supported Channels` names: `____________________`
-- Electrode Contact (`Resist` finite `OK/finite` across all 8 channels when seated on head): `____________________`
-- Live Acquisition (`Signal` ~`250 Hz` packet rate, width `[8]`, `0` non-finite values): `____________________`
-- Clean `disconnect()` -> `connect()` reconnection result: `____________________`
+**Recorded Physical Observations (`BRAINBIT-01`, redacted MAC/serial):**
+- **Discovery & Native Identity (`pyneurosdk2==1.0.15`):** `Name = 'BB Pro'`, `SensFamily = LEBrainBitPro (19)`, `SensModel = 3` (`pair = False`, `RSSI = -61` to `-62 dBm`), `Firmware Mode = Application`, **`FW 1.11.0 | HW 2.0.0 | Ext 0`**, `Sampling Frequency = FrequencyHz250`.
+- **Battery:** `86%` initial -> `83%` after stream/reconnect cycle.
+- **Supported Features / Commands:** Features `['Signal', 'Resist']`; Commands `['StartSignal', 'StopSignal', 'StartResist', 'StopResist', 'Idle', 'PowerDown']`.
+- **8-Channel Confirmation:** `Channels Count = 8`; channels `ch[0]=O2`, `ch[1]=T4`, `ch[2]=T6`, `ch[3]=Fp2`, `ch[4]=T5`, `ch[5]=T3`, `ch[6]=O1`, `ch[7]=Fp1` (`EEGChTypeRef`).
+- **Live 8-Channel Acquisition (Zero Data Saved):**
+  - Run 1: `1096` packets over `5.04 s` (`~217.3 Hz` delivered), `Active Channel Widths: [8]`, `Non-finite count: 0`, `PackNum 4 -> 1099`.
+  - Run 2: `1036` packets over `4.74 s` (`~218.5 Hz` delivered), `Active Channel Widths: [8]`, `Non-finite count: 0`, `PackNum 1100 -> 1035` (11-bit counter wraps continuously).
+- **Resistance Telemetry Stream:** `38` packets (Run 1) / `41` packets (Run 2); values reported `Open/High` / `Open/Inf` during initial desk/unsettled passes — finite Ohm reactivity with headset seated on skin/forehead reference contacts remains to be confirmed cleanly after closing Chrome GATT.
+- **Disconnect / Reconnect:** Run 1 succeeded cleanly (`StateOutOfRange` -> `StateInRange`, `Battery 83%` -> `StateOutOfRange`). Run 2 encountered Windows WinRT `GetCharacteristics Failed: [AccessDenied]` on `7E400001-B534-F393-68A9-E50E24DCCA97` during rapid reconnect / concurrent Chrome `bluetooth-internals` GATT session.
+- **Chrome `bluetooth-internals` Service Discovery:** Confirmed **`7e400001-b534-f393-68a9-e50e24dcca97`** (BrainBit2 vendor service), **`0000180a-0000-1000-8000-00805f9b34fb`** (Device Information Service), `0000fe59` (DFU), `00001801`, and `00001800`. Reading `00002a24` (`"48.3"` check) is the immediate next click.
 
 *(Optional alternative mobile cross-check if Android device is available: free **NeuroDemo** app from Google Play.)*
 
-### Step C — Read-Only Browser Check for Exact DIS Model `"48.3"` (After Python Utility Exits)
-1. Confirm `headband_pro_diag.py` has exited (`disconnect()` complete, module LED blinking standby).
-2. In Windows Google Chrome, open `chrome://bluetooth-internals/#devices` -> **Start Scan** -> click **Inspect** on the BrainBit device -> **Connect**.
-3. Expand **Device Information (`0000180a-0000-1000-8000-00805f9b34fb`)** -> read **Model Number String (`00002a24-...`)** and **Firmware Revision String (`00002a26-...`)** (zero vendor writes), plus verify whether `7e400001-b534-f393-68a9-e50e24dcca97` service UUID is present.
-4. Confirm whether Device Information reports **`48.3`** -> **Disconnect** in `chrome://bluetooth-internals`.
+### Step C — Read-Only Browser Check for Exact DIS Model `"48.3"` & Skin Contact Retest
+1. In the open Chrome `chrome://bluetooth-internals/#devices` tab for `BB Pro`, expand **`Service: 0000180a-0000-1000-8000-00805f9b34fb`** and click **Read** on **`00002a24-...`** (`Model Number String`) and **`00002a26-...`** (`Firmware Revision String`), then click **Disconnect** (top right) so Chrome releases the BLE link.
+2. With Chrome disconnected and `BRAINBIT-01` seated firmly on bare forehead/scalp skin (all forehead `Fp1`/`Fp2`/reference pads touching skin), re-run `headband_pro_diag.py` once to confirm finite Ohm readings (`kOhm`/`MOhm`) on seated channels and clean reconnect without WinRT contention.
 
 ---
 
