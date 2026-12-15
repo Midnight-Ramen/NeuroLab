@@ -1,3 +1,8 @@
+# BLE discovery experiment (WIP)
+
+Codex: feat/ble-auth-discovery, standalone counters only. Hardware owner checks
+fresh-board visibility and protected UART separately. No change to GAME-03.
+
 # GAME-03 instructor test
 
 Codex implementation released for independent review. Owner: verify Windows

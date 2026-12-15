@@ -1,3 +1,9 @@
+# BLE discovery (WIP)
+
+Codex released feat/ble-auth-discovery from 567bd3d for instructor bench.
+See firmware/spikerbit/ble-diagnostic-discovery/README.md. Build and desktop
+copy verified. No app edits. Await picker, UART and reconnect observations.
+
 # GAME-03 instructor bench | WIP
 
 Codex handoff on feat/game-03-live-instructor from 295cdde (ed5965e + a78a2ae).

@@ -1,3 +1,8 @@
+# Discovery diagnostic
+
+Isolate whitelist removal from UART security. Counters only, no game access.
+The previously unsuccessful JustWorks build is not being relabeled or reused.
+
 # GAME-03 instructor bench
 
 Explicit opt-in loopback build only. Authenticated EMG uses provider thresholds

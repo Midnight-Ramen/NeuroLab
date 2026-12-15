@@ -1,3 +1,8 @@
+# Discovery bench (WIP)
+
+24 Spiker:bit unit tests passed; PXT cloud build passed. Generated V2 config:
+open=0, whitelist=0, SECURITY_MODE_ENCRYPTION_WITH_MITM. No physical claim.
+
 # GAME-03 local bench (WIP)
 
 93 unit tests passed. Real private NeuroJump acknowledged a keyboard jump and
