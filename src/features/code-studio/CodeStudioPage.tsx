@@ -161,13 +161,33 @@ export default function CodeStudioPage() {
           }
         })
       : undefined
+    // Display only. Never feed averaged values back into the runner or freshness checks.
+    const angles: number[] = []
+    let litUntil = 0
     const poll = window.setInterval(() => {
       const sample = readFrame(live)
-      setFrame(sample)
+      setFrame(previous => live && sample && previous
+        ? { ...sample, activation: previous.activation * 0.65 + sample.activation * 0.35 }
+        : sample)
+      if (!runner.running || !sample) {
+        angles.length = 0
+        litUntil = 0
+      }
       if (!runner.running) return
       try {
         runner.tick(performance.now(), sample)
-        setOut({ ...runner.output })
+        const display = { ...runner.output }
+        if (live && sample && runner.running) {
+          angles.push(display.angle)
+          if (angles.length > 4) angles.shift()
+          display.angle = Math.round(angles.reduce((a, b) => a + b, 0) / angles.length)
+          const now = performance.now()
+          if (display.led) litUntil = now + 150
+          const hold = !display.led && now < litUntil
+          setOut(previous => hold && previous.led
+            ? { ...display, led: true, pattern: previous.pattern, color: previous.color }
+            : display)
+        } else setOut(display)
         if (!sample) setStatus('Signal unavailable · stopped')
       } catch (err) {
         setOut(idle())

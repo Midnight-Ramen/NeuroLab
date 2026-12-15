@@ -1,3 +1,17 @@
+# GAME-03 instructor bench | WIP
+
+Codex handoff on feat/game-03-live-instructor from 295cdde (ed5965e + a78a2ae).
+See GAME03_BENCH.md for local build, tests and pending physical validation.
+Private game, firmware and BrainBit untouched. No release or deployment.
+
+# GAME-03 preparation | 2026-12-15
+
+WIP review handoff on feat/game-03-emg-preparation from ac89221. Antigravity owns BrainBit.
+No game UI integration: EmgPreflight is tested separately and never sends data.
+Next: hardware owner follows RC1_HARDWARE_RECORD.md on the same instructor tab
+(localhost:5184/devices). Record observations only; no biosignal files. Independent
+review and authenticated hardware acceptance are required before game wiring.
+
 # CODE-01 | 2026-12-15
 
 Physical update: Signal Lab continuity and individual Blockly output responses

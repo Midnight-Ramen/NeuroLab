@@ -1,3 +1,17 @@
+# GAME-03 instructor bench
+
+Explicit opt-in loopback build only. Authenticated EMG uses provider thresholds
+and requires 100 ms sampled release before a jump. No raw fallback, game
+recording, physical outputs or new BLE connection. OPEN remains excluded.
+Code Studio display smoothing is downstream of execution and safety.
+
+# GAME-03 preparation
+
+Leave the host and private game unchanged. Test a read-only preflight separately:
+authenticated hardware, current calibration and sample identity, provider hysteresis,
+manual resume and a new release before jumping. Only normalized controls may leave it.
+OPEN is rejected even on loopback for games. No private assets or hardware commands.
+
 # CODE-01 | 2026-12-15
 
 GAME-03 remains blocked. [Antigravity review](https://github.com/Midnight-Ramen/NeuroLab/blob/2585a078b8340d84fd73a3e706bfa962df11ec1d/GAME_STUDIO_FINAL_ACCEPTANCE.md)

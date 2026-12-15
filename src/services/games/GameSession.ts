@@ -1,6 +1,7 @@
 import { signalSessionService as signals } from '../signals/SignalSessionService'
 import { Channel, initMs, leaseMs, type Manifest } from './protocol'
 import { InputMapper, readFeature, type Mapping } from './InputMapper'
+import { EmgPreflight, liveGameValue } from './EmgPreflight'
 
 export type State = 'connecting' | 'ready' | 'playing' | 'paused' | 'closed'
 export class GameSession {
@@ -17,6 +18,7 @@ export class GameSession {
   private calibration = ''
   private channel: Channel
   private mapper = new InputMapper()
+  private liveGate = new EmgPreflight(() => this.pause('Live signal interrupted'))
   private timer: number
   private unsubscribe: () => void
   private deadline = performance.now() + initMs
@@ -79,6 +81,7 @@ export class GameSession {
     this.channel.send('calibration', { stage, progress: stage === 'ready' ? 1 : 0 })
   }
   press(down: boolean) {
+    if (this.mapping.live) return
     if (!down) { this.pressed = false; this.key = false; return }
     if (this.pressed || this.state !== 'playing' || document.hidden || performance.now() >= this.deadline || this.feature() === null) return
     this.pressed = true
@@ -93,7 +96,10 @@ export class GameSession {
     this.calibration = ''
     this.changed()
   }
-  private feature() { return readFeature(signals.getTelemetry(), this.mapping, this.key) }
+  private feature() {
+    if (this.mapping.live) return this.game.id === 'neurojump' && this.mapping.action === 'jump' && this.mapping.source === 'emg' ? liveGameValue() : null
+    return readFeature(signals.getTelemetry(), this.mapping, this.key)
+  }
   private check = () => {
     if (this.state === 'playing' && this.feature() === null) this.pause('STOP or unavailable input')
   }
@@ -111,19 +117,22 @@ export class GameSession {
     this.pending.set(this.channel.send('signal', { available: value !== null && !document.hidden, quality: value === null ? 0 : 1 }), now)
     if (this.state === 'playing' && value !== null) {
       const keyboardPulse = this.game.id === 'neurojump' && this.mapping.source === 'keyboard' && this.mapping.action === 'jump'
-      const action = keyboardPulse ? undefined : this.mapper.map(value, this.mapping)
+      const action = this.mapping.live ? this.liveGate.poll('jump') : keyboardPulse ? undefined : this.mapper.map(value, this.mapping)
+      if (this.mapping.live && action === null) { this.pause('Live input expired'); return }
       if (action) this.channel.send(action.command, action.payload)
     }
     this.changed()
   }
   play() {
     if ((this.state !== 'ready' && this.state !== 'paused') || document.hidden || this.feature() === null || performance.now() >= this.deadline) return
+    if (this.mapping.live && !this.liveGate.resume()) return
     this.pending.set(this.channel.send('signal', { available: true, quality: 1 }), performance.now())
     if (this.state === 'paused') this.channel.send('resume')
     else this.channel.send('start', this.game.id === 'neurojump' ? { level: this.level } : {})
     this.state = 'playing'; this.reason = 'Active'; this.changed()
   }
   pause(reason: string) {
+    this.liveGate.pause()
     this.pressed = false; this.key = false; this.mapper.clear(); this.value = 0
     if (this.state !== 'playing') return
     this.pending.clear()
