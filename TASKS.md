@@ -1,3 +1,8 @@
+# EMG-02B | WIP
+
+Codex released preparation on feat/ble-auth-discovery. Only isolated Chrome
+comparison authorized. Await owner baseline on zapeg; spare pilot blocked by IT approval.
+
 # BLE discovery experiment (WIP)
 
 Codex released EMG-02 investigation on feat/ble-auth-discovery. Next: staff

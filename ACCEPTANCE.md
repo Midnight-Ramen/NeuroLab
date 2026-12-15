@@ -1,3 +1,9 @@
+# EMG-02B | WIP
+
+[Acceptance gates](EMG02B_ACCEPTANCE.md): local classroom-ble and spikerbit-ble
+28/28 passed (simulated). Physical A/B and default restoration unverified;
+all provisioning gates blocked pending separate IT approval. No EMG or game test.
+
 # Discovery bench (WIP)
 
 EMG-02: six generated configs matched archived HEX outputs; V2 S113 7.0.1

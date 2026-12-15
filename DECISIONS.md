@@ -1,3 +1,9 @@
+# EMG-02B | Staff bench only
+
+Prefer a process-only feature argument in a separate Chrome user-data directory
+over persistent flags. Never use it for provisioning. OS bonds are shared state.
+Do not infer student profile assignment or access controls from staff success.
+
 # Discovery diagnostic
 
 EMG-02: [investigation](EMG02_SECURE_CONNECTIVITY.md). Prefer testing staff
