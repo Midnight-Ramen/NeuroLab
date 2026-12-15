@@ -1,3 +1,18 @@
+# CODE-01 | 2026-12-15
+
+Codex released implementation ownership on `feat/code-01-blockly-studio`. Base:
+`be2f38f12715a7cfa4840e54f96a2272bc9e1189`. Resolve this checkpoint with
+`git log -1 --format=%H -- docs/code01/README.md`. No merge or deployment.
+
+Local checks: type-check, lint, build, audit, 87 unit tests, 70 browser passes
+(2 planned skips), then 21 targeted browser passes. See [report](docs/code01/README.md)
+and [checks](ACCEPTANCE.md).
+Changes: code-studio UI, programming services, project validation/types, tests,
+Blockly 12.5.1 dependency, notices and docs. No device or game changes.
+Node 24: npm ci, npm run dev, open /code-studio. Test synthetic starters first.
+Next: review draft and Linux CI, then instructor bench check of calibrated input,
+STOP and loss of freshness with virtual outputs only. BrainBit blocked at 2d515c5.
+
 # Instructor EMG bench | 2026-12-14
 
 UI source checkpoint 3adcf13e554b8f1d8d4da86a805aafa3334c35f9. Follow-up fixes standard preview rejection assertion only (ACCEPTANCE.md); hardware retest still pending. Ownership released.

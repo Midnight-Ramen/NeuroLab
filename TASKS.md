@@ -1,3 +1,10 @@
+# CODE-01 | 2026-12-15
+
+Codex ownership released: `feat/code-01-blockly-studio` from be2f38f.
+Editor, local projects, bounded runtime, synthetic starters and virtual preview implemented.
+Pending: draft review, Linux CI confirmation, optional instructor hardware check.
+BrainBit investigation preserved at 2d515c5; no SDK or physical output work.
+
 # Instructor EMG bench | 2026-12-14
 
 Instructor refinement and mocked continuity complete, codex/instructor-emg-readonly. Codex ownership released. Owner retest on 5187: stability, release, Signal Lab continuity. Physical watchdog verification separate. BrainBit discovery checklist in HANDOFF.md, planning only pending authorization.
