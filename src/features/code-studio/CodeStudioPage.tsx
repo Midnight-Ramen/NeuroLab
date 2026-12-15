@@ -1,460 +1,387 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import {
-  Activity,
-  Zap,
   Play,
   Square,
-  ChevronLeft,
-  ChevronRight,
-  Code2,
-  Info,
-  SlidersHorizontal,
-  Terminal,
+  Save,
+  FolderOpen,
+  Download,
+  Undo2,
+  Redo2,
+  ZoomIn,
+  ZoomOut,
+  Maximize,
+  Blocks,
+  GripVertical,
 } from 'lucide-react'
-import { Button } from '@/common/components/Button'
-import { Badge } from '@/common/components/Badge'
-import { Modal } from '@/common/components/Modal'
-import { useSafety } from '@/app/providers/SafetyContext'
 import { useProject } from '@/app/providers/ProjectContext'
-import type { OutputDeviceType, SignalSourceType } from '@/common/types/project.types'
-import { calibrationStore } from '@/services/signals/SignalProcessing'
-import { diagnosticsService, type DiagnosticEntry } from '@/services/diagnostics/DiagnosticsService'
-import styles from './CodeStudioPage.module.css'
+import { useSafety } from '@/app/providers/SafetyContext'
+import { Modal } from '@/common/components/Modal'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
+import { safetyManager } from '@/services/safety/SafetyManager'
+import { editor } from '@/services/programming/BlocklyBridge'
+import { examples, parseProgram, type Program } from '@/services/programming/Program'
+import { Runner, idle, type Frame } from '@/services/programming/Runner'
+import { readFrame } from '@/services/programming/Frame'
+import Preview from './Preview'
+import s from './CodeStudioPage.module.css'
 
-const DEFAULT_LEFT = 240
-const DEFAULT_RIGHT = 230
-const COLLAPSED_WIDTH = 40
-const MIN_PANEL = 180
-const MAX_PANEL = 340
+function Divider({
+  label,
+  width,
+  min,
+  max,
+  set,
+  reverse = false,
+}: {
+  label: string
+  width: number
+  min: number
+  max: number
+  set: (n: number) => void
+  reverse?: boolean
+}) {
+  const start = useRef(0)
+  const change = (delta: number) => set(Math.min(max, Math.max(min, width + (reverse ? -delta : delta))))
+  return (
+    <div
+      role="separator"
+      aria-label={label}
+      aria-orientation="vertical"
+      tabIndex={0}
+      aria-valuenow={width}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      className={s.divider}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          change(e.key === 'ArrowLeft' ? -10 : 10)
+        }
+      }}
+      onPointerDown={(e) => {
+        start.current = e.clientX
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          change(e.clientX - start.current)
+          start.current = e.clientX
+        }
+      }}
+    >
+      <GripVertical size={15} />
+    </div>
+  )
+}
 
 export default function CodeStudioPage() {
-  const navigate = useNavigate()
-  const calibration = useSyncExternalStore(calibrationStore.subscribe, calibrationStore.getSnapshot)
-  const { isStopped, emergencyStop } = useSafety()
-  const {
-    currentProject,
-    activeSignalSource,
-    activeOutputDevice,
-    setActiveSignalSource,
-    setActiveOutputDevice,
-    updateProject,
-    createProject,
-  } = useProject()
-
-  const studioRef = useRef<HTMLDivElement>(null)
-  const [leftCollapsed, setLeftCollapsed] = useState(false)
-  const [rightCollapsed, setRightCollapsed] = useState(false)
-  const [leftWidth, setLeftWidth] = useState(DEFAULT_LEFT)
-  const [rightWidth, setRightWidth] = useState(DEFAULT_RIGHT)
-
-  const [synthFocus, setSynthFocus] = useState(55)
-  const [synthEmg, setSynthEmg] = useState(24)
-  const [calibrationOpen, setCalibrationOpen] = useState(false)
-  const [titleDraft, setTitleDraft] = useState(currentProject?.name ?? 'Untitled Project')
-  const [diagnostics, setDiagnostics] = useState<DiagnosticEntry[]>(() =>
-    diagnosticsService.getEntries().slice(0, 4),
-  )
-
+  const { currentProject, recentProjects, updateProject, openProject, importProject } = useProject()
+  const { isStopped } = useSafety()
+  const node = useRef<HTMLDivElement>(null)
+  const ws = useRef<ReturnType<typeof editor> | null>(null)
+  const [runner] = useState(() => new Runner())
+  const [initial] = useState(() => currentProject?.programXml)
+  const [name, setName] = useState(currentProject?.name ?? 'Muscle LED')
+  const [dirty, setDirty] = useState(false)
+  const [activity, setActivity] = useState(currentProject ? 'Project' : 'Muscle LED')
+  const drafts = useRef(new Map<string, { program: Program; name: string; dirty: boolean }>())
+  const [live, setLive] = useState(false)
+  const [alphaGain, setAlphaGain] = useState(() => signalRuntime.eeg.getConfig().alphaGain)
+  const alphaMode = activity === 'Alpha motor' && !live
   useEffect(() => {
-    setTitleDraft(currentProject?.name ?? 'Untitled Project')
-  }, [currentProject?.id, currentProject?.name])
+    if (!alphaMode) return
+    const previous = signalRuntime.eeg.getConfig().alphaGain
+    signalRuntime.eeg.updateConfig({ alphaGain })
+    return () => signalRuntime.eeg.updateConfig({ alphaGain: previous })
+  }, [alphaMode, alphaGain])
+  const [status, setStatus] = useState('Ready')
+  const [open, setOpen] = useState(false)
+  const [left, setLeft] = useState(154)
+  const [right, setRight] = useState(292)
+  const [frame, setFrame] = useState<Frame | null>(null)
+  const [out, setOut] = useState(idle)
+  const [config] = useState(() => signalRuntime.emg.getConfig())
+  const [level, setLevel] = useState(Math.round(config.contractionLevel * 100))
+  const changed = useRef(false)
+  const importEpoch = useRef(0)
 
+  function closeOpenDialog() {
+    importEpoch.current++
+    setOpen(false)
+  }
+
+  function stop(message: string) {
+    runner.cancel()
+    setOut(idle())
+    setStatus(message)
+  }
   useEffect(() => {
-    return diagnosticsService.subscribe(entries => {
-      setDiagnostics(entries.slice(0, 4))
+    const cancel = (msg: string) => {
+      runner.cancel()
+      setOut(idle())
+      setStatus(msg)
+    }
+    const view = editor(node.current!, () => {
+      setDirty(true)
+      cancel('Edited')
     })
-  }, [])
-
-  function commitProjectTitle() {
-    const trimmed = titleDraft.trim()
-    if (!trimmed) {
-      setTitleDraft(currentProject?.name ?? 'Untitled Project')
-      return
+    ws.current = view
+    try {
+      view.load(initial ? parseProgram(initial) : examples['Muscle LED'])
+    } catch {
+      cancel('Unsupported saved program')
     }
-    if (currentProject) {
-      if (trimmed !== currentProject.name) {
-        updateProject({ name: trimmed })
+    const unsub = safetyManager.subscribe((state) => {
+      if (state.isStopped) cancel('Stopped')
+    })
+    const hide = () => {
+      if (document.hidden) cancel('Paused tab · stopped')
+    }
+    document.addEventListener('visibilitychange', hide)
+    return () => {
+      importEpoch.current = -1
+      runner.cancel()
+      unsub()
+      view.dispose()
+      ws.current = null
+      document.removeEventListener('visibilitychange', hide)
+      if (changed.current) signalRuntime.emg.updateConfig(config)
+    }
+  }, [runner, initial, config])
+  useEffect(() => {
+    ws.current?.resize()
+  }, [left])
+  useEffect(() => {
+    const disconnect = live
+      ? signalRuntime.spikerBit.subscribeDiagnostics(() => {
+          if (runner.running && !readFrame(true)) {
+            runner.cancel()
+            setOut(idle())
+            setStatus('Live signal lost · stopped')
+          }
+        })
+      : undefined
+    const poll = window.setInterval(() => {
+      const sample = readFrame(live)
+      setFrame(sample)
+      if (!runner.running) return
+      try {
+        runner.tick(performance.now(), sample)
+        setOut({ ...runner.output })
+        if (!sample) setStatus('Signal unavailable · stopped')
+      } catch (err) {
+        setOut(idle())
+        setStatus((err as Error).message)
       }
-    } else if (trimmed !== 'Untitled Project') {
-      createProject(trimmed)
+    }, 50)
+    return () => {
+      disconnect?.()
+      window.clearInterval(poll)
+    }
+  }, [runner, live])
+
+  function run() {
+    try {
+      if (!readFrame(live)) return stop('Waiting for a fresh signal')
+      runner.start(ws.current!.save())
+      setStatus('Running')
+    } catch (err) {
+      stop((err as Error).message)
     }
   }
-
-  function startResize(side: 'left' | 'right', e: React.PointerEvent<HTMLDivElement>) {
-    e.preventDefault()
-    const startX = e.clientX
-    const initialLeft = leftWidth
-    const initialRight = rightWidth
-
-    function onMove(moveEvent: PointerEvent) {
-      const containerWidth = studioRef.current?.clientWidth ?? 1200
-      const delta = moveEvent.clientX - startX
-      if (side === 'left') {
-        const maxAllowed = Math.min(MAX_PANEL, containerWidth - 520 - (rightCollapsed ? COLLAPSED_WIDTH : rightWidth))
-        setLeftWidth(Math.max(MIN_PANEL, Math.min(Math.max(MIN_PANEL, maxAllowed), initialLeft + delta)))
-      } else {
-        const maxAllowed = Math.min(MAX_PANEL, containerWidth - 520 - (leftCollapsed ? COLLAPSED_WIDTH : leftWidth))
-        setRightWidth(Math.max(MIN_PANEL, Math.min(Math.max(MIN_PANEL, maxAllowed), initialRight - delta)))
+  const discard = () => !dirty || window.confirm('Discard unsaved changes?')
+  function switchActivity(key: string) {
+    if (!key || key === activity || !ws.current) return
+    const draft = drafts.current.get(key)
+    const next = draft?.program ?? examples[key]
+    if (!next) return
+    const keepRunning = runner.running && !live && !draft?.dirty && key !== 'Project' && next.blocks.length > 0
+    stop('Ready')
+    try {
+      drafts.current.set(activity, { program: ws.current.save(), name, dirty })
+      ws.current.load(next)
+      setActivity(key)
+      setName(draft?.name ?? key)
+      setDirty(draft?.dirty ?? false)
+      if (keepRunning) run()
+    } catch {
+      setStatus('Cannot switch. Check the current blocks.')
+    }
+  }
+  function save(download = false) {
+    try {
+      const project = {
+        version: 1 as const,
+        name: name.trim() || 'Untitled Project',
+        programXml: JSON.stringify(ws.current!.save()),
       }
+      if (download) {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(project)], { type: 'application/json' }))
+        link.download = project.name + '.json'
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+        return
+      }
+      if (currentProject && activity === 'Project') updateProject(project)
+      else {
+        importProject(JSON.stringify(project))
+        setActivity('Project')
+        drafts.current.delete('Project')
+        drafts.current.delete(activity)
+      }
+      setName(project.name)
+      setDirty(false)
+      if (!runner.running) setStatus('Saved locally')
+    } catch {
+      stop('Cannot save. Check blocks and local storage.')
     }
-
-    function onUp() {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
+  }
+  function load(project: { name: string; programXml: string; id: string }) {
+    closeOpenDialog()
+    stop('Ready')
+    try {
+      const program = project.programXml ? parseProgram(project.programXml) : examples['Blank workspace']
+      ws.current!.load(program)
+      openProject(project.id)
+      drafts.current.delete('Project')
+      setActivity('Project')
+      setDirty(false)
+      setName(project.name)
+    } catch {
+      setStatus('Unsupported project')
     }
-
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
   }
-
-  const effectiveLeft = leftCollapsed ? COLLAPSED_WIDTH : leftWidth
-  const effectiveRight = rightCollapsed ? COLLAPSED_WIDTH : rightWidth
-
-  const gridStyle = {
-    gridTemplateColumns: `${effectiveLeft}px 5px minmax(420px, 1fr) 5px ${effectiveRight}px`,
-  }
-
-  const simulatedAlpha = (0.18 + (synthFocus / 100) * 0.65).toFixed(2)
-  const simulatedRms = (synthEmg / 100).toFixed(2)
-  const ledColor = isStopped
-    ? '#6B7280'
-    : activeOutputDevice === 'none'
-      ? '#9CA3AF'
-      : activeSignalSource === 'synthetic-emg'
-        ? (synthEmg > 50 ? '#119D91' : '#334155')
-        : (synthFocus > 60 ? '#7656D8' : '#22C55E')
-
   return (
-    <div ref={studioRef} className={styles.studio} style={gridStyle}>
-      {/* Left Panel — Inputs */}
-      <aside
-        className={[styles.panel, leftCollapsed ? styles.panelCollapsed : ''].join(' ')}
-        aria-label="Signal inputs"
-      >
-        <div className={styles.panelHeader}>
-          {!leftCollapsed && <span className={styles.panelTitle}>Inputs</span>}
-          <button
-            type="button"
-            className={styles.collapseBtn}
-            onClick={() => setLeftCollapsed(c => !c)}
-            aria-label={leftCollapsed ? 'Expand inputs panel' : 'Collapse inputs panel'}
-            title={leftCollapsed ? 'Expand inputs panel' : 'Collapse inputs panel'}
-          >
-            {leftCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
-        </div>
-
-        {!leftCollapsed && (
-          <div className={styles.panelBody}>
-            <div className={styles.fieldGroup}>
-              <label className={styles.fieldLabel} htmlFor="studio-signal-source">
-                Signal Source
-              </label>
-              <select
-                id="studio-signal-source"
-                className={styles.select}
-                value={activeSignalSource}
-                onChange={e => setActiveSignalSource(e.target.value as SignalSourceType)}
-              >
-                <option value="synthetic-eeg">Brain signals (synthetic EEG)</option>
-                <option value="synthetic-emg">Muscle signals (synthetic EMG)</option>
-                <option value="brainbit" disabled>BrainBit Pro (coming soon)</option>
-                <option value="spikerbit" disabled>Spiker:bit EMG (use Signal Lab)</option>
-                <option value="none">None</option>
-              </select>
-            </div>
-
-            {activeSignalSource !== 'none' && (
-              <div className={styles.signalReadout}>
-                <div className={styles.readoutRow}>
-                  <Activity size={13} style={{ color: 'var(--color-eeg)' }} />
-                  <span className={styles.readoutLabel}>Alpha Power</span>
-                  <span className={styles.readoutValue} style={{ color: 'var(--color-eeg)' }}>
-                    {simulatedAlpha}
-                  </span>
-                </div>
-                <div className={styles.readoutRow}>
-                  <Zap size={13} style={{ color: 'var(--color-emg)' }} />
-                  <span className={styles.readoutLabel}>EMG RMS</span>
-                  <span className={styles.readoutValue} style={{ color: 'var(--color-emg)' }}>
-                    {simulatedRms}
-                  </span>
-                </div>
-                <div className={styles.readoutRow}>
-                  <span className={styles.readoutLabel}>Quality</span>
-                  <Badge variant="simulated" size="sm">Synthetic</Badge>
-                </div>
-              </div>
-            )}
-
-            <Button
-              variant="secondary"
-              size="sm"
-              fullWidth
-              onClick={() => setCalibrationOpen(true)}
-            >
-              <SlidersHorizontal size={13} />
-              Baseline Calibration
-            </Button>
-
-            <div className={styles.fieldGroup}>
-              <span className={styles.fieldLabel}>Synthetic Input Controls</span>
-              <div className={styles.synthSlider}>
-                <label className={styles.sliderLabel} htmlFor="synth-focus-slider">
-                  Simulated Focus / Alpha ({synthFocus}%)
-                </label>
-                <input
-                  id="synth-focus-slider"
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={synthFocus}
-                  onChange={e => setSynthFocus(Number(e.target.value))}
-                  className={styles.slider}
-                />
-              </div>
-              <div className={styles.synthSlider}>
-                <label className={styles.sliderLabel} htmlFor="synth-emg-slider">
-                  Simulated Muscle RMS ({synthEmg}%)
-                </label>
-                <input
-                  id="synth-emg-slider"
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={synthEmg}
-                  onChange={e => setSynthEmg(Number(e.target.value))}
-                  className={styles.slider}
-                />
-              </div>
-            </div>
-
-            <div className={styles.infoCard}>
-              <Info size={13} />
-              <span>Synthetic preview values only — not real biosignals.</span>
-            </div>
+    <section className={s.studio}>
+      <div className={s.bar}>
+        <Blocks size={21} />
+        <input
+          aria-label="Project name"
+          value={name}
+          maxLength={80}
+          onChange={(e) => {
+            setDirty(true)
+            setName(e.target.value)
+          }}
+        />
+        <select
+          aria-label="Starter activities"
+          value={activity}
+          onChange={(e) => switchActivity(e.target.value)}
+        >
+          {currentProject && <option value="Project">My project</option>}
+          {Object.keys(examples).map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+        <button onClick={() => save()}>
+          <Save />
+          Save
+        </button>
+        <button
+          onClick={() => {
+            if (discard()) {
+              stop('Ready')
+              setOpen(true)
+            }
+          }}
+        >
+          <FolderOpen />
+          Open
+        </button>
+        <button title="Download project" aria-label="Download project" onClick={() => save(true)}>
+          <Download />
+        </button>
+        <button className={s.run} disabled={runner.running || isStopped || !frame} onClick={run}>
+          <Play />
+          Run
+        </button>
+        <button className={s.stop} disabled={!runner.running} onClick={() => stop('Stopped')}>
+          <Square />
+          Stop
+        </button>
+      </div>
+      <div className={s.body} style={{ gridTemplateColumns: 'minmax(0,1fr) 10px ' + right + 'px' }}>
+        <div className={s.work} style={{ '--tools': left + 'px' } as React.CSSProperties}>
+          <div ref={node} className={s.editor} />
+          <div className={s.handle}>
+            <Divider label="Resize toolbox" width={left} min={144} max={230} set={setLeft} />
           </div>
-        )}
-      </aside>
-
-      {/* Left Resize Handle */}
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize inputs panel"
-        tabIndex={0}
-        className={styles.resizer}
-        onPointerDown={e => !leftCollapsed && startResize('left', e)}
-        onDoubleClick={() => setLeftWidth(DEFAULT_LEFT)}
-        onKeyDown={e => {
-          if (e.key === 'ArrowLeft') setLeftWidth(w => Math.max(MIN_PANEL, w - 16))
-          if (e.key === 'ArrowRight') setLeftWidth(w => Math.min(MAX_PANEL, w + 16))
-        }}
-      />
-
-      {/* Center Panel — Programming */}
-      <section className={styles.centerPanel} aria-label="Programming workspace">
-        <div className={styles.programToolbar}>
-          <div className={styles.titleWrap}>
-            <input
-              type="text"
-              className={styles.programTitleInput}
-              value={titleDraft}
-              onChange={e => setTitleDraft(e.target.value)}
-              onBlur={commitProjectTitle}
-              onKeyDown={e => { if (e.key === 'Enter') commitProjectTitle() }}
-              aria-label="Project title"
-            />
-            {!currentProject && (
-              <Badge variant="default" size="sm">Unsaved session</Badge>
-            )}
-          </div>
-
-          <div className={styles.programActions}>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled
-              title="Block coding is coming soon"
-            >
-              <Play size={14} />
-              Run (coming soon)
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => emergencyStop('Code Studio STOP pressed')}
-            >
-              <Square size={14} />
-              STOP
-            </Button>
+          <div className={s.tools}>
+            {(
+              [
+                ['Undo', Undo2, () => ws.current?.undo()],
+                ['Redo', Redo2, () => ws.current?.undo(true)],
+                ['Zoom out', ZoomOut, () => ws.current?.zoom(-1)],
+                ['Fit blocks', Maximize, () => ws.current?.zoom(0)],
+                ['Zoom in', ZoomIn, () => ws.current?.zoom(1)],
+              ] as const
+            ).map(([title, Icon, action]) => (
+              <button key={title} title={title} aria-label={title} onClick={action}>
+                <Icon />
+              </button>
+            ))}
           </div>
         </div>
-
-        <div className={styles.blocklyArea}>
-          <div className={styles.blocklyPlaceholder}>
-            <Code2 size={44} style={{ color: 'var(--color-code)', opacity: 0.7 }} />
-            <h2 className={styles.blocklyTitle}>Blockly Programming Workspace</h2>
-            <p className={styles.blocklyDesc}>
-              Choose a signal and an output to preview your project. Block coding is coming soon.
-            </p>
-          </div>
-        </div>
-
-        <div className={styles.statusBar}>
-          <span className={styles.statusItem}>
-            <span
-              className={styles.statusDot}
-              style={{
-                background: isStopped ? 'var(--color-safety)' : 'var(--color-status-connected)',
-              }}
-            />
-            {isStopped ? 'STOP Latch Active' : 'Safe (Idle)'}
-          </span>
-          <span className={styles.statusItem}>
-            Input: <strong>{activeSignalSource}</strong>
-          </span>
-          <span className={styles.statusItem}>
-            Output: <strong>{activeOutputDevice}</strong>
-          </span>
-        </div>
-      </section>
-
-      {/* Right Resize Handle */}
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize outputs panel"
-        tabIndex={0}
-        className={styles.resizer}
-        onPointerDown={e => !rightCollapsed && startResize('right', e)}
-        onDoubleClick={() => setRightWidth(DEFAULT_RIGHT)}
-        onKeyDown={e => {
-          if (e.key === 'ArrowLeft') setRightWidth(w => Math.min(MAX_PANEL, w + 16))
-          if (e.key === 'ArrowRight') setRightWidth(w => Math.max(MIN_PANEL, w - 16))
-        }}
-      />
-
-      {/* Right Panel — Outputs */}
-      <aside
-        className={[styles.panel, styles.rightPanel, rightCollapsed ? styles.panelCollapsed : ''].join(' ')}
-        aria-label="Output devices"
-      >
-        <div className={styles.panelHeader}>
-          {!rightCollapsed && <span className={styles.panelTitle}>Outputs</span>}
-          <button
-            type="button"
-            className={styles.collapseBtn}
-            onClick={() => setRightCollapsed(c => !c)}
-            aria-label={rightCollapsed ? 'Expand outputs panel' : 'Collapse outputs panel'}
-            title={rightCollapsed ? 'Expand outputs panel' : 'Collapse outputs panel'}
-          >
-            {rightCollapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-          </button>
-        </div>
-
-        {!rightCollapsed && (
-          <div className={styles.panelBody}>
-            <div className={styles.fieldGroup}>
-              <label className={styles.fieldLabel} htmlFor="studio-output-device">
-                Output Device
-              </label>
-              <select
-                id="studio-output-device"
-                className={styles.select}
-                value={activeOutputDevice}
-                onChange={e => setActiveOutputDevice(e.target.value as OutputDeviceType)}
-              >
-                <option value="virtual-led">Virtual LED (Preview)</option>
-                <option value="virtual-servo" disabled>Virtual Servo (coming soon)</option>
-                <option value="spikerbit-servo" disabled>Spiker:bit servo (coming soon)</option>
-                <option value="finch" disabled>Finch 2 (coming soon)</option>
-                <option value="hummingbird" disabled>Hummingbird (coming soon)</option>
-                <option value="none">None</option>
-              </select>
-            </div>
-
-            <div className={styles.virtualPreview}>
-              <div
-                className={styles.virtualLED}
-                style={{ background: ledColor }}
-                aria-label={isStopped ? 'Virtual output halted by STOP' : 'Virtual LED preview'}
-              />
-              <span className={styles.virtualLabel}>
-                {isStopped ? 'Halted (STOP)' : activeOutputDevice === 'none' ? 'No output' : 'Virtual Preview'}
-              </span>
-            </div>
-
-            <div className={styles.commandStatus}>
-              <div className={styles.commandRow}>
-                <span className={styles.commandLabel}>Physical Outputs</span>
-                <Badge variant="disconnected" size="sm">Disabled</Badge>
-              </div>
-              <div className={styles.commandRow}>
-                <span className={styles.commandLabel}>Execution</span>
-                <Badge variant="planned" size="sm">Coming soon</Badge>
-              </div>
-            </div>
-
-            <div className={styles.feedbackSection}>
-              <div className={styles.feedbackTitle}>
-                <Terminal size={12} />
-                <span>Execution Feedback</span>
-              </div>
-              {diagnostics.length === 0 ? (
-                <p className={styles.feedbackEmpty}>No safety or device events yet.</p>
-              ) : (
-                <ul className={styles.feedbackList}>
-                  {diagnostics.map(entry => (
-                    <li key={entry.id} className={styles.feedbackItem}>
-                      <strong>{entry.label}:</strong> {entry.detail}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        )}
-      </aside>
-
-      <Modal
-        open={calibrationOpen}
-        onClose={() => setCalibrationOpen(false)}
-        title="Baseline Calibration Profiles"
-        size="sm"
-      >
-        <div className={styles.calModalBody}>
-          <Badge variant={calibration.eeg || calibration.emg ? 'connected' : 'simulated'}>
-            {calibration.eeg || calibration.emg ? 'Calibrated Locally' : 'Default Thresholds'}
-          </Badge>
-          <p>
-            EEG Calibration: {calibration.eeg
-              ? `Threshold ${Math.round(calibration.eeg.threshold * 100)}% (Rest ${calibration.eeg.restMean.toFixed(1)}, Active ${calibration.eeg.activeMean.toFixed(1)})`
-              : 'Not yet captured — using default baseline.'}
-          </p>
-          <p>
-            EMG Calibration: {calibration.emg
-              ? `Threshold ${Math.round(calibration.emg.threshold * 100)}% (Rest ${calibration.emg.restMean.toFixed(1)}, Active ${calibration.emg.activeMean.toFixed(1)})`
-              : 'Not yet captured — using default 35% threshold.'}
-          </p>
-          <div className={styles.calModalActions}>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setCalibrationOpen(false)
-                navigate('/signal-lab')
-              }}
-            >
-              Open Signal Lab Calibration
-            </Button>
-            <Button variant="primary" size="sm" onClick={() => setCalibrationOpen(false)}>
-              Done
-            </Button>
-          </div>
+        <Divider label="Resize preview" width={right} min={254} max={390} set={setRight} reverse />
+        <Preview
+          {...{ out, frame, live, level }}
+          alphaMode={alphaMode}
+          alphaGain={alphaGain}
+          setAlphaGain={setAlphaGain}
+          setLive={(v) => {
+            stop('Ready')
+            setFrame(null)
+            setLive(v)
+          }}
+          setLevel={(v) => {
+            changed.current = true
+            setLevel(v)
+            signalRuntime.emg.updateConfig({ preset: 'moderate', contractionLevel: v / 100 })
+          }}
+        />
+      </div>
+      <footer>
+        <span>Blockly Programming Workspace</span>
+        {dirty && 'Unsaved'}
+        <strong role="status">{isStopped ? 'Emergency STOP' : status}</strong>
+      </footer>
+      <Modal open={open} title="Open project" onClose={closeOpenDialog}>
+        <div className={s.list}>
+          <input
+            aria-label="Import JSON project"
+            type="file"
+            accept=".json"
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              const epoch = ++importEpoch.current
+              try {
+                if (file.size > 1048576) throw Error()
+                const text = await file.text()
+                if (epoch !== importEpoch.current) return
+                const data = JSON.parse(text)
+                if (data?.version !== 1 || typeof data.programXml !== 'string' || !data.programXml)
+                  throw Error()
+                load(
+                  importProject(JSON.stringify({ version: 1, name: data.name, programXml: data.programXml })),
+                )
+              } catch {
+                if (epoch !== importEpoch.current) return
+                setStatus('Invalid project file')
+                closeOpenDialog()
+              }
+            }}
+          />
+          {recentProjects.map((p) => (
+            <button key={p.id} onClick={() => load(p)}>
+              <FolderOpen />
+              {p.name}
+            </button>
+          ))}
         </div>
       </Modal>
-    </div>
+    </section>
   )
 }

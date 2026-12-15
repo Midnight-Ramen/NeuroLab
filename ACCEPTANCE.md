@@ -1,3 +1,25 @@
+# CODE-01 | 2026-12-15
+
+Hardware owner verified Signal Lab continuity and observed both individual live
+Blockly starters responding. Combined toolbox servo edit awaits physical retest.
+
+[Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49592298433) passed at fc0ba2f.
+Isolated instructor build and five Chrome 1366 checks passed locally (mock BLE),
+including calibrated 50% to 90 degrees, single picker/start, stale reset and no auto-resume.
+No physical Code Studio results claimed. See [hardware record](RC1_HARDWARE_RECORD.md).
+
+Starter fix after 8df6c12: initial dev checks hit a retired port and a transient initialization error; corrected. Build and lint passed. All 12 Code Studio Chrome checks passed across three sizes, including draft recovery, dialog-free switches and alpha response. Switching also passed on 5190. Five baseline interpreter tests passed. Full suite delegated to branch CI.
+
+Local Windows Chrome: [report and three synthetic screenshots](docs/code01/README.md).
+Type-check, lint, 87 unit tests, production build and npm audit (0 vulnerabilities)
+passed. An alternate-origin test was interrupted because the game mock requires
+4173. Standard Playwright on 4173: 70 passed, 2 intentional skips (the sustained
+test runs only at 1366). Independent review prompted undo/redo cancellation and
+pending file read invalidation. ProjectStorage validates before writing.
+Targeted rerun: 21/21 passed across all three sizes, covering review fixes and mock calibrated Spiker:bit handoff,
+staleness and recovery. No physical Code Studio validation or release approval.
+Independent audit suites run in branch CI, not locally for this checkpoint.
+
 # Instructor EMG bench | 2026-12-14
 
 CI 49411530239 at 3adcf13 failed three standard-build rejection tests because the role selector excluded hidden controls. Fresh standard Vite build: corrected tests passed 3/3 on Windows Chrome, checking rejected identity, hidden AND disabled arm, no arm or stream command. Application unchanged. See subsequent branch CI for clean Linux results.

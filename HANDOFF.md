@@ -1,3 +1,31 @@
+# CODE-01 | 2026-12-15
+
+Physical update: Signal Lab continuity and individual Blockly output responses
+observed. Retest combined LED + toolbox servo after rebuilding the instructor
+preview; see RC1_HARDWARE_RECORD.md. No firmware or runtime safety changes.
+
+Codex released bench preparation on feat/code-01-blockly-studio at code fc0ba2f.
+Documentation only: [pending physical checks](RC1_HARDWARE_RECORD.md), acceptance,
+decisions and tasks. Instructor build passed; five 1366 mock checks passed.
+PowerShell: set `$env:VITE_INSTRUCTOR_EMG='1'`, run `npx vite build --outDir logs/instructor-preview`,
+then `npx vite preview --host localhost --port 5184 --strictPort --outDir logs/instructor-preview`.
+Keep calibrated tab open. Next: collect owner observations; no GAME-03 implementation.
+
+Starter switching follow-up to 8df6c12 on `feat/code-01-blockly-studio`. Codex ownership released.
+CodeStudioPage, Preview and browser checks updated. Test repeated switches on /code-studio.
+See ACCEPTANCE.md for results. Draft PR #14; check latest branch CI. Base:
+`be2f38f12715a7cfa4840e54f96a2272bc9e1189`. Resolve this checkpoint with
+`git log -1 --format=%H -- docs/code01/README.md`. No merge or deployment.
+
+Local checks: type-check, lint, build, audit, 87 unit tests, 70 browser passes
+(2 planned skips), then 21 targeted browser passes. See [report](docs/code01/README.md)
+and [checks](ACCEPTANCE.md).
+Changes: code-studio UI, programming services, project validation/types, tests,
+Blockly 12.5.1 dependency, notices and docs. No device or game changes.
+Node 24: npm ci, npm run dev, open /code-studio. Test synthetic starters first.
+Next: review draft and Linux CI, then instructor bench check of calibrated input,
+STOP and loss of freshness with virtual outputs only. BrainBit blocked at 2d515c5.
+
 # Instructor EMG bench | 2026-12-14
 
 UI source checkpoint 3adcf13e554b8f1d8d4da86a805aafa3334c35f9. Follow-up fixes standard preview rejection assertion only (ACCEPTANCE.md); hardware retest still pending. Ownership released.

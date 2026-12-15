@@ -1,3 +1,17 @@
+# CODE-01 | 2026-12-15
+
+GAME-03 remains blocked. [Antigravity review](https://github.com/Midnight-Ramen/NeuroLab/blob/2585a078b8340d84fd73a3e706bfa962df11ec1d/GAME_STUDIO_FINAL_ACCEPTANCE.md)
+excludes OPEN firmware and requires authenticated hardware validation. Obtain explicit
+review alignment on an isolated instructor exception or use validated authenticated
+firmware. Do not weaken the standard host gate. After physical CODE-01 validation,
+use a separate branch, existing SignalRuntime calibration and game protocol only.
+Only normalized controls, never samples, calibration or identifiers; no second BLE
+connection. Preserve explicit resume, STOP, freshness, leases and synthetic/keyboard modes.
+
+Retain per-starter drafts in memory, not persistent storage. Only continue a running synthetic preview into an unedited starter. Never start live input automatically. Alpha motor adjusts synthetic alpha gain and restores the previous setting on exit.
+
+Use the official Blockly editor and an allowlisted, cooperative interpreter, not generated JavaScript. Keep the existing local project key with a versioned JSON payload. Read SignalRuntime only for program input; virtual output state never dispatches hardware commands. [Details and limits](docs/code01/README.md).
+
 # Instructor EMG bench | 2026-12-14
 
 Open instructor view: use the existing calibrated threshold latch, then require 160 ms sustained ON / 240 ms OFF on incoming samples to suppress rapid visible toggles. STOP, stale, disconnect and missing calibration blank the live display without waiting. The servo uses normalized activation times 180 with a visual transition only. Manual Testing replaces the preview while open; no hardware commands. No changes to SignalRuntime, BLE, thresholds or firmware. The isolated CI build is loopback-only, outside dist.

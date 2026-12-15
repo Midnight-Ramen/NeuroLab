@@ -1,3 +1,13 @@
+# CODE-01 | 2026-12-15
+
+Codex released CODE-01 bench preparation on feat/code-01-blockly-studio. Physical checklist pending.
+After validation, reconcile Antigravity's 2585a07 exclusions before branching for GAME-03.
+
+Starter switching fix complete on `feat/code-01-blockly-studio` from 8df6c12. Codex ownership released.
+Editor, local projects, bounded runtime, synthetic starters and virtual preview implemented.
+Linux CI passed for fc0ba2f. Draft review and instructor validation pending.
+BrainBit investigation preserved at 2d515c5; no SDK or physical output work.
+
 # Instructor EMG bench | 2026-12-14
 
 Instructor refinement and mocked continuity complete, codex/instructor-emg-readonly. Codex ownership released. Owner retest on 5187: stability, release, Signal Lab continuity. Physical watchdog verification separate. BrainBit discovery checklist in HANDOFF.md, planning only pending authorization.

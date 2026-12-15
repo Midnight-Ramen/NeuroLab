@@ -23,6 +23,7 @@
     "test:audit:e2e": "npm run audit:prepare && playwright test --config playwright.audit.config.ts"
   },
   "dependencies": {
+    "blockly": "12.5.1",
     "lucide-react": "^0.479.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

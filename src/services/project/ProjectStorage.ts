@@ -1,3 +1,4 @@
+import {parseProgram} from '../programming/Program'
 import type {
   OutputDeviceType,
   Project,
@@ -188,6 +189,13 @@ class ProjectStorage {
     } catch {
       throw new Error('Invalid JSON in project file.')
     }
+    if (!parsed || typeof parsed !== 'object' || ('version' in parsed && parsed.version !== 1)) {
+      throw new Error('Unsupported project format.')
+    }
+    if ('programXml' in parsed && parsed.programXml !== '') {
+      if (typeof parsed.programXml !== 'string') throw new Error('Invalid program.')
+      parseProgram(parsed.programXml)
+    }
     const sanitized = sanitizeProject({
       ...(typeof parsed === 'object' && parsed !== null ? parsed : {}),
       id: generateId(),
@@ -197,6 +205,7 @@ class ProjectStorage {
       throw new Error('Invalid NeuroLab project schema.')
     }
     const projects = this.load()
+    if (projects.length >= MAX_PROJECTS) throw new Error('Project storage is full.')
     projects.push(sanitized)
     this.save(projects)
     return sanitized
