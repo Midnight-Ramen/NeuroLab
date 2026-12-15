@@ -1,9 +1,10 @@
 # EMG-02B | WIP
 
-Codex released preparation on feat/ble-auth-discovery from 43d05c7 (CI passed).
+Codex released baseline documentation on feat/ble-auth-discovery from fc6f870 (CI passed).
 See [bench checklist](EMG02B_ACCEPTANCE.md). Localhost:5173/devices served
 NeuroLab. Desktop policy rejected isolated Chrome launch; no setting changed
-by agent. Await owner default result before isolated B, then verify restoration.
+by agent. Owner reported Authentication failed after Windows restart.
+Confirm disposable control and no prompt before isolated B, then verify restoration.
 Only comparison approved. Spare available, provisioning not authorized.
 28 targeted Vitest tests passed; full local suite and physical tests not run
 by agent. Docs only: checklist, handoff, acceptance, tasks, decisions.

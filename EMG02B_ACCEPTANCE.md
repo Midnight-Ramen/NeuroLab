@@ -16,8 +16,8 @@ No change to Windows bonds, managed policy or everyday Chrome preferences.
 | Observation | Result |
 |---|---|
 | Historical normal Chrome (d0babd2) | Picker succeeded, immediate authentication error, no confirmation |
-| A: isolated Chrome default | Pending |
-| B: temporary confirmation support | Pending A |
+| A: isolated Chrome default | Owner reported Authentication failed after PC restart and default launch instructions. Earlier Connection already in progress excluded. Confirm same disposable directory and no prompt before B. |
+| B: temporary confirmation support | Pending; never approve a prompt |
 | C: default restored | Pending B |
 
 Use one unique disposable Chrome user-data directory, no sign-in or sync.

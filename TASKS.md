@@ -1,7 +1,8 @@
 # EMG-02B | WIP
 
 Codex released preparation on feat/ble-auth-discovery. Only isolated Chrome
-comparison authorized. Await owner baseline on zapeg; spare pilot blocked by IT approval.
+comparison authorized. Baseline error recorded; verify isolation before B and C.
+Spare pilot awaits separate IT approval.
 
 # BLE discovery experiment (WIP)
 
