@@ -53,13 +53,15 @@ Run the temporary isolated diagnostic utility (displays metadata, packet counts,
   - Run 2: `1036` packets over `4.74 s` (`~218.5 Hz` delivered), `Active Channel Widths: [8]`, `Non-finite count: 0`, `PackNum 1100 -> 1035` (11-bit counter wraps continuously).
 - **Resistance Telemetry Stream:** `38` packets (Run 1) / `41` packets (Run 2); values reported `Open/High` / `Open/Inf` during initial desk/unsettled passes — finite Ohm reactivity with headset seated on skin/forehead reference contacts remains to be confirmed cleanly after closing Chrome GATT.
 - **Disconnect / Reconnect:** Run 1 succeeded cleanly (`StateOutOfRange` -> `StateInRange`, `Battery 83%` -> `StateOutOfRange`). Run 2 encountered Windows WinRT `GetCharacteristics Failed: [AccessDenied]` on `7E400001-B534-F393-68A9-E50E24DCCA97` during rapid reconnect / concurrent Chrome `bluetooth-internals` GATT session.
-- **Chrome `bluetooth-internals` Service Discovery:** Confirmed **`7e400001-b534-f393-68a9-e50e24dcca97`** (BrainBit2 vendor service), **`0000180a-0000-1000-8000-00805f9b34fb`** (Device Information Service), `0000fe59` (DFU), `00001801`, and `00001800`. Reading `00002a24` (`"48.3"` check) is the immediate next click.
+- **Chrome `bluetooth-internals` DIS Model Confirmation (`0000180a` → `00002a24`):**
+  - Read hex value **`0x34382e33`** (`'4' '8' '.' '3'`) = **`"48.3"`** — **CONFIRMED!**
+  - Confirmed BrainBit2 primary GATT service **`7e400001-b534-f393-68a9-e50e24dcca97`** alongside `0000180a` (`Device Information`), `0000fe59` (DFU), `00001801`, and `00001800`.
+  - Mapping reconciled: Native `pyneurosdk2` identifies the same headset as `LEBrainBitPro (19)`, `SensModel = 3`, while BLE Device Information Service `00002a24` reports ASCII `"48.3"`.
 
-*(Optional alternative mobile cross-check if Android device is available: free **NeuroDemo** app from Google Play.)*
-
-### Step C — Read-Only Browser Check for Exact DIS Model `"48.3"` & Skin Contact Retest
-1. In the open Chrome `chrome://bluetooth-internals/#devices` tab for `BB Pro`, expand **`Service: 0000180a-0000-1000-8000-00805f9b34fb`** and click **Read** on **`00002a24-...`** (`Model Number String`) and **`00002a26-...`** (`Firmware Revision String`), then click **Disconnect** (top right) so Chrome releases the BLE link.
-2. With Chrome disconnected and `BRAINBIT-01` seated firmly on bare forehead/scalp skin (all forehead `Fp1`/`Fp2`/reference pads touching skin), re-run `headband_pro_diag.py` once to confirm finite Ohm readings (`kOhm`/`MOhm`) on seated channels and clean reconnect without WinRT contention.
+### Step C — Skin-Contact Reactivity Check (After Clicking Chrome `Disconnect`)
+1. Click **`Disconnect`** in Chrome `chrome://bluetooth-internals` so Chrome releases the BLE link.
+2. Seat `BRAINBIT-01` firmly on bare forehead/scalp skin (ensuring the inner forehead strap electrodes and reference contacts touch clean forehead skin, parting hair under rear/temporal gold pins) and run `headband_pro_diag.py` once more to verify finite Ohm contact (`kOhm`/`MOhm`) across seated channels and clean reconnect without Chrome GATT contention.
+3. Only after `BRAINBIT-01` completes seated skin contact cleanly, power OFF `BRAINBIT-01` and optionally repeat the `pyneurosdk2` check for `BRAINBIT-02` and `BRAINBIT-03` individually.
 
 ---
 
@@ -67,10 +69,10 @@ Run the temporary isolated diagnostic utility (displays metadata, packet counts,
 
 Audited offline tarball `@neurosdk2/websdk@1.0.1` (`47.8 kB`, sha512 verified; NOT added to `NeuroLab`):
 
-1. **Channel Selection Depends Strictly on `"48.3"` (`dist/index.js`):**
-   - `requestSensor(["BrainBit2"])` filters for service `7e400001-b534-f393-68a9-e50e24dcca97` or manufacturer ID `65535`, reads `0000180a/00002a24` (`/^(\d+)\.(\d+)$/`), and selects `8` channels (`["O2","T4","T6","Fp2","T5","T3","O1","Fp1"]`) **only when `family === 48 && model === 3`** (`"48.3"`). Otherwise (`model >= 2`), it instantiates `4` channels.
-2. **Remaining Blockers Even If `"48.3"` Is Confirmed:**
-   - **No public `disconnect()` method** on `Sensor<T>` (`dist/index.d.ts` only exposes `goIdle()`; underlying `device.gatt.disconnect()` is private).
-   - **Licensing ambiguity:** `package.json` declares `"license": "ISC"`, but the tarball includes **zero `LICENSE` text file**, and `README.md` does not list Headband Pro / BrainBit2.
-   - **Vendor writes on connect:** `requestSensor()` immediately executes `protocol.init()` vendor GATT commands upon connect (`ht()`, `ut()`).
-   - **Decision:** Keep `@neurosdk2/websdk` uninstalled until (a) Step C physically confirms DIS `"48.3"` on Windows Chrome and (b) explicit lifecycle disconnect + licensing/vendor confirmation are resolved.
+1. **Hardware Identity Gate (`"48.3"`) — PHYSICALLY CONFIRMED:**
+   - `BRAINBIT-01` advertises `7e400001-b534-f393-68a9-e50e24dcca97` and returns `00002a24` = `"48.3"` (`0x34382e33`).
+   - Inside `@neurosdk2/websdk@1.0.1` (`dist/index.js`), `family === 48 && model === 3` instantiates `BrainBit2` with `channelCount = 8` and `channelInfo = ["O2","T4","T6","Fp2","T5","T3","O1","Fp1"]`, matching the exact 8-channel layout reported physically by `pyneurosdk2`.
+2. **Remaining Blockers Kept Open (Do NOT Install / Do NOT Implement Browser Driver Yet):**
+   - **No public `disconnect()` method** on `Sensor<T>` (`dist/index.d.ts` only exposes `goIdle()`; `service.device.gatt.disconnect()` is private). Explicit BLE teardown lifecycle must be resolved before NeuroLab integration.
+   - **Licensing ambiguity:** `package.json` declares `"license": "ISC"`, while the npm tarball includes **zero `LICENSE` text file**, and `README.md` omits Headband Pro / BrainBit2.
+   - **Supported initialization:** `requestSensor()` invokes `protocol.init()` immediately upon GATT connect (writing vendor config packets), so explicit vendor confirmation / lifecycle resolution remains required before incorporating `@neurosdk2/websdk` or building a browser driver in NeuroLab.
