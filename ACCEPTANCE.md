@@ -1,5 +1,8 @@
 # CODE-01 | 2026-12-15
 
+Hardware owner verified Signal Lab continuity and observed both individual live
+Blockly starters responding. Combined toolbox servo edit awaits physical retest.
+
 [Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49592298433) passed at fc0ba2f.
 Isolated instructor build and five Chrome 1366 checks passed locally (mock BLE),
 including calibrated 50% to 90 degrees, single picker/start, stale reset and no auto-resume.

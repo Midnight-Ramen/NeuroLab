@@ -9,6 +9,8 @@ import {
 } from '@/services/programming/Program'
 import { Runner, idle } from '@/services/programming/Runner'
 import { projectStorage } from '@/services/project/ProjectStorage'
+import * as B from 'blockly/core'
+import { saveWorkspace } from '@/services/programming/BlocklyBridge'
 
 const frame = { activation: 60, active: true, bands: { alpha: 37 } }
 function start(...stack: NodeState[]): Program {
@@ -18,6 +20,18 @@ function start(...stack: NodeState[]): Program {
 const led = { type: 'nl_light', fields: { STATE: 'on' } }
 const value = (type: string, n: number) => ({ type, inputs: { N: input(num(n)) } })
 describe('Code Studio', () => {
+  it('runs an LED stack with a toolbox servo numeric shadow', () => {
+    const ws = new B.Workspace()
+    try {
+      B.serialization.blocks.append(start(led, { type: 'nl_servo', inputs: { N: { shadow: num(90) } } }).blocks[0], ws)
+      const r = new Runner()
+      r.start(saveWorkspace(ws))
+      r.tick(0, frame)
+      expect(r.output).toMatchObject({ led: true, angle: 90 })
+    } finally {
+      ws.dispose()
+    }
+  })
   it('round trips all starter blocks and maps provider activation and bands', () => {
     const r = new Runner()
     for (const p of Object.values(examples)) expect(parseProgram(JSON.stringify(p))).toEqual(p)

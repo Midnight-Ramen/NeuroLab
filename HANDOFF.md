@@ -1,5 +1,9 @@
 # CODE-01 | 2026-12-15
 
+Physical update: Signal Lab continuity and individual Blockly output responses
+observed. Retest combined LED + toolbox servo after rebuilding the instructor
+preview; see RC1_HARDWARE_RECORD.md. No firmware or runtime safety changes.
+
 Codex released bench preparation on feat/code-01-blockly-studio at code fc0ba2f.
 Documentation only: [pending physical checks](RC1_HARDWARE_RECORD.md), acceptance,
 decisions and tasks. Instructor build passed; five 1366 mock checks passed.

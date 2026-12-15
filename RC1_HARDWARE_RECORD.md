@@ -5,6 +5,12 @@ Private instructor only, NL-SB-EMG-OPEN v1.0.0, unencrypted. Two AA cells only;
 USB and mains disconnected, no physical servo. No recordings or identifying data.
 The earlier Devices milestone below is **not** Code Studio signoff.
 
+Owner observed Signal Lab continuity without reconnection or recalibration, the
+Blockly LED heart lighting, and the separate servo starter moving the virtual servo.
+The edited LED + toolbox servo failed to run; retest after the shadow ID fix.
+Repeated transitions, servo proportionality, persistence and safety cancellation
+remain open. No physiological recordings or screenshots included.
+
 Stay in one Chrome tab on the local instructor origin. If already calibrated,
 use sidebar navigation directly. Otherwise connect in Devices, start once,
 capture rest and comfortable flex (hold each through capture). In Code Studio

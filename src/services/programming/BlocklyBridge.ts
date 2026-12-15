@@ -57,6 +57,12 @@ const toolbox = {
   })),
 }
 
+export function saveWorkspace(ws: B.Workspace) {
+  const blocks = ws.getTopBlocks(true).map(b => B.serialization.blocks.save(b, { saveIds: false, addCoordinates: true }))
+  // Blockly retains IDs in cached shadow states even with saveIds disabled.
+  return parseProgram(JSON.stringify({ version: 1, blocks }, (key, value) => key === 'id' ? undefined : value))
+}
+
 export function editor(container: HTMLDivElement, onEdit: () => void) {
   const ws = B.inject(container, {
     toolbox,
@@ -97,10 +103,7 @@ export function editor(container: HTMLDivElement, onEdit: () => void) {
       }
     },
     save() {
-      const blocks = ws
-        .getTopBlocks(true)
-        .map((b) => B.serialization.blocks.save(b, { saveIds: false, addCoordinates: true }))
-      return parseProgram(JSON.stringify({ version: 1, blocks }))
+      return saveWorkspace(ws)
     },
     undo: (redo = false) => ws.undo(redo),
     zoom: (delta: number) => (delta ? ws.zoomCenter(delta) : ws.zoomToFit()),
