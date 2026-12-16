@@ -1,3 +1,7 @@
+# EEG-01D | 2026-12-16
+
+Inspected BrainBit's official `gitlab.com/neurosdk2/neurosamples` and `sdk.brainbit.com/brainbit-2-devices` on `feat/eeg-01c-browser-diagnostic` (see [EEG01D_OFFICIAL_RESOURCES_AND_SDK_AUDIT.md](EEG01D_OFFICIAL_RESOURCES_AND_SDK_AUDIT.md)). Confirmed `@neurosdk2/websdk@1.0.1` (`ISC`) is the official browser Web Bluetooth SDK for `BB Pro` (`48.3`, `FW 1.11.0`), distinct from React Native (`react-native-neurosdk2`) and desktop (`pyneurosdk2`), and confirmed BrainBit's own `web/Websdk2_example` lacks a `Disconnect` button and hits the same 8-ch `204` vs `104` byte SDK packet bug patched in `tools/brainbit-web-diag/`. Official spectrum (`pyspectrum-lib` `1.0.2`) and emotions (`pyem-st-artifacts` `1.0.8`) have no browser JS/npm release (`FILTERS` is built into `@neurosdk2/websdk@1.0.1`). **Next physical gate before `EEG-02`:** user tests `BRAINBIT-01` on `http://localhost:5189/` (`Ctrl+Shift+R` -> sustained EEG, Resistance, Stop, Disconnect, Reconnect). Do not modify Spiker:bit, Blockly (`feat/code-01-blockly-studio`), NeuroJump, or merge/deploy.
+
 # EEG-01A | 2026-12-14
 
 EEG-01A investigation complete; EEG-01B blocked. Codex released ownership on feat/eeg-01-brainbit-integration from be2f38f12715a7cfa4840e54f96a2272bc9e1189. [Report and vendor request](EEG01A_COMPATIBILITY.md). Await official product mapping, browser lifecycle and terms before diagnostic work. No SDK, firmware, dependencies, UI or dev server changes. See ACCEPTANCE.md for checks. No hardware test, merge or deploy.
