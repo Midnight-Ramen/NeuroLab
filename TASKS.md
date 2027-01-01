@@ -1,8 +1,10 @@
+Codex released feat/ble-auth-discovery research. Fixed provisioning paused.
+Next: review EMG02C_SHARED_DEVICES.md with owner and IT. No firmware work.
+
 # EMG-02B | WIP
 
 Codex released preparation on feat/ble-auth-discovery. Only isolated Chrome
-comparison authorized. Baseline error recorded; verify isolation before B and C.
-Spare pilot awaits separate IT approval.
+comparison initially authorized; later staff-only pilot now paused.
 
 # BLE discovery experiment (WIP)
 

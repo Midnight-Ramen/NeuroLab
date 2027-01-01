@@ -1,9 +1,11 @@
+Flagged retry busy. Fixed staff PC pilot paused. See EMG02C_SHARED_DEVICES.md
+for proposed roaming gates. No secure UART, shared-device or live gameplay pass.
+
 # EMG-02B | WIP
 
 [Acceptance gates](EMG02B_ACCEPTANCE.md): local classroom-ble and spikerbit-ble
 28/28 passed (simulated). Owner reproduced authentication error after reboot.
-No protected session established. B and default restoration unverified;
-all provisioning gates blocked pending separate IT approval. No EMG or game test.
+No protected session established. Staff-only provisioning paused. No live game test.
 
 # Discovery bench (WIP)
 

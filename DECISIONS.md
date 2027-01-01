@@ -1,3 +1,10 @@
+Shared laptops supersede fixed stations as the design target. Adopt no robot
+transport or firmware. Review payload protection, independent authorization
+and physical intent first; see EMG02C_SHARED_DEVICES.md. No new design approved.
+
+End the inconclusive confirmation experiment. Do not repeat or substitute OPEN.
+No student or second-host permission. One spare and one managed staff PC only.
+
 # EMG-02B | Staff bench only
 
 Exclude the busy retry. Authentication failed is a browser symptom; the

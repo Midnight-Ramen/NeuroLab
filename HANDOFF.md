@@ -1,11 +1,19 @@
+EMG-02C research | feat/ble-auth-discovery from 1a527ff. Codex released docs.
+EMG02B_ACCEPTANCE.md and coordination docs: flag present, busy twice; no
+flagged Chrome process found on resumption. No causal conclusion. One staff
+PC pilot paused by shared-laptop requirements. Next: review EMG02C_SHARED_DEVICES.md;
+no experiment pending. Normal simulated preview: npm run dev. No firmware changes.
+34 targeted tests passed across three suites. Private game bench at 567bd3d:
+2/2 Playwright passed with simulated BLE, not physical acceptance. No full local suite.
+Only the two reports and coordination docs changed. Game and Code work paused.
+
 # EMG-02B | WIP
 
 Codex released baseline documentation on feat/ble-auth-discovery from fc6f870 (CI passed).
 See [bench checklist](EMG02B_ACCEPTANCE.md). Localhost:5173/devices served
 NeuroLab. Desktop policy rejected isolated Chrome launch; no setting changed
 by agent. Owner reported Authentication failed after Windows restart.
-Confirm disposable control and no prompt before isolated B, then verify restoration.
-Only comparison approved. Spare available, provisioning not authorized.
+Superseded: see latest comparison and authorization scope above.
 28 targeted Vitest tests passed; full local suite and physical tests not run
 by agent. Docs only: checklist, handoff, acceptance, tasks, decisions.
 

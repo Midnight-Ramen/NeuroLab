@@ -1,9 +1,13 @@
 # EMG-02B | Classroom connectivity | WIP
 
+**Paused.** [Shared laptop requirements](EMG02C_SHARED_DEVICES.md) supersede
+the fixed station proposal. Historical test plan only. Do not repeat the
+flag experiment, enroll a laptop, flash a board or collect EMG for this review.
+
 Scope: counters only. No EMG, electrodes, actuators, student biosignals,
 game input or permission changes. [Investigation and source evidence](EMG02_SECURE_CONNECTIVITY.md).
-Owner authorized the isolated Chrome comparison only. No provisioning, second
-host or student account authorization yet. A separate spare is available.
+Owner confirmed IT authorization for staff bench on ONE managed PC and a
+separate spare only. No student account, additional peer or second host.
 Preserve pizag and zapeg; neither is a provisioning target.
 
 ## A. Browser hypothesis (staff, zapeg only)
@@ -17,8 +21,8 @@ No change to Windows bonds, managed policy or everyday Chrome preferences.
 |---|---|
 | Historical normal Chrome (d0babd2) | Picker succeeded, immediate authentication error, no confirmation |
 | A: isolated Chrome default | Owner reported Authentication failed after PC restart and default launch instructions. Earlier Connection already in progress excluded. Confirm same disposable directory and no prompt before B. |
-| B: temporary confirmation support | Pending; never approve a prompt |
-| C: default restored | Pending B |
+| B: temporary confirmation support | Owner confirmed feature text in chrome://version. Two busy errors (Connection already in progress), including retry. Inconclusive; no more retries. |
+| C: default restored | Local process inventory found no running Chrome command line containing the experimental feature. No persistent flag set by agent. Verify absence in ordinary chrome://version before enrollment. |
 
 Use one unique disposable Chrome user-data directory, no sign-in or sync.
 Keep the host, browser version, directory, localhost:5173 origin, board and
@@ -41,7 +45,7 @@ kind, result, bond status and failing GATT operation. Do not export identifiers,
 keys, PINs, packets or full system logs. A separate directory does not isolate
 the Windows Bluetooth bond store.
 
-## B. Fixed station pilot (blocked until separate IT approval)
+## B. Fixed station pilot (one staff PC only)
 
 Staff only, separate authorized spare, normal managed Chrome, no flags.
 Use the existing [authenticated counter HEX](firmware/spikerbit/ble-diagnostic/neurolab-ble-diagnostic.hex),
@@ -50,6 +54,17 @@ Not Discovery, JustWorks, Open or EMG. Staff inventory prior bonds and verify
 the spare's label in isolation. Enroll only the designated host with the
 board's dedicated pairing UI and displayed passkey in a controlled location.
 Return to normal boot. No guessed codes, automatic acceptance or fallbacks.
+
+Staff gates below may now be attempted; Blocked means not accepted until
+evidence exists. With only the approved spare powered, enter pairing mode
+using A+B and tap Reset; release on pairing display. In Windows Add device,
+select only the verified spare. If prompted press A and use displayed PIN
+privately. Stop on absent/ambiguous board or missing digits. Tap Reset once
+after enrollment. Open http://localhost:5173/devices?device=spikerbit in
+ordinary Chrome. Connect, select the assigned board, press A and confirm the
+sticker on first setup. Check diagnostic identity, Ping UART, Start, count
+advance and Stop. No EMG. After a PC restart restart the same localhost
+server (npm run dev -- --host localhost --port 5173 --strictPort).
 
 | Gate (independently record each verified milestone) | Required evidence | State |
 |---|---|---|
