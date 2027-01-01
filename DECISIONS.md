@@ -1,3 +1,6 @@
+Use threshold jumps by default in NeuroJump, with separate synthetic EMG
+defaults. Preserve Devices thresholds for live signals. No private assets in CI.
+
 # GAME-03 instructor bench
 
 Explicit opt-in loopback build only. Authenticated EMG uses provider thresholds

@@ -1,3 +1,5 @@
+Synthetic only: 93 unit, 6 public browser, 3 private bench and 1 mock disconnect passed. No live acceptance.
+
 # GAME-03 local bench (WIP)
 
 93 unit tests passed. Real private NeuroJump acknowledged a keyboard jump and

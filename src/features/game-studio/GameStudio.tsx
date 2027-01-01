@@ -59,7 +59,10 @@ export default function GameStudio() {
   const params = new URLSearchParams({ host: location.origin, session, game: game.id, release: game.release })
   return <section className={styles.studio}>
     <header><h1>Game Studio</h1><label>Game library <select value={game.id} onChange={e => {
-      reconnect(); setGame(games.find(g => g.id === e.target.value)!); setMapping(m => ({ ...m,live:false,action:'speed' }))
+      const next = games.find(g => g.id === e.target.value)!
+      reconnect(); setGame(next)
+      setMapping(m => ({ ...m, live:false, action:next.id === 'neurojump' ? 'jump' : 'speed',
+        ...(next.id === 'neurojump' && m.source === 'emg' ? { low: .2, high: .35 } : {}) }))
     }}>{games.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}</select></label></header>
     <p>{mapping.live ? 'Authenticated Spiker:bit only. Calibrate and set thresholds in Devices. Relax before each jump.' : source !== 'keyboard' && t.sourceKind === 'hardware'
       ? 'Live signals stay out of games. Choose Keyboard or switch to Simulation in Devices.'
@@ -76,10 +79,11 @@ export default function GameStudio() {
           if (manager.current) { manager.current.dispose(); return }
           manager.current = new GameSession(e.currentTarget,game,mapping,origin,session,refresh); refresh()
         }} /> : <p>Local reference games are unavailable on this origin.</p>}
-      {neuro && state !== 'playing' && <div className={styles.curtain}>
-        <strong>{state === 'connecting' ? 'Loading NeuroJump' : state === 'closed' ? 'Connection closed' :
+      {local && neuro && state !== 'playing' && <div className={styles.curtain}>
+        <strong>{state === 'connecting' ? (error ? 'NeuroJump unavailable' : 'Loading NeuroJump') : state === 'closed' ? 'Connection closed' :
           state === 'paused' ? 'Paused' : active?.phase === 'completed' ? 'Level complete' : 'NeuroJump'}</strong>
-        <span>{state === 'connecting' || state === 'closed' ? 'Local game server on port 4175' :
+        <span>{state === 'closed' || (state === 'connecting' && error) ? 'No active session on port 4175' :
+          state === 'connecting' ? 'Waiting for the local game' :
           available ? (state === 'paused' ? 'Resume when ready' : 'Choose a level and press Start') : 'Waiting for available input'}</span>
       </div>}
       <button title="Fullscreen"  aria-label="Fullscreen" onClick={() => {
@@ -127,7 +131,7 @@ export default function GameStudio() {
         onKeyUp={() => { active?.press(false) }} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); active?.press(true) }}
         onLostPointerCapture={() => { active?.press(false) }} onBlur={() => { active?.press(false) }}>Hold for activation</button>}
       {invalid && <span role="alert">Choose 0 &le; release &lt; activation &le; 1.</span>}
-      <label>Live activation {Math.round((active?.value ?? 0)*100)}%<meter min="0" max="1" value={active?.value ?? 0}/></label>
+      <label>{mapping.live ? 'Live activation' : source === 'keyboard' ? 'Key activation' : 'Simulated activation'} {Math.round((active?.value ?? 0)*100)}%<meter min="0" max="1" value={active?.value ?? 0}/></label>
     </div>
     <footer>{source === 'keyboard' ? 'Keyboard' : (t.isSimulated ? 'Simulated' : 'Hardware')+' · '+t.streamQuality[source]} · {available ? 'Available' : 'Unavailable'} · {source === 'keyboard' ? 'No calibration required' : t.calibration[source] && (source === 'emg' || mapping.band === 'alpha') ? 'Calibrated' : 'Default scaling'} <details><summary>Game details</summary>API {active?.api || 'pending'} / Release {game.release}</details></footer>
   </section>
