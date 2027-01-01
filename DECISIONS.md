@@ -1,3 +1,7 @@
+EMG-02D: evaluate RFC 9203 first, not a custom protocol. No design approval.
+Require trusted per-session checkout; a board press alone cannot select a peer.
+Board fit and supported browser transport remain open. Preserve game gates.
+
 Shared laptops supersede fixed stations as the design target. Adopt no robot
 transport or firmware. Review payload protection, independent authorization
 and physical intent first; see EMG02C_SHARED_DEVICES.md. No new design approved.
