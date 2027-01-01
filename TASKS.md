@@ -1,3 +1,6 @@
+Codex released feat/emg-02d-feasibility research. Review EMG02D_FEASIBILITY.md
+before any prototype. Independent security validation required before physiology.
+
 Codex released feat/ble-auth-discovery research. Fixed provisioning paused.
 Next: review EMG02C_SHARED_DEVICES.md with owner and IT. No firmware work.
 

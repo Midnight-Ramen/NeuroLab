@@ -1,3 +1,12 @@
+EMG-02D | feat/emg-02d-feasibility from e4ace3c | Codex released research.
+EMG02D_FEASIBILITY.md and four coordination docs only. Next: owner and school
+security review trust model; no counter implementation or EMG approval.
+Read-only HEX budget and 45 targeted baseline unit tests passed. No physical
+test or full local rerun on documentation branch. Local dependency audit
+reports 7 findings (2 moderate, 5 high); coordinate lockfile remediation.
+Separate simulated work: Code Studio 33167ca, NeuroJump 433c18b. For ordinary
+simulation npm run dev. No server required to review this report.
+
 EMG-02C research | feat/ble-auth-discovery from 1a527ff. Codex released docs.
 EMG02B_ACCEPTANCE.md and coordination docs: flag present, busy twice; no
 flagged Chrome process found on resumption. No causal conclusion. One staff

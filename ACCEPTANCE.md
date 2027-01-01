@@ -1,3 +1,7 @@
+EMG-02D: literature, public implementation and read-only HEX budget review only.
+45 baseline unit tests passed. Local audit reports 7 dependency findings.
+No security build, counters, measured battery life or hardware approval.
+
 Flagged retry busy. Fixed staff PC pilot paused. See EMG02C_SHARED_DEVICES.md
 for proposed roaming gates. No secure UART, shared-device or live gameplay pass.
 
