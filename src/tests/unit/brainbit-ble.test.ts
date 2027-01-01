@@ -3,11 +3,14 @@ import { requestSensor, type BrainBit2, type ResistSample, type SignalSample } f
 import { safetyManager } from '@/services/safety/SafetyManager'
 import {
   BRAINBIT_CHANNEL_ORDER,
+  BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL,
   BrainBitProvider,
   VOLTS_TO_MICROVOLTS,
   classifyDryEegImpedanceQuality,
   evaluateEegChannelDiagnostics,
   formatBrainBitImpedance,
+  getBrainBitMontageElectrodes,
+  getSixChannelSelectionMask,
   signalRuntime,
   signalSessionService,
 } from '@/services/signals'
@@ -244,6 +247,69 @@ describe('EEG-02 BrainBitProvider, SignalRuntime, STOP, & @neurosdk2/websdk fram
     ])
     const recording = signalRuntime.recorder.stop()
     expect(recording.metadata.eegFrameCount).toBe(0)
+    await provider.disconnect()
+  })
+
+  it('maps Standard (T3/T4) and Central Strap (C3/C4) onto verified SDK indices and excludes invalid/inactive channels from calculations', async () => {
+    const std = getBrainBitMontageElectrodes('standard')
+    const central = getBrainBitMontageElectrodes('central-strap')
+    expect(std.map(e => e.label)).toEqual(['Fp1', 'Fp2', 'T3', 'T4', 'T5', 'T6', 'O1', 'O2'])
+    expect(central.map(e => e.label)).toEqual(['Fp1', 'Fp2', 'C3', 'C4', 'T5', 'T6', 'O1', 'O2'])
+    expect(central.find(e => e.label === 'C3')?.sdkIndex).toBe(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.T3)
+    expect(central.find(e => e.label === 'C4')?.sdkIndex).toBe(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.T4)
+
+    const mock = createMockBrainBit2()
+    const provider = new BrainBitProvider({ connector: async () => mock.sensor })
+    await provider.connect()
+
+    // Manual Central Strap montage + 6-channel preset (excludes SDK ch[5]=C3 and ch[1]=C4)
+    provider.setMontage('central-strap')
+    provider.applySixChannelPreset()
+    expect(provider.getDiagnostics().excludedChannels.map(c => c.label)).toEqual(['C4', 'C3'])
+    expect(getSixChannelSelectionMask().filter(Boolean)).toHaveLength(6)
+
+    // Make ch[0]=O2 valid (10 Hz alpha, 190 kOhm) and ch[6]=O1 open (>4 MOhm invalid)
+    await provider.startResist()
+    mock.emitResist({
+      packNum: 1,
+      channels: [190_000, 190_000, 190_000, 190_000, 190_000, 190_000, Infinity, 190_000],
+    })
+    await provider.startEeg()
+
+    const samples: SignalSample[] = Array.from({ length: 160 }, (_, k) => ({
+      packNum: k + 1,
+      marker: 0,
+      channels: [
+        (Math.sin((2 * Math.PI * 10 * k) / 250) * 25) / VOLTS_TO_MICROVOLTS, // O2 valid
+        (Math.sin((2 * Math.PI * 10 * k) / 250) * 25) / VOLTS_TO_MICROVOLTS, // C4 excluded inactive
+        (Math.sin((2 * Math.PI * 10 * k) / 250) * 25) / VOLTS_TO_MICROVOLTS, // T6 valid
+        (Math.sin((2 * Math.PI * 10 * k) / 250) * 25) / VOLTS_TO_MICROVOLTS, // Fp2 valid
+        (Math.sin((2 * Math.PI * 10 * k) / 250) * 25) / VOLTS_TO_MICROVOLTS, // T5 valid
+        (Math.sin((2 * Math.PI * 10 * k) / 250) * 25) / VOLTS_TO_MICROVOLTS, // C3 excluded inactive
+        0, // O1 open contact invalid
+        (Math.sin((2 * Math.PI * 10 * k) / 250) * 25) / VOLTS_TO_MICROVOLTS, // Fp1 valid
+      ],
+    }))
+    mock.emitSignal(samples)
+
+    // Trying to target invalid O1 (ch 6) or inactive C3 (ch 5) falls back to valid active channel (ch 0 O2)
+    provider.setAnalysisChannelIndex(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O1)
+    expect(provider.getDiagnostics().effectiveAnalysisChannelIndex).toBe(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O2)
+    expect(provider.getLatestBandResult().sampleCount).toBeGreaterThan(0)
+
+    // Telemetry output masks out inactive (C4/C3) and invalid (O1) channel indices
+    const telemetry = signalSessionService.getTelemetry()
+    expect(telemetry.eeg?.channels[BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.T4]).toBe(0)
+    expect(telemetry.eeg?.channels[BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.T3]).toBe(0)
+    expect(telemetry.eeg?.channels[BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O1]).toBe(0)
+    expect(telemetry.eeg?.channels[BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O2]).not.toBe(0)
+
+    // Disabling all channels pauses Welch spectrum calculation cleanly
+    provider.setChannelSelectionMask(Array(8).fill(false))
+    expect(provider.getDiagnostics().effectiveAnalysisChannelIndex).toBeNull()
+    expect(provider.getLatestBandResult().sampleCount).toBe(0)
+    expect(provider.getLatestBandResult().totalPower).toBe(0)
+
     await provider.disconnect()
   })
 

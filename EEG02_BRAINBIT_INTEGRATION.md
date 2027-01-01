@@ -28,6 +28,10 @@
     - **Clipping / rail saturation** (`|v| >= 100 mV` or `>= 120 mVpp`)
     - **Baseline drift / electrode offset** (`|mean| >= 25 mV` or `>= 500 µV` window half-shift)
     - **Periodic mains interference** (`48–52 Hz` 50 Hz or `58–62 Hz` 60 Hz narrowband share `>= 35%` via `computeWelchPSD`)
+- **Interactive Electrode Mapping & Flexible Montages (`src/services/signals/brainbit/brainbitMontages.ts`, `HeadbandMontageDiagram.tsx`):**
+  - Supports **Standard** (`Fp1, Fp2, T3, T4, T5, T6, O1, O2`) and **Central Strap** (`Fp1, Fp2, C3, C4, T5, T6, O1, O2`).
+  - Verified SDK-to-physical index map (`DIS "48.3"`): `T3 -> ch[5]` becomes `C3` and `T4 -> ch[1]` becomes `C4` when Central Strap is manually selected (the SDK does not auto-detect physical straps).
+  - Minimalistic overhead diagram with clickable electrode buttons, live contact quality & dry resistance, required forehead `REF / GND` indicators, quick 6-channel subset preset, exclusion of inactive or invalid (`flat`, `clipping`, `no-contact`) channels from Welch PSD and telemetry output, concise assembly guide with manufacturer links, and collapsed-by-default advanced diagnostics.
 - **Shared `SignalRuntime`, Devices & Signal Lab UI:**
   - `SignalRuntime.brainBit` persists seamlessly between `/devices?device=brainbit` (`BrainBitPanel.tsx`) and `/signal-lab?mode=eeg` (`SignalLabPage.tsx`) without reconnection.
   - Includes channel visibility toggles (`O2..Fp1`), primary band-power channel selection, `±75..±1000 µV` scaling, display DC centering, optional `60 Hz` notch filter, battery & rate stats, and local Welch PSD band powers (`FrequencyBands.tsx`).

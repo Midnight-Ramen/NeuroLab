@@ -18,6 +18,8 @@ export type EegPeriodicInterference = 50 | 60 | null
 export interface BrainBitChannelQualityDetail {
   channel: number
   label: string
+  active: boolean
+  validForCalculations: boolean
   impedanceOhms: number | null
   contactQuality: SignalQuality | null
   flat: boolean
@@ -101,6 +103,7 @@ export function evaluateEegChannelDiagnostics(
   sampleRateHz: number,
   impedanceOhms: number | null,
   thresholds: DiagnosticThresholds = DEFAULT_THRESHOLDS,
+  active = true,
 ): BrainBitChannelQualityDetail {
   const contactQuality = impedanceOhms !== null ? classifyDryEegImpedanceQuality(impedanceOhms) : null
   const n = samplesUv.length
@@ -110,6 +113,8 @@ export function evaluateEegChannelDiagnostics(
     return {
       channel,
       label,
+      active,
+      validForCalculations: active && contactQuality !== 'no-contact',
       impedanceOhms,
       contactQuality,
       flat: false,
@@ -139,6 +144,8 @@ export function evaluateEegChannelDiagnostics(
       return {
         channel,
         label,
+        active,
+        validForCalculations: false,
         impedanceOhms,
         contactQuality,
         flat: false,
@@ -246,6 +253,8 @@ export function evaluateEegChannelDiagnostics(
   return {
     channel,
     label,
+    active,
+    validForCalculations: active && !flat && !clipping && validatedQuality !== 'no-contact',
     impedanceOhms,
     contactQuality,
     flat,
@@ -265,9 +274,10 @@ export function summarizeChannelDiagnostics(
   details: BrainBitChannelQualityDetail[],
   activeIndices: readonly number[],
 ): { overallQuality: SignalQuality; artifactScore: number } {
-  const target = activeIndices.length > 0
-    ? details.filter(d => activeIndices.includes(d.channel))
-    : details
+  if (activeIndices.length === 0) {
+    return { overallQuality: 'no-contact', artifactScore: 1 }
+  }
+  const target = details.filter(d => activeIndices.includes(d.channel))
   if (target.length === 0) {
     return { overallQuality: 'no-contact', artifactScore: 1 }
   }

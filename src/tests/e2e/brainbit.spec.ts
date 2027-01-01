@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 test.describe('EEG-02 BrainBit Headband Pro Devices & Signal Lab Integration', () => {
-  test('renders BrainBit workspace, channel selection, STOP guard, and Signal Lab live handoff cleanly', async ({
+  test('renders interactive montage diagram, Standard/Central strap mapping, 6-ch subsets, assembly guide, and collapsed advanced diagnostics', async ({
     page,
   }) => {
     await page.addInitScript(() =>
@@ -22,29 +22,56 @@ test.describe('EEG-02 BrainBit Headband Pro Devices & Signal Lab Integration', (
       page.getByRole('heading', { name: /BrainBit Headband Pro \(8-Channel EEG\)/i }),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Connect BrainBit', exact: true })).toBeFocused()
-    await expect(page.getByRole('button', { name: 'Connect BrainBit', exact: true })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Disconnect', exact: true })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Start EEG', exact: true })).toBeDisabled()
-    await expect(page.getByRole('button', { name: 'Check Contact', exact: true })).toBeDisabled()
 
-    // Channel toggles O2..Fp1
-    await expect(page.getByText('8/8 visible')).toBeVisible()
-    await page.getByRole('checkbox', { name: 'Show channel O2' }).uncheck()
-    await expect(page.getByText('7/8 visible')).toBeVisible()
-    await page.getByRole('button', { name: 'All 8', exact: true }).click()
+    // Advanced diagnostics must be collapsed by default
+    await expect(page.getByText(/Teardown Status/i)).toBeHidden()
+    await expect(page.getByText('REF / GND (Req)')).toBeVisible()
+
+    // Standard -> Central Strap montage relabels T3/T4 to C3/C4 and preserves SDK slots
+    await page.getByRole('button', { name: 'Standard (T3 / T4)' }).click()
+    await expect(page.getByRole('button', { name: /^T3,/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Central Strap (C3 / C4)' }).click()
+    await expect(page.getByRole('button', { name: /^T3,/ })).toBeHidden()
+
+    const c3Button = page.getByRole('button', { name: /^C3,/ })
+    await expect(c3Button).toBeVisible()
+    await c3Button.click()
+    await expect(page.getByRole('heading', { name: /C3 — Left Central/i })).toBeVisible()
+    await expect(page.getByText(/SDK slot:.*ch\[5\] \(T3\)/i)).toBeVisible()
+
+    // 6-channel preset excludes C3/C4
+    await page.getByRole('button', { name: /6-Ch \(No C3\/C4\)/i }).click()
+    await expect(page.getByText(/6\/8 selected/i)).toBeVisible()
+    await expect(page.getByText('6/8 visible')).toBeVisible()
+
+    // Restore 8 channels cleanly
+    await page.getByRole('button', { name: 'All 8 Channels', exact: true }).click()
     await expect(page.getByText('8/8 visible')).toBeVisible()
 
-    // STOP inhibition banner appears when STOP engaged
+    // Headset assembly guide opens manufacturer manual link
+    await page.getByText(/Headset Assembly Guide & Official Manual/i).click()
+    await expect(
+      page.getByRole('link', { name: /BrainBit Headband Pro Manufacturer Page/i }),
+    ).toBeVisible()
+
+    // Expanding Advanced Diagnostics reveals telemetry table
+    await page.getByText(/Advanced Diagnostics, SDK Stream Telemetry/i).click()
+    await expect(page.getByText('Teardown Status')).toBeVisible()
+
+    // STOP inhibition banner appears cleanly
     await page.getByRole('button', { name: /Emergency stop/i }).click()
     await expect(
       page.getByText(/Emergency STOP is active — BrainBit acquisition is inhibited/i),
     ).toBeVisible()
     await page.getByRole('button', { name: /Safety stopped/i }).click()
 
-    // Open in Signal Lab switches seamlessly without requiring reconnection
+    // Open Signal Lab carries montage and active channels without reconnecting
     await page.getByRole('button', { name: 'Open Signal Lab', exact: true }).click()
     await expect(page.getByLabel('Input Source')).toHaveValue('brainbit')
     await expect(page.getByText(/BrainBit Headband Pro Hardware Mode/i)).toBeVisible()
+    await expect(page.getByRole('button', { name: /^C3,/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Record Local Session/i })).toBeDisabled()
     await expect(page.getByRole('button', { name: /Export JSON/i })).toBeDisabled()
 

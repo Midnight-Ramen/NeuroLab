@@ -15,12 +15,14 @@ import { Button } from '@/common/components/Button'
 import { useProject } from '@/app/providers/ProjectContext'
 import { useSafety } from '@/app/providers/SafetyContext'
 import {
-  BRAINBIT_CHANNEL_ORDER,
   formatBrainBitImpedance,
+  getBrainBitMontageElectrodes,
   signalRuntime,
   signalSessionService,
 } from '@/services/signals'
+import { FrequencyBands } from '@/features/signal-lab/components/FrequencyBands'
 import { WaveformDisplay } from '@/features/signal-lab/components/WaveformDisplay'
+import { HeadbandMontageDiagram } from './HeadbandMontageDiagram'
 import styles from './BrainBitPanel.module.css'
 
 const subscribeBrainBitDiag = signalRuntime.brainBit.subscribeDiagnostics
@@ -128,9 +130,13 @@ export function BrainBitPanel() {
     navigate('/signal-lab?mode=eeg')
   }
 
-  const visibleIndices = BRAINBIT_CHANNEL_ORDER.map((_, idx) => idx).filter(
-    idx => diag.selectedChannels[idx],
-  )
+  const electrodes = getBrainBitMontageElectrodes(diag.montage)
+  const visibleElectrodes = electrodes.filter(e => diag.selectedChannels[e.sdkIndex])
+  const bandResult = signalRuntime.brainBit.getLatestBandResult()
+  const activeBandLabel =
+    diag.effectiveAnalysisChannelIndex !== null
+      ? diag.channelLabels[diag.effectiveAnalysisChannelIndex]
+      : undefined
 
   return (
     <section className={styles.panel} id="brainbit-connect" aria-label="BrainBit Headband Pro workspace">
@@ -138,18 +144,15 @@ export function BrainBitPanel() {
         <div>
           <div className={styles.titleRow}>
             <h2 className={styles.title}>BrainBit Headband Pro (8-Channel EEG)</h2>
-            <Badge
-              variant={connected ? 'connected' : 'disconnected'}
-              size="sm"
-            >
+            <Badge variant={connected ? 'connected' : 'disconnected'} size="sm">
               {connecting ? 'Connecting…' : connected ? 'Connected' : 'Not connected'}
             </Badge>
             <Badge variant="eeg" size="sm">
-              Direct Web Bluetooth · 250 Hz
+              {diag.montage === 'central-strap' ? 'Central Strap (C3/C4)' : 'Standard (T3/T4)'} · 250 Hz
             </Badge>
           </div>
           <p className={styles.subtitle}>
-            Local in-memory EEG waveforms, channel selection, and dry contact diagnostics. No cloud uploads or saved recordings.
+            Interactive 10-20 headset mapping, dry contact checks, individual waveforms, and local Welch bands. Zero uploads or saved recordings.
           </p>
         </div>
 
@@ -227,13 +230,6 @@ export function BrainBitPanel() {
         </div>
       )}
 
-      <div className={styles.notice} role="note">
-        <AlertTriangle size={15} />
-        <div>
-          <strong>SDK Redistribution &amp; Pedagogical Boundary:</strong> Direct Chrome Web Bluetooth via <code>@neurosdk2/websdk@1.0.1</code> (ISC) with localized 8-channel 104-byte frame handling remains local/instructor-gated pending vendor confirmation. No Python or desktop connector required. Displays waveforms, contact diagnostics, and local frequency bands only — no unvalidated attention or relaxation scores.
-        </div>
-      </div>
-
       <div className={styles.statsRow}>
         <div className={styles.statCard}>
           <span className={styles.statLabel}>Device / Firmware</span>
@@ -255,39 +251,30 @@ export function BrainBitPanel() {
           </span>
         </div>
         <div className={styles.statCard}>
-          <span className={styles.statLabel}>Stream Integrity</span>
-          <span className={styles.statValue}>
-            {diag.totalSamples} smp · {diag.sequenceGaps} gaps · {diag.nonFiniteRejected} inv
-          </span>
-        </div>
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>Freshness / Quality</span>
+          <span className={styles.statLabel}>Signal Quality</span>
           <span className={styles.statValue}>
             {telemetry.sourceKind === 'hardware' && telemetry.streamFreshness.eeg ? 'Fresh' : streaming ? 'Waiting' : 'Idle'} · {diag.overallQuality}
           </span>
         </div>
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>Teardown</span>
-          <span className={styles.statValue}>{diag.teardownStatus}</span>
-        </div>
       </div>
 
+      <HeadbandMontageDiagram diag={diag} />
+
       <div className={styles.controlsBar}>
-        <div className={styles.channelPills} role="group" aria-label="Visible EEG channels">
-          {BRAINBIT_CHANNEL_ORDER.map((label, idx) => (
-            <label key={label} className={styles.channelToggle}>
+        <div className={styles.channelPills} role="group" aria-label="Visible EEG waveforms">
+          {electrodes.map(electrode => (
+            <label key={electrode.standardLabel} className={styles.channelToggle}>
               <input
                 type="checkbox"
-                checked={diag.selectedChannels[idx] ?? true}
-                onChange={e => signalRuntime.brainBit.setChannelSelected(idx, e.target.checked)}
-                aria-label={`Show channel ${label}`}
+                checked={diag.selectedChannels[electrode.sdkIndex] ?? true}
+                onChange={e =>
+                  signalRuntime.brainBit.setChannelSelected(electrode.sdkIndex, e.target.checked)
+                }
+                aria-label={`Show channel ${electrode.label}`}
               />
-              <span>{label}</span>
+              <span>{electrode.label}</span>
             </label>
           ))}
-          <Button variant="outline" size="sm" onClick={() => signalRuntime.brainBit.selectAllChannels()}>
-            All 8
-          </Button>
         </div>
 
         <div className={styles.displayOptions}>
@@ -313,8 +300,10 @@ export function BrainBitPanel() {
               value={diag.analysisChannelIndex}
               onChange={e => signalRuntime.brainBit.setAnalysisChannelIndex(Number(e.target.value))}
             >
-              {BRAINBIT_CHANNEL_ORDER.map((label, idx) => (
-                <option key={label} value={idx}>{label}</option>
+              {electrodes.map(electrode => (
+                <option key={electrode.standardLabel} value={electrode.sdkIndex}>
+                  {electrode.label}
+                </option>
               ))}
             </select>
           </label>
@@ -340,37 +329,42 @@ export function BrainBitPanel() {
       <div className={styles.mainGrid}>
         <div className={styles.card}>
           <div className={styles.cardHeader}>
-            <h3 className={styles.cardTitle}>Live 8-Channel Waveforms (µV)</h3>
+            <h3 className={styles.cardTitle}>Individual Channel Waveforms (µV)</h3>
             <Badge variant={streaming ? 'connected' : 'disconnected'} size="sm">
-              {visibleIndices.length}/8 visible
+              {visibleElectrodes.length}/8 visible
             </Badge>
           </div>
-          {visibleIndices.length === 0 ? (
-            <p className={styles.emptyNote}>Select at least one channel above to display live EEG waveforms.</p>
+          {visibleElectrodes.length === 0 ? (
+            <p className={styles.emptyNote}>
+              No channels selected. Enable channels in the headset map or checkboxes above to resume EEG calculations.
+            </p>
           ) : (
             <div className={styles.channelList}>
-              {visibleIndices.map(idx => {
-                const label = BRAINBIT_CHANNEL_ORDER[idx]!
-                const detail = diag.channelDetails[idx]
+              {visibleElectrodes.map(electrode => {
+                const detail = diag.channelDetails[electrode.sdkIndex]
                 const quality = detail?.validatedQuality ?? 'no-contact'
                 return (
-                  <div key={label} className={styles.channelRow}>
-                    <span className={styles.channelTag}>
+                  <div key={electrode.standardLabel} className={styles.channelRow}>
+                    <span className={styles.channelTag} title={detail?.issues.join(' · ')}>
                       <span className={[styles.dot, styles[`dot-${quality}`]].join(' ')} />
-                      {label}
+                      {electrode.label}
                     </span>
                     <WaveformDisplay
-                      data={windowsRef.current[idx] ?? []}
+                      data={windowsRef.current[electrode.sdkIndex] ?? []}
                       color="#7656D8"
                       running={streaming}
                       revision={frameRevision}
                       scaleMax={displayScaleUv}
                       unitLabel={`±${displayScaleUv} µV`}
                       centerDc={diag.dcOffsetRemovalDisplay}
-                      label={`${label} BrainBit EEG waveform`}
+                      label={`${electrode.label} BrainBit EEG waveform`}
                     />
                     <span className={styles.channelValue}>
-                      {streaming ? `${(latestValues[idx] ?? 0).toFixed(1)} µV` : '—'}
+                      {streaming && detail?.validForCalculations
+                        ? `${(latestValues[electrode.sdkIndex] ?? 0).toFixed(1)} µV`
+                        : !detail?.validForCalculations
+                          ? 'Excluded'
+                          : '—'}
                     </span>
                   </div>
                 )
@@ -380,38 +374,110 @@ export function BrainBitPanel() {
         </div>
 
         <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <h3 className={styles.cardTitle}>Dry Contact &amp; Signal Quality Checks</h3>
-            <Badge variant="eeg" size="sm">O2 → Fp1</Badge>
-          </div>
-          <p className={styles.emptyNote}>
-            Checks resistance (&lt;2 MΩ good/fair dry pin contact, &gt;4 MΩ Open) plus flatline, clipping, baseline drift, and 50/60 Hz interference before validating signal quality.
-          </p>
-          <div className={styles.contactGrid}>
-            {diag.channelDetails.map(detail => {
-              const formatted = formatBrainBitImpedance(detail.impedanceOhms)
-              return (
-                <div key={detail.label} className={styles.contactCard}>
-                  <div className={styles.contactTop}>
-                    <span>
-                      <span className={[styles.dot, styles[`dot-${detail.validatedQuality}`]].join(' ')} />{' '}
-                      <strong>{detail.label}</strong>
-                    </span>
-                    <span>{formatted.text}</span>
-                  </div>
-                  <div className={styles.contactIssues}>
-                    {detail.issues.length > 0
-                      ? detail.issues.join(' · ')
-                      : streaming
-                        ? `RMS ${detail.rmsUv.toFixed(1)} µV · Validated (${detail.validatedQuality})`
-                        : `Contact state: ${detail.validatedQuality}`}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          {activeBandLabel ? (
+            <FrequencyBands
+              bands={bandResult.bands}
+              spectrum={bandResult.spectrum}
+              peakFreqHz={bandResult.peakFreqHz}
+              notch60Hz={diag.notch60Hz}
+              running={streaming}
+              dropoutActive={false}
+              isSimulated={false}
+              analysisChannelLabel={activeBandLabel}
+            />
+          ) : (
+            <p className={styles.emptyNote}>
+              Frequency band calculation paused — all active channels are currently excluded (unchecked, flat, clipping, or open contact).
+            </p>
+          )}
         </div>
       </div>
+
+      <details className={styles.advancedDetails}>
+        <summary className={styles.advancedSummary}>
+          Advanced Diagnostics, SDK Stream Telemetry &amp; Redistribution Notice
+        </summary>
+        <div className={styles.advancedBody}>
+          <div className={styles.advancedGrid}>
+            <div className={styles.statCard}>
+              <span className={styles.statLabel}>Samples / Callbacks</span>
+              <span className={styles.statValue}>{diag.totalSamples} / {diag.bleCallbacks}</span>
+            </div>
+            <div className={styles.statCard}>
+              <span className={styles.statLabel}>Gaps / Rejected</span>
+              <span className={styles.statValue}>{diag.sequenceGaps} gaps · {diag.nonFiniteRejected} inv</span>
+            </div>
+            <div className={styles.statCard}>
+              <span className={styles.statLabel}>Last PackNum</span>
+              <span className={styles.statValue}>{diag.lastPackNum ?? '—'}</span>
+            </div>
+            <div className={styles.statCard}>
+              <span className={styles.statLabel}>Teardown Status</span>
+              <span className={styles.statValue}>{diag.teardownStatus}</span>
+            </div>
+          </div>
+
+          <p className={styles.emptyNote}>
+            <strong>Excluded from calculations:</strong>{' '}
+            {diag.excludedChannels.length === 0
+              ? 'None (all 8 active & valid)'
+              : diag.excludedChannels.map(item => `${item.label} (${item.reason})`).join(', ')}
+          </p>
+
+          <table className={styles.diagTable}>
+            <thead>
+              <tr>
+                <th>Site</th>
+                <th>SDK</th>
+                <th>Impedance</th>
+                <th>RMS (µV)</th>
+                <th>DC (µV)</th>
+                <th>50/60 Hz</th>
+                <th>Checks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {electrodes.map(electrode => {
+                const detail = diag.channelDetails[electrode.sdkIndex]
+                const res = formatBrainBitImpedance(detail?.impedanceOhms ?? null)
+                return (
+                  <tr key={electrode.standardLabel}>
+                    <td>{electrode.label}</td>
+                    <td>ch[{electrode.sdkIndex}]</td>
+                    <td>{res.text}</td>
+                    <td>{detail ? detail.rmsUv.toFixed(1) : '—'}</td>
+                    <td>{detail ? detail.dcOffsetUv.toFixed(0) : '—'}</td>
+                    <td>
+                      {detail?.periodicInterferenceHz
+                        ? `${detail.periodicInterferenceHz} Hz (${Math.round(detail.periodicPowerRatio * 100)}%)`
+                        : 'Clear'}
+                    </td>
+                    <td>
+                      {!diag.selectedChannels[electrode.sdkIndex]
+                        ? 'Inactive'
+                        : detail?.issues.length
+                          ? detail.issues.join(', ')
+                          : 'Validated'}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+
+          <p className={styles.emptyNote}>
+            <strong>SDK Gate:</strong> Direct Web Bluetooth via <code>@neurosdk2/websdk@1.0.1</code> (ISC) with localized 104-byte 8-ch frame handling remains local/instructor-gated pending vendor confirmation. Zero Python connector, zero cloud uploads, zero unvalidated mental-state metrics.
+          </p>
+
+          {diag.recentLogs.length > 0 && (
+            <ul className={styles.logList}>
+              {diag.recentLogs.map((entry, idx) => (
+                <li key={idx}>{entry}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </details>
     </section>
   )
 }

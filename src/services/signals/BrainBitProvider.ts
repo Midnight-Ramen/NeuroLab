@@ -18,11 +18,15 @@ import { providerRegistry } from './ProviderRegistry'
 import { BiquadNotchFilter, WelchBandPowerAnalyzer } from './SignalProcessing'
 import { SIGNAL_MAX_AGE_MS, type EEGSignalProvider, type SignalStreamFrame } from './SignalProvider'
 import {
-  BRAINBIT_CHANNEL_ORDER,
   evaluateEegChannelDiagnostics,
   summarizeChannelDiagnostics,
   type BrainBitChannelQualityDetail,
 } from './brainbit/eegQualityDiagnostics'
+import {
+  getBrainBitSdkChannelLabels,
+  getSixChannelSelectionMask,
+  type BrainBitMontageId,
+} from './brainbit/brainbitMontages'
 
 export const VOLTS_TO_MICROVOLTS = 1_000_000
 
@@ -34,10 +38,17 @@ const MAX_LOGS = 20
 export type BrainBitConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error'
 export type BrainBitMode = 'disconnected' | 'idle' | 'signal' | 'resist'
 
+export interface BrainBitExcludedChannelInfo {
+  sdkIndex: number
+  label: string
+  reason: string
+}
+
 export interface BrainBitDiagnosticsSnapshot {
   supported: boolean
   connectionState: BrainBitConnectionState
   mode: BrainBitMode
+  montage: BrainBitMontageId
   deviceId: string | null
   deviceName: string | null
   firmwareVersion: string | null
@@ -46,6 +57,8 @@ export interface BrainBitDiagnosticsSnapshot {
   channelLabels: readonly string[]
   selectedChannels: boolean[]
   analysisChannelIndex: number
+  effectiveAnalysisChannelIndex: number | null
+  excludedChannels: BrainBitExcludedChannelInfo[]
   notch60Hz: boolean
   dcOffsetRemovalDisplay: boolean
   configuredRateHz: number
@@ -116,10 +129,37 @@ function isWebBluetoothSupported(): boolean {
 
 function createInitialChannelDetails(
   resistOhms: (number | null)[],
+  montage: BrainBitMontageId,
+  selectedChannels: readonly boolean[],
 ): BrainBitChannelQualityDetail[] {
-  return BRAINBIT_CHANNEL_ORDER.map((label, channel) =>
-    evaluateEegChannelDiagnostics(channel, label, [], 250, resistOhms[channel] ?? null),
+  const labels = getBrainBitSdkChannelLabels(montage)
+  return labels.map((label, channel) =>
+    evaluateEegChannelDiagnostics(
+      channel,
+      label,
+      [],
+      250,
+      resistOhms[channel] ?? null,
+      undefined,
+      selectedChannels[channel] ?? true,
+    ),
   )
+}
+
+function emptyBandResult(): BandPowerResult {
+  return {
+    bands: [
+      { band: 'delta', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+      { band: 'theta', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+      { band: 'alpha', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+      { band: 'beta', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+      { band: 'gamma', power: 0, powerDb: -60, absolutePowerUv2: 0 },
+    ],
+    spectrum: [],
+    totalPower: 0,
+    peakFreqHz: 0,
+    sampleCount: 0,
+  }
 }
 
 /**
@@ -138,7 +178,10 @@ export class BrainBitProvider implements EEGSignalProvider {
   readonly kind = 'eeg' as const
   readonly isSimulated = false
   readonly sampleRateHz = 250
-  readonly channelLabels = BRAINBIT_CHANNEL_ORDER
+
+  get channelLabels(): readonly string[] {
+    return this.diag.channelLabels
+  }
 
   private readonly connector: BrainBitSensorConnector
   private readonly getBluetooth: () => BluetoothDevicesProviderLike | undefined
@@ -167,18 +210,19 @@ export class BrainBitProvider implements EEGSignalProvider {
   private diagListeners = new Set<() => void>()
 
   private selectedChannels: boolean[] = Array(8).fill(true)
+  private montage: BrainBitMontageId = 'standard'
   private analysisChannelIndex = 0
+  private effectiveAnalysisChannelIndex: number | null = 0
   private notch60Hz = false
 
   private lastSampleTimestampMs: number | null = null
   private latestSample: EEGSample | null = null
-  private latestBandResult: BandPowerResult = this.psdAnalyzer.analyzeChannel(
-    new Float64Array(256),
-    false,
-  )
+  private latestBandResult: BandPowerResult = emptyBandResult()
   private latestResistOhms: (number | null)[] = Array(8).fill(null)
   private channelDetails: BrainBitChannelQualityDetail[] = createInitialChannelDetails(
     this.latestResistOhms,
+    this.montage,
+    this.selectedChannels,
   )
   private lastPackNum: number | null = null
   private recentSampleTimes: number[] = []
@@ -188,14 +232,17 @@ export class BrainBitProvider implements EEGSignalProvider {
     supported: isWebBluetoothSupported(),
     connectionState: 'disconnected',
     mode: 'disconnected',
+    montage: 'standard',
     deviceId: null,
     deviceName: null,
     firmwareVersion: null,
     batteryLevel: null,
     sensorMode: 'Disconnected',
-    channelLabels: BRAINBIT_CHANNEL_ORDER,
+    channelLabels: getBrainBitSdkChannelLabels('standard'),
     selectedChannels: [...this.selectedChannels],
     analysisChannelIndex: 0,
+    effectiveAnalysisChannelIndex: 0,
+    excludedChannels: [],
     notch60Hz: false,
     dcOffsetRemovalDisplay: true,
     configuredRateHz: 250,
@@ -248,26 +295,52 @@ export class BrainBitProvider implements EEGSignalProvider {
     return this.rawBuffers[channelIndex]
   }
 
+  setMontage(montage: BrainBitMontageId): void {
+    if (this.montage === montage) return
+    this.montage = montage
+    const labels = getBrainBitSdkChannelLabels(montage)
+    this.patchDiagnostics({ montage, channelLabels: labels })
+    this.recomputeChannelDiagnostics()
+    this.recomputeSpectra()
+    this.appendLog(
+      montage === 'central-strap'
+        ? 'Switched manual montage to Central strap (SDK ch 5->C3, ch 1->C4)'
+        : 'Switched manual montage to Standard (T3/T4 lateral sites)',
+    )
+  }
+
   setChannelSelected(channelIndex: number, selected: boolean): void {
     if (channelIndex < 0 || channelIndex >= 8) return
     const next = [...this.selectedChannels]
     next[channelIndex] = selected
     this.selectedChannels = next
-    this.recomputeChannelDiagnostics()
     this.patchDiagnostics({ selectedChannels: next })
+    this.recomputeChannelDiagnostics()
+    this.recomputeSpectra()
+  }
+
+  setChannelSelectionMask(mask: readonly boolean[]): void {
+    if (mask.length !== 8) return
+    const next = mask.map(Boolean)
+    this.selectedChannels = next
+    this.patchDiagnostics({ selectedChannels: next })
+    this.recomputeChannelDiagnostics()
+    this.recomputeSpectra()
   }
 
   selectAllChannels(): void {
-    this.selectedChannels = Array(8).fill(true)
-    this.recomputeChannelDiagnostics()
-    this.patchDiagnostics({ selectedChannels: [...this.selectedChannels] })
+    this.setChannelSelectionMask(Array(8).fill(true))
+  }
+
+  applySixChannelPreset(): void {
+    this.setChannelSelectionMask(getSixChannelSelectionMask())
   }
 
   setAnalysisChannelIndex(channelIndex: number): void {
     if (channelIndex < 0 || channelIndex >= 8) return
     this.analysisChannelIndex = channelIndex
-    this.recomputeSpectra()
     this.patchDiagnostics({ analysisChannelIndex: channelIndex })
+    this.recomputeSpectra()
   }
 
   setNotch60Hz(enabled: boolean): void {
@@ -626,10 +699,17 @@ export class BrainBitProvider implements EEGSignalProvider {
         this.filteredBuffers[ch]?.push(this.notch60Hz ? notched : valUv)
       }
 
+      const sanitizedMicrovolts = microvolts.map((val, ch) => {
+        if (!this.selectedChannels[ch]) return 0
+        const detail = this.channelDetails[ch]
+        if (detail && !detail.validForCalculations) return 0
+        return val
+      }) as [number, number, number, number, number, number, number, number]
+
       const sampleTime = nowMs - (samples.length - 1 - i) * 4
       const eegSample: EEGSample = {
         timestamp: sampleTime,
-        channels: microvolts,
+        channels: sanitizedMicrovolts,
       }
       validSamples.push(eegSample)
       this.recentSampleTimes.push(nowMs)
@@ -722,11 +802,28 @@ export class BrainBitProvider implements EEGSignalProvider {
     for (let i = 0; i < 8; i += 1) {
       if (this.selectedChannels[i]) active.push(i)
     }
-    return active.length > 0 ? active : [0, 1, 2, 3, 4, 5, 6, 7]
+    return active
+  }
+
+  private getExcludedChannels(): BrainBitExcludedChannelInfo[] {
+    const excluded: BrainBitExcludedChannelInfo[] = []
+    for (const detail of this.channelDetails) {
+      if (!detail.active) {
+        excluded.push({ sdkIndex: detail.channel, label: detail.label, reason: 'Inactive (unchecked)' })
+      } else if (!detail.validForCalculations) {
+        excluded.push({
+          sdkIndex: detail.channel,
+          label: detail.label,
+          reason: detail.issues[0] ?? 'Invalid signal/open contact',
+        })
+      }
+    }
+    return excluded
   }
 
   private recomputeChannelDiagnostics(): void {
-    this.channelDetails = BRAINBIT_CHANNEL_ORDER.map((label, channel) => {
+    const labels = getBrainBitSdkChannelLabels(this.montage)
+    this.channelDetails = labels.map((label, channel) => {
       const buf = this.rawBuffers[channel]
       const count = buf ? buf.copyLatestInto(this.qualityScratch) : 0
       const windowSlice = this.qualityScratch.subarray(0, count)
@@ -736,31 +833,55 @@ export class BrainBitProvider implements EEGSignalProvider {
         windowSlice,
         this.sampleRateHz,
         this.latestResistOhms[channel] ?? null,
+        undefined,
+        this.selectedChannels[channel] ?? true,
       )
     })
-    const summary = summarizeChannelDiagnostics(
-      this.channelDetails,
-      this.getActiveChannelIndices(),
-    )
+    const activeIndices = this.getActiveChannelIndices()
+    const summary = summarizeChannelDiagnostics(this.channelDetails, activeIndices)
+    const excludedChannels = this.getExcludedChannels()
     this.patchDiagnostics({
       channelDetails: this.channelDetails,
+      excludedChannels,
       overallQuality: summary.overallQuality,
     })
   }
 
   private recomputeSpectra(): void {
+    const validIndices = this.channelDetails
+      .filter(detail => detail.active && detail.validForCalculations)
+      .map(detail => detail.channel)
+
+    if (validIndices.length === 0) {
+      this.effectiveAnalysisChannelIndex = null
+      this.latestBandResult = emptyBandResult()
+      this.patchDiagnostics({ effectiveAnalysisChannelIndex: null })
+      return
+    }
+
+    const chosenIndex = validIndices.includes(this.analysisChannelIndex)
+      ? this.analysisChannelIndex
+      : validIndices[0]!
+
+    this.effectiveAnalysisChannelIndex = chosenIndex
     const targetBuf =
       (this.notch60Hz
-        ? this.filteredBuffers[this.analysisChannelIndex]
-        : this.rawBuffers[this.analysisChannelIndex]) ?? this.rawBuffers[0]
+        ? this.filteredBuffers[chosenIndex]
+        : this.rawBuffers[chosenIndex]) ?? this.rawBuffers[0]
     if (!targetBuf) return
+
     const written = targetBuf.copyLatestInto(this.analysisScratch)
     if (written >= 16) {
       this.latestBandResult = this.psdAnalyzer.analyzeChannel(
         this.analysisScratch.subarray(0, written),
         false,
       )
+    } else {
+      this.latestBandResult = emptyBandResult()
     }
+    this.patchDiagnostics({
+      effectiveAnalysisChannelIndex: this.effectiveAnalysisChannelIndex,
+    })
   }
 
   private inferArtifactMode(activeIndices: readonly number[]): ArtifactSimulationMode {
@@ -822,8 +943,12 @@ export class BrainBitProvider implements EEGSignalProvider {
     for (const buf of this.rawBuffers) buf.clear()
     for (const buf of this.filteredBuffers) buf.clear()
     for (const filter of this.notchFilters) filter.reset()
-    this.latestBandResult = this.psdAnalyzer.analyzeChannel(new Float64Array(256), false)
-    this.channelDetails = createInitialChannelDetails(this.latestResistOhms)
+    this.latestBandResult = emptyBandResult()
+    this.channelDetails = createInitialChannelDetails(
+      this.latestResistOhms,
+      this.montage,
+      this.selectedChannels,
+    )
     this.diag = {
       ...this.diag,
       totalSamples: 0,
@@ -833,6 +958,7 @@ export class BrainBitProvider implements EEGSignalProvider {
       lastPackNum: null,
       latestResistOhms: [...this.latestResistOhms],
       channelDetails: this.channelDetails,
+      excludedChannels: this.getExcludedChannels(),
       overallQuality: 'no-contact',
     }
   }

@@ -26,10 +26,21 @@ export {
   type BluetoothDevicesProviderLike,
   type BrainBitConnectionState,
   type BrainBitDiagnosticsSnapshot,
+  type BrainBitExcludedChannelInfo,
   type BrainBitMode,
   type BrainBitProviderOptions,
   type BrainBitSensorConnector,
 } from './BrainBitProvider'
+export {
+  BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL,
+  HEADBAND_PRO_GETTING_STARTED_URL,
+  HEADBAND_PRO_MANUAL_URL,
+  getBrainBitMontageElectrodes,
+  getBrainBitSdkChannelLabels,
+  getSixChannelSelectionMask,
+  type BrainBitElectrodeDescriptor,
+  type BrainBitMontageId,
+} from './brainbit/brainbitMontages'
 export {
   BRAINBIT_CHANNEL_ORDER,
   classifyDryEegImpedanceQuality,
