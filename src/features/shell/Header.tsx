@@ -35,14 +35,26 @@ function boardMeta(stopped: boolean) {
   return { name: diagnostic ? 'Spiker:bit (Counters)' : 'Spiker:bit (Live EMG)', status: 'connected' as const }
 }
 
-function getSignalStatusMeta(source: Exclude<SignalSourceType, 'spikerbit'>) {
+function brainBitMeta(stopped: boolean) {
+  const provider = signalRuntime.brainBit
+  const diag = provider.getDiagnostics()
+  if (diag.connectionState !== 'connected') return { name: 'BrainBit (Disconnected)', status: 'disconnected' as const }
+  if (stopped) return { name: 'BrainBit (Stopped)', status: 'error' as const }
+  if (diag.mode === 'resist') return { name: 'BrainBit (Contact check)', status: 'connected' as const }
+  if (diag.mode !== 'signal') return { name: 'BrainBit (Connected idle)', status: 'connected' as const }
+  if (!provider.isFresh()) return { name: 'BrainBit (Stale)', status: 'error' as const }
+  if (diag.overallQuality === 'poor' || diag.overallQuality === 'no-contact') {
+    return { name: 'BrainBit (Signal Artifact)', status: 'simulated' as const }
+  }
+  return { name: 'BrainBit (Live EEG)', status: 'connected' as const }
+}
+
+function getSignalStatusMeta(source: Exclude<SignalSourceType, 'spikerbit' | 'brainbit'>) {
   switch (source) {
     case 'synthetic-eeg':
       return { name: 'Synthetic EEG', status: 'simulated' as const }
     case 'synthetic-emg':
       return { name: 'Synthetic EMG', status: 'simulated' as const }
-    case 'brainbit':
-      return { name: 'BrainBit (Disconnected)', status: 'disconnected' as const }
     case 'none':
       return { name: 'None', status: 'disconnected' as const }
   }
@@ -83,16 +95,29 @@ export function Header() {
 
   const workspaceTitle = WORKSPACE_TITLES[pathname] ?? 'NeuroLab'
   const board = signalRuntime.spikerBit
+  const brainBit = signalRuntime.brainBit
   const diag = useSyncExternalStore(board.subscribeDiagnostics, board.getDiagnostics)
+  const brainBitDiag = useSyncExternalStore(brainBit.subscribeDiagnostics, brainBit.getDiagnostics)
   const [, tick] = useState(0)
   useEffect(() => {
-    if (!diag.streaming) return
+    if (!diag.streaming && brainBitDiag.mode !== 'signal') return
     const timer = setInterval(() => tick(n => n + 1), 200)
     return () => clearInterval(timer)
-  }, [diag.streaming])
-  const inputMeta = activeSignalSource === 'spikerbit' ? boardMeta(isStopped) : !signalQuality.isFresh
-    ? { name: signalQuality.lastSampleTimestamp === null ? 'Signal Unavailable / Paused' : 'Signal Stale / Invalid', status: 'error' as const }
-    : getSignalStatusMeta(activeSignalSource)
+  }, [diag.streaming, brainBitDiag.mode])
+  const inputMeta =
+    activeSignalSource === 'spikerbit'
+      ? boardMeta(isStopped)
+      : activeSignalSource === 'brainbit'
+        ? brainBitMeta(isStopped)
+        : !signalQuality.isFresh
+          ? {
+              name:
+                signalQuality.lastSampleTimestamp === null
+                  ? 'Signal Unavailable / Paused'
+                  : 'Signal Stale / Invalid',
+              status: 'error' as const,
+            }
+          : getSignalStatusMeta(activeSignalSource)
   const outputMeta = getOutputStatusMeta(activeOutputDevice, isStopped)
 
   return (

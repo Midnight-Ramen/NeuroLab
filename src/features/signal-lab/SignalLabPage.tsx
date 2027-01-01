@@ -623,11 +623,19 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
         {!qualityReport.isFresh && (
           <div className={styles.staleBanner} role="alert">
             <ShieldAlert size={16} />
-            <div>
-              <strong>Signal Stale / Dropout Detected.</strong> SafetyManager has
-              inhibited armed output commands and blocked re-arming until fresh frames resume.
-              Connection/signal recovery never automatically rearms outputs.
-            </div>
+            {isHardwareBrainBit && signalRuntime.brainBit.isFresh() ? (
+              <div>
+                <strong>Quality Gate Active (Packets Fresh at {brainBitDiag.measuredHz.toFixed(1)} Hz).</strong>{' '}
+                BLE acquisition is live, but channel quality ({brainBitDiag.overallQuality}) is currently below calculation criteria.
+                Raw waveforms remain visible for observation while downstream control and band calculations are gated.
+              </div>
+            ) : (
+              <div>
+                <strong>Signal Stale / Dropout Detected.</strong> SafetyManager has
+                inhibited armed output commands and blocked re-arming until fresh frames resume.
+                Connection/signal recovery never automatically rearms outputs.
+              </div>
+            )}
           </div>
         )}
 
@@ -744,7 +752,11 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                         className={styles.select}
                         aria-label="BrainBit EEG display scale"
                         value={brainBitScaleUv}
-                        onChange={e => setBrainBitScaleUv(Number(e.target.value))}
+                        onChange={e => {
+                          const nextScale = Number(e.target.value)
+                          setBrainBitScaleUv(nextScale)
+                          signalRuntime.brainBit.setDisplayScaleUv(nextScale)
+                        }}
                       >
                         <option value={75}>±75 µV</option>
                         <option value={150}>±150 µV</option>
@@ -846,20 +858,49 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                   )}
                 </div>
 
-                <FrequencyBands
-                  bands={bandResult.bands}
-                  spectrum={bandResult.spectrum}
-                  peakFreqHz={bandResult.peakFreqHz}
-                  notch60Hz={notch60Hz}
-                  running={isHardwareBrainBit ? brainBitLive : activePlayback ? playbackPlaying : streaming}
-                  dropoutActive={qualityReport.dropoutActive}
-                  isSimulated={!isHardwareBrainBit}
-                  analysisChannelLabel={
-                    isHardwareBrainBit && brainBitDiag.effectiveAnalysisChannelIndex !== null
-                      ? brainBitDiag.channelLabels[brainBitDiag.effectiveAnalysisChannelIndex]
-                      : undefined
-                  }
-                />
+                {isHardwareBrainBit && brainBitDiag.psdStatus === 'suppressed' ? (
+                  <div className={styles.staleBanner} role="status">
+                    <ShieldAlert size={16} />
+                    <div>
+                      <strong>
+                        Band power paused for {brainBitDiag.channelLabels[brainBitDiag.analysisChannelIndex]}:
+                      </strong>{' '}
+                      {brainBitDiag.psdSuppressionReason ??
+                        'Selected channel is excluded or contaminated — waveform remains visible for observation.'}
+                      {brainBitDiag.firstValidChannelIndex !== null &&
+                        brainBitDiag.firstValidChannelIndex !== brainBitDiag.analysisChannelIndex && (
+                          <>
+                            {' '}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                signalRuntime.brainBit.setAnalysisChannelIndex(
+                                  brainBitDiag.firstValidChannelIndex!,
+                                )
+                              }
+                            >
+                              Switch Band Channel to {brainBitDiag.channelLabels[brainBitDiag.firstValidChannelIndex]}
+                            </button>
+                          </>
+                        )}
+                    </div>
+                  </div>
+                ) : (
+                  <FrequencyBands
+                    bands={bandResult.bands}
+                    spectrum={bandResult.spectrum}
+                    peakFreqHz={bandResult.peakFreqHz}
+                    notch60Hz={notch60Hz}
+                    running={isHardwareBrainBit ? brainBitLive : activePlayback ? playbackPlaying : streaming}
+                    dropoutActive={qualityReport.dropoutActive}
+                    isSimulated={!isHardwareBrainBit}
+                    analysisChannelLabel={
+                      isHardwareBrainBit
+                        ? brainBitDiag.channelLabels[brainBitDiag.analysisChannelIndex]
+                        : undefined
+                    }
+                  />
+                )}
 
                 {isHardwareBrainBit && (
                   <details>
@@ -867,7 +908,11 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                       Advanced BrainBit Diagnostics ({brainBitDiag.totalSamples} samples · {brainBitDiag.sequenceGaps} gaps)
                     </summary>
                     <p className={styles.previewNote}>
-                      Excluded from calculations:{' '}
+                      Last contact check:{' '}
+                      {brainBitDiag.lastResistAt !== null
+                        ? `${Math.max(0, Math.round((Date.now() - brainBitDiag.lastResistAt) / 1000))}s ago`
+                        : 'Not checked yet'}
+                      . Excluded from calculations:{' '}
                       {brainBitDiag.excludedChannels.length === 0
                         ? 'None (all 8 active & valid)'
                         : brainBitDiag.excludedChannels.map(c => `${c.label} (${c.reason})`).join(', ')}
@@ -1022,6 +1067,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
               isPlayback={activePlayback !== null}
               isHardwareSource={isAnyHardware}
               hardwareDeviceName={isHardwareBrainBit ? 'BrainBit' : 'Spiker:bit'}
+              packetFresh={isHardwareBrainBit ? signalRuntime.brainBit.isFresh() : undefined}
               qualityReport={qualityReport}
               noiseLevel={noiseLevel}
               artifactMode={artifactMode}

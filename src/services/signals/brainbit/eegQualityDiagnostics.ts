@@ -1,5 +1,6 @@
 import type { SignalQuality } from '@/common/types/signal.types'
 import { computeWelchPSD } from '../SignalProcessing'
+import { linearDetrend } from './brainbitDsp'
 
 /** Confirmed physical 8-channel order for BrainBit Headband Pro (`DIS "48.3"`, FW `1.11.0`). */
 export const BRAINBIT_CHANNEL_ORDER = [
@@ -13,6 +14,10 @@ export const BRAINBIT_CHANNEL_ORDER = [
   'Fp1',
 ] as const
 
+/** True +/-0.4 V ADC rail at BrainBit Gain6 (`2.4 V / 6 = 400,000 uV`). */
+export const BRAINBIT_ADC_RAIL_UV = 400_000
+export const BRAINBIT_ADC_SATURATION_THRESHOLD_UV = 380_000
+
 export type EegPeriodicInterference = 50 | 60 | null
 
 export interface BrainBitChannelQualityDetail {
@@ -22,39 +27,41 @@ export interface BrainBitChannelQualityDetail {
   validForCalculations: boolean
   impedanceOhms: number | null
   contactQuality: SignalQuality | null
+  resistAgeSec: number | null
+  liveSignalDetected: boolean
+  contactStaleHint: boolean
+  waveformQuality: SignalQuality
+  adcSaturated: boolean
+  displayClipped: boolean
   flat: boolean
-  clipping: boolean
   baselineDrift: boolean
   periodicInterferenceHz: EegPeriodicInterference
   periodicPowerRatio: number
-  dcOffsetUv: number
+  rawDcOffsetUv: number
   rmsUv: number
   peakToPeakUv: number
   validatedQuality: SignalQuality
   issues: string[]
 }
 
-export interface DiagnosticThresholds {
-  minSamplesForWindow: number
-  flatPeakToPeakUv: number
-  flatStdUv: number
-  clipAbsUv: number
-  clipPeakToPeakUv: number
-  driftDcOffsetUv: number
-  driftHalfShiftUv: number
-  periodicRatioThreshold: number
+export interface EvaluateChannelInput {
+  channel: number
+  label: string
+  rawSamplesUv: ArrayLike<number>
+  conditionedSamplesUv: ArrayLike<number>
+  sampleRateHz: number
+  impedanceOhms: number | null
+  resistMeasuredAtMs: number | null
+  nowMs?: number
+  displayScaleUv?: number
+  active?: boolean
 }
 
-const DEFAULT_THRESHOLDS: DiagnosticThresholds = {
-  minSamplesForWindow: 125, // 0.5 s @ 250 Hz
-  flatPeakToPeakUv: 1.0,
-  flatStdUv: 0.35,
-  clipAbsUv: 100_000, // 100 mV severe ADC saturation
-  clipPeakToPeakUv: 120_000,
-  driftDcOffsetUv: 25_000, // 25 mV half-cell DC offset
-  driftHalfShiftUv: 500, // 500 uV step/drift across window
-  periodicRatioThreshold: 0.35,
-}
+const MIN_SAMPLES_FOR_QUALITY = 125 // 0.5 s @ 250 Hz
+const FLAT_PEAK_TO_PEAK_UV = 1.0
+const FLAT_RMS_UV = 0.35
+const AC_DRIFT_HALF_SHIFT_UV = 450
+const PERIODIC_RATIO_THRESHOLD = 0.35
 
 const QUALITY_RANK: Record<SignalQuality, number> = {
   good: 0,
@@ -69,7 +76,7 @@ function worseQuality(a: SignalQuality, b: SignalQuality): SignalQuality {
 
 /**
  * Dry-electrode impedance quality classification calibrated for BrainBit Headband Pro
- * (observed dry skin contacts: ~190-700 kOhm; vendor threshold < 2.0 MOhm; Open >= 4 MOhm).
+ * (observed dry skin contacts: ~30 kOhm-1.5 MOhm; vendor threshold < 2.0 MOhm; Open >= 4 MOhm).
  */
 export function classifyDryEegImpedanceQuality(impedanceOhms: number): SignalQuality {
   if (!Number.isFinite(impedanceOhms) || impedanceOhms < 0 || impedanceOhms >= 4_000_000) {
@@ -80,35 +87,50 @@ export function classifyDryEegImpedanceQuality(impedanceOhms: number): SignalQua
   return 'poor'
 }
 
-export function formatBrainBitImpedance(ohms: number | null): { text: string; tone: 'good' | 'warn' | 'open' } {
+export function formatBrainBitImpedance(
+  ohms: number | null,
+  ageSec?: number | null,
+): { text: string; tone: 'good' | 'warn' | 'open' } {
+  const ageSuffix = ageSec !== undefined && ageSec !== null ? ` (${ageSec}s ago)` : ''
   if (ohms === null) return { text: 'Not checked', tone: 'warn' }
   if (!Number.isFinite(ohms) || ohms < 0 || ohms >= 4_000_000) {
-    return { text: 'Open (>4 MΩ)', tone: 'open' }
+    return { text: `Open (>4 MΩ)${ageSuffix}`, tone: 'open' }
   }
   if (ohms >= 1_000_000) {
-    return { text: `${(ohms / 1_000_000).toFixed(2)} MΩ`, tone: 'warn' }
+    return { text: `${(ohms / 1_000_000).toFixed(2)} MΩ${ageSuffix}`, tone: 'warn' }
   }
   const kOhm = Math.round(ohms / 1_000)
-  return { text: `${kOhm} kΩ`, tone: ohms <= 800_000 ? 'good' : 'warn' }
+  return {
+    text: `${kOhm} kΩ${ageSuffix}`,
+    tone: ohms <= 800_000 ? 'good' : 'warn',
+  }
 }
 
 /**
- * Evaluates flatline, rail clipping, baseline drift / DC offset, and 50/60 Hz periodic
- * interference on an individual EEG channel window before reporting quality as validated.
+ * Separates electrode impedance (with measurement age), raw ADC saturation (+/-380 mV rail),
+ * dry half-cell DC offset, display scale clipping, AC baseline drift, flatline, and 50/60 Hz
+ * periodic interference BEFORE validating waveform quality for downstream PSD/control.
  */
-export function evaluateEegChannelDiagnostics(
-  channel: number,
-  label: string,
-  samplesUv: ArrayLike<number>,
-  sampleRateHz: number,
-  impedanceOhms: number | null,
-  thresholds: DiagnosticThresholds = DEFAULT_THRESHOLDS,
-  active = true,
-): BrainBitChannelQualityDetail {
-  const contactQuality = impedanceOhms !== null ? classifyDryEegImpedanceQuality(impedanceOhms) : null
-  const n = samplesUv.length
+export function evaluateEegChannelDiagnostics(input: EvaluateChannelInput): BrainBitChannelQualityDetail {
+  const {
+    channel,
+    label,
+    rawSamplesUv,
+    conditionedSamplesUv,
+    sampleRateHz,
+    impedanceOhms,
+    resistMeasuredAtMs,
+    nowMs = Date.now(),
+    displayScaleUv = 150,
+    active = true,
+  } = input
 
-  if (n < thresholds.minSamplesForWindow) {
+  const contactQuality = impedanceOhms !== null ? classifyDryEegImpedanceQuality(impedanceOhms) : null
+  const resistAgeSec =
+    resistMeasuredAtMs !== null ? Math.max(0, Math.round((nowMs - resistMeasuredAtMs) / 1000)) : null
+
+  const n = Math.min(rawSamplesUv.length, conditionedSamplesUv.length)
+  if (n < MIN_SAMPLES_FOR_QUALITY) {
     const baseQuality = contactQuality ?? 'fair'
     return {
       channel,
@@ -117,30 +139,38 @@ export function evaluateEegChannelDiagnostics(
       validForCalculations: active && contactQuality !== 'no-contact',
       impedanceOhms,
       contactQuality,
+      resistAgeSec,
+      liveSignalDetected: false,
+      contactStaleHint: false,
+      waveformQuality: contactQuality ?? 'fair',
+      adcSaturated: false,
+      displayClipped: false,
       flat: false,
-      clipping: false,
       baselineDrift: false,
       periodicInterferenceHz: null,
       periodicPowerRatio: 0,
-      dcOffsetUv: 0,
+      rawDcOffsetUv: 0,
       rmsUv: 0,
       peakToPeakUv: 0,
       validatedQuality: baseQuality,
-      issues: contactQuality === 'no-contact' ? ['Open electrode contact'] : [],
+      issues: contactQuality === 'no-contact' ? ['Pre-EEG check reported Open (>4 MΩ)'] : [],
     }
   }
 
-  let sum = 0
-  let min = Infinity
-  let max = -Infinity
-  let maxAbs = 0
+  let rawSum = 0
+  let maxRawAbs = 0
+  let acSum = 0
+  let acMin = Infinity
+  let acMax = -Infinity
+  let acMaxAbs = 0
   const mid = Math.floor(n / 2)
-  let firstHalfSum = 0
-  let secondHalfSum = 0
+  let firstHalfAc = 0
+  let secondHalfAc = 0
 
   for (let i = 0; i < n; i += 1) {
-    const v = samplesUv[i] ?? 0
-    if (!Number.isFinite(v)) {
+    const raw = rawSamplesUv[i] ?? 0
+    const ac = conditionedSamplesUv[i] ?? 0
+    if (!Number.isFinite(raw) || !Number.isFinite(ac)) {
       return {
         channel,
         label,
@@ -148,50 +178,60 @@ export function evaluateEegChannelDiagnostics(
         validForCalculations: false,
         impedanceOhms,
         contactQuality,
+        resistAgeSec,
+        liveSignalDetected: false,
+        contactStaleHint: false,
+        waveformQuality: 'no-contact',
+        adcSaturated: true,
+        displayClipped: true,
         flat: false,
-        clipping: true,
         baselineDrift: false,
         periodicInterferenceHz: null,
         periodicPowerRatio: 0,
-        dcOffsetUv: 0,
+        rawDcOffsetUv: 0,
         rmsUv: 0,
         peakToPeakUv: 0,
         validatedQuality: 'no-contact',
         issues: ['Non-finite sample detected'],
       }
     }
-    sum += v
-    if (v < min) min = v
-    if (v > max) max = v
-    const abs = Math.abs(v)
-    if (abs > maxAbs) maxAbs = abs
-    if (i < mid) firstHalfSum += v
-    else secondHalfSum += v
+    rawSum += raw
+    const absRaw = Math.abs(raw)
+    if (absRaw > maxRawAbs) maxRawAbs = absRaw
+
+    acSum += ac
+    if (ac < acMin) acMin = ac
+    if (ac > acMax) acMax = ac
+    const absAc = Math.abs(ac)
+    if (absAc > acMaxAbs) acMaxAbs = absAc
+    if (i < mid) firstHalfAc += ac
+    else secondHalfAc += ac
   }
 
-  const mean = sum / n
-  const firstHalfMean = firstHalfSum / Math.max(1, mid)
-  const secondHalfMean = secondHalfSum / Math.max(1, n - mid)
-  const halfShift = Math.abs(secondHalfMean - firstHalfMean)
-  const peakToPeakUv = max - min
+  const rawDcOffsetUv = rawSum / n
+  const acMean = acSum / n
+  const peakToPeakUv = acMax - acMin
+  const halfShiftAc = Math.abs(secondHalfAc / Math.max(1, n - mid) - firstHalfAc / Math.max(1, mid))
 
   let varSum = 0
   for (let i = 0; i < n; i += 1) {
-    const centered = (samplesUv[i] ?? 0) - mean
+    const centered = (conditionedSamplesUv[i] ?? 0) - acMean
     varSum += centered * centered
   }
   const rmsUv = Math.sqrt(varSum / n)
 
-  const flat = peakToPeakUv < thresholds.flatPeakToPeakUv || rmsUv < thresholds.flatStdUv
-  const clipping = maxAbs >= thresholds.clipAbsUv || peakToPeakUv >= thresholds.clipPeakToPeakUv
-  const baselineDrift =
-    Math.abs(mean) >= thresholds.driftDcOffsetUv || halfShift >= thresholds.driftHalfShiftUv
+  const adcSaturated = maxRawAbs >= BRAINBIT_ADC_SATURATION_THRESHOLD_UV
+  const displayClipped = peakToPeakUv > displayScaleUv * 2 || acMaxAbs > displayScaleUv
+  const flat = peakToPeakUv < FLAT_PEAK_TO_PEAK_UV || rmsUv < FLAT_RMS_UV
+  const baselineDrift = halfShiftAc >= AC_DRIFT_HALF_SHIFT_UV || Math.abs(rawDcOffsetUv) >= 350_000
+  const liveSignalDetected = !flat && !adcSaturated && peakToPeakUv >= 2.0
 
   let periodicInterferenceHz: EegPeriodicInterference = null
   let periodicPowerRatio = 0
 
-  if (!flat && n >= 128 && sampleRateHz >= 130) {
-    const psd = computeWelchPSD(samplesUv, sampleRateHz, {
+  if (!flat && !adcSaturated && n >= 128 && sampleRateHz >= 130) {
+    const detrended = linearDetrend(conditionedSamplesUv)
+    const psd = computeWelchPSD(detrended, sampleRateHz, {
       segmentLength: n >= 256 ? 256 : 128,
       overlapRatio: 0.5,
       detrend: true,
@@ -212,10 +252,10 @@ export function evaluateEegChannelDiagnostics(
     if (totalPower > 0) {
       const r50 = p50 / totalPower
       const r60 = p60 / totalPower
-      if (r60 >= thresholds.periodicRatioThreshold && r60 >= r50) {
+      if (r60 >= PERIODIC_RATIO_THRESHOLD && r60 >= r50) {
         periodicInterferenceHz = 60
         periodicPowerRatio = r60
-      } else if (r50 >= thresholds.periodicRatioThreshold) {
+      } else if (r50 >= PERIODIC_RATIO_THRESHOLD) {
         periodicInterferenceHz = 50
         periodicPowerRatio = r50
       } else {
@@ -224,45 +264,79 @@ export function evaluateEegChannelDiagnostics(
     }
   }
 
-  let validatedQuality: SignalQuality = contactQuality ?? 'good'
+  let waveformQuality: SignalQuality = 'good'
   const issues: string[] = []
 
-  if (contactQuality === 'no-contact') {
-    issues.push('Open contact (>4 MΩ)')
-  } else if (contactQuality === 'poor') {
-    issues.push('High impedance (>2 MΩ)')
+  if (adcSaturated) {
+    issues.push('Raw ADC rail saturation (>=380 mV)')
+    waveformQuality = 'no-contact'
   }
-
   if (flat) {
     issues.push('Flat channel (<1 µVpp)')
-    validatedQuality = worseQuality(validatedQuality, 'poor')
-  }
-  if (clipping) {
-    issues.push('Clipping / rail saturation')
-    validatedQuality = worseQuality(validatedQuality, 'poor')
+    waveformQuality = worseQuality(waveformQuality, 'poor')
   }
   if (baselineDrift) {
-    issues.push('Baseline drift / high DC offset')
-    validatedQuality = worseQuality(validatedQuality, halfShift >= thresholds.driftHalfShiftUv * 2 ? 'poor' : 'fair')
+    issues.push('Low-frequency AC drift / electrode step')
+    waveformQuality = worseQuality(
+      waveformQuality,
+      halfShiftAc >= AC_DRIFT_HALF_SHIFT_UV * 2 ? 'poor' : 'fair',
+    )
   }
   if (periodicInterferenceHz !== null) {
-    issues.push(`${periodicInterferenceHz} Hz periodic interference (${Math.round(periodicPowerRatio * 100)}%)`)
-    validatedQuality = worseQuality(validatedQuality, periodicPowerRatio >= 0.6 ? 'poor' : 'fair')
+    issues.push(
+      `${periodicInterferenceHz} Hz interference (${Math.round(periodicPowerRatio * 100)}%) — toggle Notch`,
+    )
+    waveformQuality = worseQuality(waveformQuality, 'poor')
   }
+  if (displayClipped && !adcSaturated) {
+    issues.push(`Display scale exceeded (±${displayScaleUv} µV) — raw ADC intact`)
+  }
+
+  const contactStaleHint = contactQuality === 'no-contact' && liveSignalDetected
+  if (contactStaleHint) {
+    issues.push('Live activity present after earlier Open contact read — re-check Contact if unsure')
+  } else if (contactQuality === 'no-contact') {
+    issues.push('Open contact (>4 MΩ)')
+  } else if (contactQuality === 'poor') {
+    issues.push('High dry impedance (>2 MΩ)')
+  }
+
+  // Combine impedance with live waveform quality cleanly without locking recovered channels forever
+  let validatedQuality = waveformQuality
+  if (contactQuality === 'no-contact' && !liveSignalDetected) {
+    validatedQuality = 'no-contact'
+  } else if (contactStaleHint || contactQuality === 'poor') {
+    validatedQuality = worseQuality(validatedQuality, 'fair')
+  } else if (contactQuality === 'fair') {
+    validatedQuality = worseQuality(validatedQuality, 'fair')
+  }
+
+  const validForCalculations =
+    active &&
+    !adcSaturated &&
+    !flat &&
+    periodicInterferenceHz === null &&
+    halfShiftAc < AC_DRIFT_HALF_SHIFT_UV * 2 &&
+    (liveSignalDetected || contactQuality !== 'no-contact')
 
   return {
     channel,
     label,
     active,
-    validForCalculations: active && !flat && !clipping && validatedQuality !== 'no-contact',
+    validForCalculations,
     impedanceOhms,
     contactQuality,
+    resistAgeSec,
+    liveSignalDetected,
+    contactStaleHint,
+    waveformQuality,
+    adcSaturated,
+    displayClipped,
     flat,
-    clipping,
     baselineDrift,
     periodicInterferenceHz,
     periodicPowerRatio: Number(periodicPowerRatio.toFixed(3)),
-    dcOffsetUv: Number(mean.toFixed(1)),
+    rawDcOffsetUv: Number(rawDcOffsetUv.toFixed(1)),
     rmsUv: Number(rmsUv.toFixed(1)),
     peakToPeakUv: Number(peakToPeakUv.toFixed(1)),
     validatedQuality,
@@ -273,36 +347,32 @@ export function evaluateEegChannelDiagnostics(
 export function summarizeChannelDiagnostics(
   details: BrainBitChannelQualityDetail[],
   activeIndices: readonly number[],
-): { overallQuality: SignalQuality; artifactScore: number } {
+): { overallQuality: SignalQuality; artifactScore: number; validActiveCount: number } {
   if (activeIndices.length === 0) {
-    return { overallQuality: 'no-contact', artifactScore: 1 }
+    return { overallQuality: 'no-contact', artifactScore: 1, validActiveCount: 0 }
   }
   const target = details.filter(d => activeIndices.includes(d.channel))
-  if (target.length === 0) {
-    return { overallQuality: 'no-contact', artifactScore: 1 }
+  if (target.length === 0 || target.every(d => d.validatedQuality === 'no-contact')) {
+    return { overallQuality: 'no-contact', artifactScore: 1, validActiveCount: 0 }
   }
-  if (target.every(d => d.validatedQuality === 'no-contact')) {
-    return { overallQuality: 'no-contact', artifactScore: 1 }
-  }
-  let goodOrFairCount = 0
+
+  const validActiveCount = target.filter(d => d.validForCalculations).length
   let issueScore = 0
   for (const d of target) {
-    if (d.validatedQuality === 'good' || d.validatedQuality === 'fair') {
-      goodOrFairCount += 1
-    }
-    if (d.flat || d.clipping || d.validatedQuality === 'no-contact') issueScore += 1
-    else if (d.baselineDrift || d.periodicInterferenceHz !== null) issueScore += 0.5
+    if (!d.validForCalculations) issueScore += 1
+    else if (d.validatedQuality === 'fair') issueScore += 0.35
   }
 
   const artifactScore = Number(Math.min(1, issueScore / Math.max(1, target.length)).toFixed(2))
-  if (goodOrFairCount === 0) {
-    return { overallQuality: 'poor', artifactScore }
+  if (validActiveCount === 0) {
+    return { overallQuality: 'poor', artifactScore, validActiveCount }
   }
-  if (target.some(d => d.validatedQuality === 'poor' || d.validatedQuality === 'no-contact')) {
-    return { overallQuality: goodOrFairCount >= Math.ceil(target.length / 2) ? 'fair' : 'poor', artifactScore }
+  // Allow partial-channel experiments smoothly: if >= half or at least 1 valid active subset clean, keep usable
+  if (validActiveCount < target.length) {
+    return { overallQuality: 'fair', artifactScore, validActiveCount }
   }
   if (target.some(d => d.validatedQuality === 'fair')) {
-    return { overallQuality: 'fair', artifactScore }
+    return { overallQuality: 'fair', artifactScore, validActiveCount }
   }
-  return { overallQuality: 'good', artifactScore }
+  return { overallQuality: 'good', artifactScore, validActiveCount }
 }

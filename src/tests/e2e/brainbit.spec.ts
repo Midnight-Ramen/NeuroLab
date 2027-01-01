@@ -79,5 +79,19 @@ test.describe('EEG-02 BrainBit Headband Pro Devices & Signal Lab Integration', (
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     )
     expect(hasHorizontalOverflow).toBe(false)
+
+    // Experiments shows Eyes Open vs Eyes Closed planned card cleanly deferred until physical EEG-03 validation
+    await page.goto('/experiments')
+    const eyesOpenCard = page.getByRole('button', {
+      name: /Eyes Open vs Eyes Closed \(Occipital Alpha\)/i,
+    })
+    await expect(eyesOpenCard).toBeVisible()
+    await eyesOpenCard.click()
+    await expect(
+      page.getByRole('heading', { name: /Eyes Open vs Eyes Closed \(Occipital Alpha\)/i }),
+    ).toBeVisible()
+    await expect(
+      page.getByText(/Deferred until live BrainBit EEG signal processing passes physical EEG-03 validation/i),
+    ).toBeVisible()
   })
 })

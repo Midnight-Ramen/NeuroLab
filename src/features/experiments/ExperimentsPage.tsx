@@ -52,6 +52,24 @@ const EXPERIMENTS: Experiment[] = [
     launchRoute: '/signal-lab?mode=eeg',
   },
   {
+    id: 'exp-eyes-open-closed',
+    title: 'Eyes Open vs Eyes Closed (Occipital Alpha)',
+    description:
+      'Planned guided comparison of posterior O1/O2 alpha power (8–12 Hz) with eyes open vs eyes closed. Deferred until live BrainBit EEG signal processing passes physical EEG-03 validation.',
+    objectives: [
+      'Prepare dry occipital O1/O2 electrode contact before acquisition',
+      'Compare O1/O2 PSD and 8–12 Hz band power across eyes-open and eyes-closed blocks',
+      'Observe how jaw clenches, blinks, and 60 Hz hum affect spectral interpretation',
+    ],
+    difficulty: 'Beginner',
+    duration: '25 min',
+    signalType: 'eeg',
+    requiredInput: ['BrainBit Pro O1/O2 (Pending EEG-03 Signal Validation)'],
+    requiredOutput: ['None'],
+    simulationAvailable: false,
+    available: false,
+  },
+  {
     id: 'exp-muscle-signals',
     title: 'Understanding Muscle Signals',
     description: 'Learn how electromyography (EMG) measures electrical signals produced by muscle contractions.',

@@ -20,6 +20,7 @@ interface HeadbandMontageDiagramProps {
 
 function shortOhmsLabel(detail: BrainBitChannelQualityDetail | undefined, active: boolean): string {
   if (!active) return 'off'
+  if (detail?.contactStaleHint) return 'live*'
   if (!detail || detail.impedanceOhms === null) return detail?.validatedQuality ?? 'idle'
   if (!Number.isFinite(detail.impedanceOhms) || detail.impedanceOhms >= 4_000_000) return 'Open'
   if (detail.impedanceOhms >= 1_000_000) return `${(detail.impedanceOhms / 1_000_000).toFixed(1)}M`
@@ -38,6 +39,7 @@ export function HeadbandMontageDiagram({ diag, compact = false }: HeadbandMontag
   const inspectedActive = diag.selectedChannels[inspected.sdkIndex] ?? true
   const inspectedImpedance = formatBrainBitImpedance(
     inspectedDetail?.impedanceOhms ?? null,
+    inspectedDetail?.resistAgeSec,
   )
   const activeCount = diag.selectedChannels.filter(Boolean).length
   const validActiveCount = diag.channelDetails.filter(
@@ -237,7 +239,16 @@ export function HeadbandMontageDiagram({ diag, compact = false }: HeadbandMontag
               <strong>SDK slot:</strong> ch[{inspected.sdkIndex}] ({inspected.standardLabel})
             </div>
             <div>
-              <strong>Resistance:</strong> {inspectedImpedance.text}
+              <strong>Last contact check:</strong>{' '}
+              {inspectedDetail?.contactStaleHint
+                ? 'Open prior to EEG, but live electrical activity is present (re-check suggested)'
+                : inspectedImpedance.text}
+            </div>
+            <div>
+              <strong>Waveform / Raw DC:</strong>{' '}
+              {inspectedDetail
+                ? `${inspectedDetail.waveformQuality} · DC ${Math.round(inspectedDetail.rawDcOffsetUv)} µV`
+                : 'Idle'}
             </div>
             <div>
               <strong>Status:</strong>{' '}
@@ -261,14 +272,13 @@ export function HeadbandMontageDiagram({ diag, compact = false }: HeadbandMontag
             <Button
               variant="secondary"
               size="sm"
-              disabled={!inspectedActive || !inspectedDetail?.validForCalculations}
               onClick={() =>
                 signalRuntime.brainBit.setAnalysisChannelIndex(inspected.sdkIndex)
               }
             >
-              {diag.effectiveAnalysisChannelIndex === inspected.sdkIndex
-                ? `Analyzing Bands on ${inspected.label}`
-                : `Show Bands for ${inspected.label}`}
+              {diag.analysisChannelIndex === inspected.sdkIndex
+                ? `Band Channel: ${inspected.label}`
+                : `Select Band Channel (${inspected.label})`}
             </Button>
           </div>
         </div>

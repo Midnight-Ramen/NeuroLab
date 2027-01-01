@@ -62,7 +62,9 @@ export function ElectrodeContactPanel({
           const impedanceText = isInactive
             ? 'Inactive'
             : isHardwareBrainBit
-              ? formatBrainBitImpedance(detail?.impedanceOhms ?? item?.impedance ?? null).text
+              ? detail?.contactStaleHint
+                ? 'Live (re-check)'
+                : formatBrainBitImpedance(detail?.impedanceOhms ?? item?.impedance ?? null, detail?.resistAgeSec).text
               : (item?.impedance ?? 10_000) >= 200_000
                 ? 'Open'
                 : `${((item?.impedance ?? 10_000) / 1000).toFixed(1)}kΩ`

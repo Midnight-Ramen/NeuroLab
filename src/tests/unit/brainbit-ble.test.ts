@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { requestSensor, type BrainBit2, type ResistSample, type SignalSample } from '@neurosdk2/websdk'
 import { safetyManager } from '@/services/safety/SafetyManager'
 import {
+  BRAINBIT_ADC_SATURATION_THRESHOLD_UV,
   BRAINBIT_CHANNEL_ORDER,
   BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL,
+  BiquadHighPassFilter,
   BrainBitProvider,
   VOLTS_TO_MICROVOLTS,
   classifyDryEegImpedanceQuality,
@@ -102,19 +104,98 @@ describe('EEG-02 Signal Quality Diagnostics (flat, clipping, drift, periodic int
     expect(formatBrainBitImpedance(Infinity).text).toBe('Open (>4 MΩ)')
   })
 
-  it('flags flatline, rail clipping, baseline drift, and 60 Hz periodic interference before validating', () => {
-    const n = 256
-    const flat = new Float64Array(n).fill(12.5)
-    expect(evaluateEegChannelDiagnostics(0, 'O2', flat, 250, 200_000).flat).toBe(true)
-    expect(evaluateEegChannelDiagnostics(0, 'O2', flat, 250, 200_000).validatedQuality).toBe('poor')
+  it('separates ADC rail saturation, dry DC half-cell offset, display clipping, flatline, drift, stale contact, and 60 Hz hum', () => {
+    expect(formatBrainBitImpedance(195_000).text).toBe('195 kΩ')
+    expect(formatBrainBitImpedance(195_000, 14).text).toBe('195 kΩ (14s ago)')
+    expect(formatBrainBitImpedance(Infinity).text).toBe('Open (>4 MΩ)')
 
-    const clipped = Float64Array.from({ length: n }, (_, i) => (i % 10 === 0 ? 130_000 : 15))
-    const clipRes = evaluateEegChannelDiagnostics(1, 'T4', clipped, 250, 200_000)
-    expect(clipRes.clipping).toBe(true)
-    expect(clipRes.validatedQuality).toBe('poor')
+    const n = 256
+    const hpf = new BiquadHighPassFilter(250, 1.0)
+    const zeroDcCheck = Float64Array.from({ length: n }, () => hpf.processSample(50_000))
+    expect(Math.max(...Array.from(zeroDcCheck).map(Math.abs))).toBeLessThan(1e-6)
+
+    // Dry electrode half-cell DC offset (+50,000 uV) with clean 10 Hz conditioned AC must stay valid (not clipped/saturated)
+    const dryRawAlpha = Float64Array.from(
+      { length: n },
+      (_, i) => 50_000 + Math.sin((2 * Math.PI * 10 * i) / 250) * 24,
+    )
+    const cleanAlpha = Float64Array.from(
+      { length: n },
+      (_, i) => Math.sin((2 * Math.PI * 10 * i) / 250) * 24 + Math.sin((2 * Math.PI * 19 * i) / 250) * 4,
+    )
+    const dryCleanRes = evaluateEegChannelDiagnostics({
+      channel: 6,
+      label: 'O1',
+      rawSamplesUv: dryRawAlpha,
+      conditionedSamplesUv: cleanAlpha,
+      sampleRateHz: 250,
+      impedanceOhms: 190_000,
+      resistMeasuredAtMs: 1_000_000,
+      nowMs: 1_012_000,
+      displayScaleUv: 150,
+    })
+    expect(dryCleanRes.adcSaturated).toBe(false)
+    expect(dryCleanRes.displayClipped).toBe(false)
+    expect(Math.round(dryCleanRes.rawDcOffsetUv)).toBe(50_000)
+    expect(dryCleanRes.resistAgeSec).toBe(12)
+    expect(dryCleanRes.validatedQuality).toBe('good')
+    expect(dryCleanRes.validForCalculations).toBe(true)
+
+    // True ADC rail saturation (>= 380,000 uV)
+    const adcSat = Float64Array.from({ length: n }, (_, i) =>
+      i % 10 === 0 ? BRAINBIT_ADC_SATURATION_THRESHOLD_UV + 5_000 : 15,
+    )
+    const adcSatRes = evaluateEegChannelDiagnostics({
+      channel: 1,
+      label: 'T4',
+      rawSamplesUv: adcSat,
+      conditionedSamplesUv: adcSat,
+      sampleRateHz: 250,
+      impedanceOhms: 200_000,
+      resistMeasuredAtMs: 1_000_000,
+    })
+    expect(adcSatRes.adcSaturated).toBe(true)
+    expect(adcSatRes.validatedQuality).toBe('no-contact')
+    expect(adcSatRes.validForCalculations).toBe(false)
+
+    // Display clipping only (+/- 200 uV AC on +/- 150 uV graph, while far below 380 mV ADC rail)
+    const dispClip = Float64Array.from({ length: n }, (_, i) => Math.sin((2 * Math.PI * 10 * i) / 250) * 200)
+    const dispClipRes = evaluateEegChannelDiagnostics({
+      channel: 4,
+      label: 'T5',
+      rawSamplesUv: dispClip,
+      conditionedSamplesUv: dispClip,
+      sampleRateHz: 250,
+      impedanceOhms: 200_000,
+      resistMeasuredAtMs: 1_000_000,
+      displayScaleUv: 150,
+    })
+    expect(dispClipRes.adcSaturated).toBe(false)
+    expect(dispClipRes.displayClipped).toBe(true)
+
+    const flat = new Float64Array(n).fill(12.5)
+    const flatRes = evaluateEegChannelDiagnostics({
+      channel: 0,
+      label: 'O2',
+      rawSamplesUv: flat,
+      conditionedSamplesUv: new Float64Array(n),
+      sampleRateHz: 250,
+      impedanceOhms: 200_000,
+      resistMeasuredAtMs: null,
+    })
+    expect(flatRes.flat).toBe(true)
+    expect(flatRes.validatedQuality).toBe('poor')
 
     const drifted = Float64Array.from({ length: n }, (_, i) => i * 6 + Math.sin(i * 0.25) * 15)
-    const driftRes = evaluateEegChannelDiagnostics(2, 'T6', drifted, 250, 200_000)
+    const driftRes = evaluateEegChannelDiagnostics({
+      channel: 2,
+      label: 'T6',
+      rawSamplesUv: drifted,
+      conditionedSamplesUv: drifted,
+      sampleRateHz: 250,
+      impedanceOhms: 200_000,
+      resistMeasuredAtMs: null,
+    })
     expect(driftRes.baselineDrift).toBe(true)
     expect(driftRes.validatedQuality).not.toBe('good')
 
@@ -122,20 +203,33 @@ describe('EEG-02 Signal Quality Diagnostics (flat, clipping, drift, periodic int
       { length: n },
       (_, i) => Math.sin((2 * Math.PI * 60 * i) / 250) * 60 + Math.sin((2 * Math.PI * 10 * i) / 250) * 5,
     )
-    const mainsRes = evaluateEegChannelDiagnostics(3, 'Fp2', mains60, 250, 200_000)
+    const mainsRes = evaluateEegChannelDiagnostics({
+      channel: 3,
+      label: 'Fp2',
+      rawSamplesUv: mains60,
+      conditionedSamplesUv: mains60,
+      sampleRateHz: 250,
+      impedanceOhms: 200_000,
+      resistMeasuredAtMs: null,
+    })
     expect(mainsRes.periodicInterferenceHz).toBe(60)
     expect(mainsRes.validatedQuality).toBe('poor')
 
-    const cleanAlpha = Float64Array.from(
-      { length: n },
-      (_, i) => Math.sin((2 * Math.PI * 10 * i) / 250) * 24 + Math.sin((2 * Math.PI * 19 * i) / 250) * 4,
-    )
-    const cleanRes = evaluateEegChannelDiagnostics(6, 'O1', cleanAlpha, 250, 190_000)
-    expect(cleanRes.flat).toBe(false)
-    expect(cleanRes.clipping).toBe(false)
-    expect(cleanRes.baselineDrift).toBe(false)
-    expect(cleanRes.periodicInterferenceHz).toBeNull()
-    expect(cleanRes.validatedQuality).toBe('good')
+    // Pre-EEG open contact with active live electrical signal flags contactStaleHint
+    const staleContactRes = evaluateEegChannelDiagnostics({
+      channel: 0,
+      label: 'O2',
+      rawSamplesUv: dryRawAlpha,
+      conditionedSamplesUv: cleanAlpha,
+      sampleRateHz: 250,
+      impedanceOhms: Infinity,
+      resistMeasuredAtMs: 1_000_000,
+      nowMs: 1_020_000,
+    })
+    expect(staleContactRes.liveSignalDetected).toBe(true)
+    expect(staleContactRes.contactStaleHint).toBe(true)
+    expect(staleContactRes.validatedQuality).toBe('fair')
+    expect(staleContactRes.validForCalculations).toBe(true)
   })
 })
 
@@ -292,9 +386,17 @@ describe('EEG-02 BrainBitProvider, SignalRuntime, STOP, & @neurosdk2/websdk fram
     }))
     mock.emitSignal(samples)
 
-    // Trying to target invalid O1 (ch 6) or inactive C3 (ch 5) falls back to valid active channel (ch 0 O2)
+    // Selecting invalid O1 must NOT silently substitute O2; instead PSD is suppressed with explicit firstValidChannelIndex
     provider.setAnalysisChannelIndex(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O1)
-    expect(provider.getDiagnostics().effectiveAnalysisChannelIndex).toBe(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O2)
+    expect(provider.getDiagnostics().analysisChannelIndex).toBe(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O1)
+    expect(provider.getDiagnostics().psdStatus).toBe('suppressed')
+    expect(provider.getDiagnostics().psdSuppressionReason).toMatch(/O1/i)
+    expect(provider.getDiagnostics().firstValidChannelIndex).toBe(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O2)
+    expect(provider.getLatestBandResult().sampleCount).toBe(0)
+
+    // Explicit switch to valid O2 activates Welch PSD for O2
+    provider.setAnalysisChannelIndex(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O2)
+    expect(provider.getDiagnostics().psdStatus).toBe('active')
     expect(provider.getLatestBandResult().sampleCount).toBeGreaterThan(0)
 
     // Telemetry output masks out inactive (C4/C3) and invalid (O1) channel indices
@@ -306,9 +408,69 @@ describe('EEG-02 BrainBitProvider, SignalRuntime, STOP, & @neurosdk2/websdk fram
 
     // Disabling all channels pauses Welch spectrum calculation cleanly
     provider.setChannelSelectionMask(Array(8).fill(false))
-    expect(provider.getDiagnostics().effectiveAnalysisChannelIndex).toBeNull()
+    expect(provider.getDiagnostics().firstValidChannelIndex).toBeNull()
+    expect(provider.getDiagnostics().psdStatus).toBe('suppressed')
     expect(provider.getLatestBandResult().sampleCount).toBe(0)
     expect(provider.getLatestBandResult().totalPower).toBe(0)
+
+    await provider.disconnect()
+  })
+
+  it('keeps conditioned 10 Hz alpha intact under 50 mV DC + 60 Hz notch, suppresses un-notched 60 Hz, and avoids 419 Hz rate spikes', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(2_000_000)
+
+    const mock = createMockBrainBit2()
+    const provider = new BrainBitProvider({ connector: async () => mock.sensor })
+    await provider.connect()
+    provider.setNotch60Hz(true)
+    provider.setAnalysisChannelIndex(BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O1)
+    await provider.startEeg()
+
+    // 135 callbacks x 4 samples = 540 samples (~2.16 s @ 250 Hz), including coalesced bursts
+    let packNum = 1
+    for (let cb = 0; cb < 135; cb += 1) {
+      // Simulate realistic BLE burst jitter (alternating 8 ms and 24 ms -> 16 ms average = 250 Hz)
+      vi.advanceTimersByTime(cb % 2 === 0 ? 8 : 24)
+      const batch: SignalSample[] = Array.from({ length: 4 }, (_, k) => {
+        const sIdx = cb * 4 + k
+        const o1Volts =
+          (50_000 +
+            Math.sin((2 * Math.PI * 10 * sIdx) / 250) * 28 +
+            Math.sin((2 * Math.PI * 60 * sIdx) / 250) * 70) /
+          VOLTS_TO_MICROVOLTS
+        return {
+          packNum: packNum++,
+          marker: 0,
+          channels: BRAINBIT_CHANNEL_ORDER.map((_, ch) =>
+            ch === BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O1
+              ? o1Volts
+              : (20_000 + Math.sin((2 * Math.PI * 10 * sIdx) / 250) * 18) / VOLTS_TO_MICROVOLTS,
+          ),
+        }
+      })
+      mock.emitSignal(batch)
+    }
+
+    const diagNotchOn = provider.getDiagnostics()
+    expect(diagNotchOn.measuredHz).toBeGreaterThan(225)
+    expect(diagNotchOn.measuredHz).toBeLessThan(275)
+    expect(diagNotchOn.psdStatus).toBe('active')
+    const alphaBands = provider.getLatestBandResult()
+    expect(alphaBands.peakFreqHz).toBeGreaterThanOrEqual(8)
+    expect(alphaBands.peakFreqHz).toBeLessThanOrEqual(12.5)
+    const alphaPower = alphaBands.bands.find(b => b.band === 'alpha')?.power ?? 0
+    const deltaPower = alphaBands.bands.find(b => b.band === 'delta')?.power ?? 0
+    expect(alphaPower).toBeGreaterThan(0.65)
+    expect(deltaPower).toBeLessThan(0.2)
+
+    // Disabling 60 Hz notch under 70 uV mains hum suppresses misleading Gamma% while keeping packets fresh
+    provider.setNotch60Hz(false)
+    const diagNotchOff = provider.getDiagnostics()
+    expect(diagNotchOff.channelDetails[BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL.O1]?.periodicInterferenceHz).toBe(60)
+    expect(diagNotchOff.psdStatus).toBe('suppressed')
+    expect(provider.isFresh()).toBe(true)
+    expect(provider.getLatestBandResult().sampleCount).toBe(0)
 
     await provider.disconnect()
   })

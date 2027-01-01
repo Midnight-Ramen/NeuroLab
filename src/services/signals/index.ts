@@ -29,8 +29,14 @@ export {
   type BrainBitExcludedChannelInfo,
   type BrainBitMode,
   type BrainBitProviderOptions,
+  type BrainBitPsdStatus,
   type BrainBitSensorConnector,
 } from './BrainBitProvider'
+export {
+  BiquadHighPassFilter,
+  computeConditionedBrainBitPSD,
+  linearDetrend,
+} from './brainbit/brainbitDsp'
 export {
   BRAINBIT_SDK_INDEX_BY_STANDARD_LABEL,
   HEADBAND_PRO_GETTING_STARTED_URL,
@@ -42,6 +48,8 @@ export {
   type BrainBitMontageId,
 } from './brainbit/brainbitMontages'
 export {
+  BRAINBIT_ADC_RAIL_UV,
+  BRAINBIT_ADC_SATURATION_THRESHOLD_UV,
   BRAINBIT_CHANNEL_ORDER,
   classifyDryEegImpedanceQuality,
   evaluateEegChannelDiagnostics,
@@ -49,6 +57,7 @@ export {
   summarizeChannelDiagnostics,
   type BrainBitChannelQualityDetail,
   type EegPeriodicInterference,
+  type EvaluateChannelInput,
 } from './brainbit/eegQualityDiagnostics'
 export {
   BLE_UART_CHUNK_BYTES,

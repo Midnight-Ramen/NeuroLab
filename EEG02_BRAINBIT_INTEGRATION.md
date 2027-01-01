@@ -43,3 +43,12 @@
 
 - `@neurosdk2/websdk@1.0.1` declares `"license": "ISC"` without a bundled `LICENSE` file and requires the localized 8-channel `104`-byte frame-size transform in `vite.websdkPlugin.ts`.
 - **Gate Maintained:** Do **not** merge to `main` or deploy publicly until vendor licensing/redistribution terms and upstream SDK `1.0.2+` availability are confirmed. Local/instructor preview only.
+
+---
+
+## 4. EEG-03 Signal Integrity & Validation Remediation (`2027-01-01`)
+
+- **DSP Conditioning ([`brainbitDsp.ts`](src/services/signals/brainbit/brainbitDsp.ts)):** Added zero-transient DC-pre-seeded `2nd-order Butterworth 1.0 Hz` high-pass filter before optional `60 Hz` notch and `linearDetrend`, keeping NeuroLab's audited D01–D04 `SignalProcessing.ts` functions unmodified.
+- **Channel Quality & ADC Separation ([`eegQualityDiagnostics.ts`](src/services/signals/brainbit/eegQualityDiagnostics.ts)):** Separated dry-electrode DC offsets from the true Gain6 `±400,000 µV` ADC rail (`±380,000 µV` threshold), separated display scaling (`displayClipped`) from ADC saturation, tracked measurement age (`resistAgeSec`) + post-seating `contactStaleHint` (`Live (re-check)`), and suppressed Welch PSD (`psdStatus = 'suppressed'`) under `>= 35%` `50/60 Hz` hum or invalid waveforms while keeping traces visible.
+- **Timing, Identity & Header Integrity:** Fixed burst callback rate spikes (`RATE_WINDOW_MS = 2000`), removed silent `Band Channel` substitution (`effectiveAnalysisChannelIndex`), updated global `Header.tsx` and `SignalQualityPanel.tsx` to distinguish fresh packet arrival from channel quality degradation, and added a deferred `Eyes Open vs Eyes Closed` card in `ExperimentsPage.tsx`.
+- **See:** [EEG03_SIGNAL_INTEGRITY_REPORT.md](EEG03_SIGNAL_INTEGRITY_REPORT.md) and [EEG03_PHYSICAL_ACCEPTANCE_PROTOCOL.md](EEG03_PHYSICAL_ACCEPTANCE_PROTOCOL.md).

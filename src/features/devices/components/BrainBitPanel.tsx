@@ -18,7 +18,6 @@ import {
   formatBrainBitImpedance,
   getBrainBitMontageElectrodes,
   signalRuntime,
-  signalSessionService,
 } from '@/services/signals'
 import { FrequencyBands } from '@/features/signal-lab/components/FrequencyBands'
 import { WaveformDisplay } from '@/features/signal-lab/components/WaveformDisplay'
@@ -27,15 +26,12 @@ import styles from './BrainBitPanel.module.css'
 
 const subscribeBrainBitDiag = signalRuntime.brainBit.subscribeDiagnostics
 const getBrainBitDiag = signalRuntime.brainBit.getDiagnostics
-const subscribeTelemetry = signalSessionService.subscribeTelemetry
-const getTelemetry = signalSessionService.getTelemetry
 
 const DISPLAY_WINDOW_SAMPLES = 250 // 1.0 s @ 250 Hz
 
 export function BrainBitPanel() {
   const navigate = useNavigate()
   const diag = useSyncExternalStore(subscribeBrainBitDiag, getBrainBitDiag)
-  const telemetry = useSyncExternalStore(subscribeTelemetry, getTelemetry)
   const { setActiveSignalSource } = useProject()
   const { isStopped } = useSafety()
 
@@ -133,10 +129,13 @@ export function BrainBitPanel() {
   const electrodes = getBrainBitMontageElectrodes(diag.montage)
   const visibleElectrodes = electrodes.filter(e => diag.selectedChannels[e.sdkIndex])
   const bandResult = signalRuntime.brainBit.getLatestBandResult()
-  const activeBandLabel =
-    diag.effectiveAnalysisChannelIndex !== null
-      ? diag.channelLabels[diag.effectiveAnalysisChannelIndex]
-      : undefined
+  const selectedBandLabel = diag.channelLabels[diag.analysisChannelIndex] ?? electrodes[0]?.label
+  const firstValidLabel =
+    diag.firstValidChannelIndex !== null ? diag.channelLabels[diag.firstValidChannelIndex] : null
+  const resistAgeText =
+    diag.lastResistAt !== null
+      ? `Checked ${Math.max(0, Math.round((Date.now() - diag.lastResistAt) / 1000))}s ago`
+      : 'Not checked yet'
 
   return (
     <section className={styles.panel} id="brainbit-connect" aria-label="BrainBit Headband Pro workspace">
@@ -251,9 +250,9 @@ export function BrainBitPanel() {
           </span>
         </div>
         <div className={styles.statCard}>
-          <span className={styles.statLabel}>Signal Quality</span>
+          <span className={styles.statLabel}>Freshness / Quality</span>
           <span className={styles.statValue}>
-            {telemetry.sourceKind === 'hardware' && telemetry.streamFreshness.eeg ? 'Fresh' : streaming ? 'Waiting' : 'Idle'} · {diag.overallQuality}
+            {signalRuntime.brainBit.isFresh() ? 'Packets Fresh' : streaming ? 'Stale / Waiting' : 'Idle'} · {diag.overallQuality}
           </span>
         </div>
       </div>
@@ -284,7 +283,11 @@ export function BrainBitPanel() {
               aria-label="Waveform scale"
               className={styles.select}
               value={displayScaleUv}
-              onChange={e => setDisplayScaleUv(Number(e.target.value))}
+              onChange={e => {
+                const nextScale = Number(e.target.value)
+                setDisplayScaleUv(nextScale)
+                signalRuntime.brainBit.setDisplayScaleUv(nextScale)
+              }}
             >
               <option value={75}>±75 µV</option>
               <option value={150}>±150 µV</option>
@@ -374,7 +377,27 @@ export function BrainBitPanel() {
         </div>
 
         <div className={styles.card}>
-          {activeBandLabel ? (
+          {diag.psdStatus === 'suppressed' ? (
+            <div>
+              <p className={styles.emptyNote}>
+                <strong>Band power paused for {selectedBandLabel}:</strong>{' '}
+                {diag.psdSuppressionReason ?? 'Selected channel is excluded or contaminated — waveform remains visible for observation.'}
+              </p>
+              {diag.firstValidChannelIndex !== null &&
+                diag.firstValidChannelIndex !== diag.analysisChannelIndex &&
+                firstValidLabel && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      signalRuntime.brainBit.setAnalysisChannelIndex(diag.firstValidChannelIndex!)
+                    }
+                  >
+                    Switch Band Channel to {firstValidLabel}
+                  </Button>
+                )}
+            </div>
+          ) : (
             <FrequencyBands
               bands={bandResult.bands}
               spectrum={bandResult.spectrum}
@@ -383,12 +406,8 @@ export function BrainBitPanel() {
               running={streaming}
               dropoutActive={false}
               isSimulated={false}
-              analysisChannelLabel={activeBandLabel}
+              analysisChannelLabel={selectedBandLabel}
             />
-          ) : (
-            <p className={styles.emptyNote}>
-              Frequency band calculation paused — all active channels are currently excluded (unchecked, flat, clipping, or open contact).
-            </p>
           )}
         </div>
       </div>
@@ -418,6 +437,7 @@ export function BrainBitPanel() {
           </div>
 
           <p className={styles.emptyNote}>
+            <strong>Last contact check:</strong> {resistAgeText}.{' '}
             <strong>Excluded from calculations:</strong>{' '}
             {diag.excludedChannels.length === 0
               ? 'None (all 8 active & valid)'
@@ -431,7 +451,7 @@ export function BrainBitPanel() {
                 <th>SDK</th>
                 <th>Impedance</th>
                 <th>RMS (µV)</th>
-                <th>DC (µV)</th>
+                <th>Raw DC (µV)</th>
                 <th>50/60 Hz</th>
                 <th>Checks</th>
               </tr>
@@ -439,14 +459,17 @@ export function BrainBitPanel() {
             <tbody>
               {electrodes.map(electrode => {
                 const detail = diag.channelDetails[electrode.sdkIndex]
-                const res = formatBrainBitImpedance(detail?.impedanceOhms ?? null)
+                const res = formatBrainBitImpedance(
+                  detail?.impedanceOhms ?? null,
+                  detail?.resistAgeSec,
+                )
                 return (
                   <tr key={electrode.standardLabel}>
                     <td>{electrode.label}</td>
                     <td>ch[{electrode.sdkIndex}]</td>
-                    <td>{res.text}</td>
+                    <td>{detail?.contactStaleHint ? 'Live (re-check)' : res.text}</td>
                     <td>{detail ? detail.rmsUv.toFixed(1) : '—'}</td>
-                    <td>{detail ? detail.dcOffsetUv.toFixed(0) : '—'}</td>
+                    <td>{detail ? detail.rawDcOffsetUv.toFixed(0) : '—'}</td>
                     <td>
                       {detail?.periodicInterferenceHz
                         ? `${detail.periodicInterferenceHz} Hz (${Math.round(detail.periodicPowerRatio * 100)}%)`

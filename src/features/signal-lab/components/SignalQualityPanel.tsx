@@ -24,6 +24,7 @@ import styles from './SignalLabComponents.module.css'
 
 interface SignalQualityPanelProps {
   streaming: boolean
+  packetFresh?: boolean
   isPlayback: boolean
   isHardwareSource?: boolean
   hardwareDeviceName?: 'BrainBit' | 'Spiker:bit'
@@ -57,6 +58,7 @@ interface SignalQualityPanelProps {
 
 export function SignalQualityPanel({
   streaming,
+  packetFresh,
   isPlayback,
   isHardwareSource = false,
   hardwareDeviceName = 'Spiker:bit',
@@ -138,7 +140,7 @@ export function SignalQualityPanel({
             <span>Watchdog</span>
             <strong
               className={
-                !qualityReport.isFresh
+                !qualityReport.isFresh && !(isHardwareBrainBit && packetFresh)
                   ? styles.freshStale
                   : streaming || isPlayback
                     ? styles.freshOk
@@ -149,7 +151,9 @@ export function SignalQualityPanel({
                 ? isHardwareBrainBit
                   ? 'No fresh EEG'
                   : 'No fresh EMG'
-                : freshnessLabel}
+                : isHardwareBrainBit && packetFresh && !qualityReport.isFresh
+                  ? `Packets fresh · Quality ${qualityReport.overall}`
+                  : freshnessLabel}
             </strong>
           </div>
           <div className={styles.statRow}>
