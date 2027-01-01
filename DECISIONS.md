@@ -1,3 +1,7 @@
+Combined starter uses the existing event and output blocks. Live-only rendering
+filters servo movement and holds brief LED pulses 200 ms, never across cancellation.
+Simulated outputs, safety and saved program format remain unchanged.
+
 # GAME-03 instructor bench
 
 Explicit opt-in loopback build only. Authenticated EMG uses provider thresholds

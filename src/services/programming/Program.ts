@@ -123,15 +123,18 @@ const lamp = (on: boolean): NodeState => ({
   fields: { STATE: on ? 'on' : 'off' },
   next: input({ type: 'nl_pattern', fields: { PATTERN: on ? 'heart' : 'clear' } }),
 })
-export const examples: Record<string, Program> = {
-  'Muscle LED': event({
+const muscleLed = (): NodeState => ({
     type: 'nl_if',
     inputs: { TEST: input({ type: 'nl_active' }), YES: input(lamp(true)), NO: input(lamp(false)) },
-  }),
-  'Muscle servo': event({
+})
+const muscleServo = (): NodeState => ({
     type: 'nl_servo',
     inputs: { N: input({ type: 'nl_math', fields: { OP: '×' }, inputs: { A: emg, B: input(num(1.8)) } }) },
-  }),
+})
+export const examples: Record<string, Program> = {
+  'Muscle LED': event(muscleLed()),
+  'Muscle servo': event(muscleServo()),
+  'LED + servo': event({ ...muscleLed(), next: input(muscleServo()) }),
   'Alpha motor': event({
     type: 'nl_motor',
     inputs: { N: input({ type: 'nl_eeg', fields: { BAND: 'alpha' } }) },
