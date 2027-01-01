@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { observeGameClock } from './game-clock'
 
 test.describe('EMG-01 Spiker:bit Device Testing Interface', () => {
   test('renders Spiker:bit testing panel, virtual actuators, and safe disabled defaults without horizontal overflow', async ({
@@ -116,6 +117,10 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
       id: 'mock', name: 'BBC micro:bit [abcde]',
       gatt: { connect: async () => ({ connected: true, getPrimaryService: async () => service }) },
     })
+    window.addEventListener('mock-board-loss', () => {
+      window.clearInterval(timer)
+      device.dispatchEvent(new Event('gattserverdisconnected'))
+    })
     Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => {
       const { dataset } = document.documentElement
       dataset.picks = String(Number(dataset.picks ?? 0) + 1)
@@ -149,6 +154,7 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
   await expect(page.getByText('Virtual LED ON')).toBeVisible()
   await expect(root).not.toHaveAttribute('data-armed')
   if (gameBench) {
+    const waitForRespawn = await observeGameClock(page)
     await page.getByRole('link', {name:'Game Studio', exact:true}).click()
     await page.getByLabel('Game library').selectOption('neurojump')
     await page.getByLabel('Input source').selectOption('live')
@@ -166,7 +172,18 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
     await page.evaluate(() => { delete document.documentElement.dataset.freeze })
     await button(/^Resume$/).click()
     await page.waitForTimeout(500)
+    await waitForRespawn()
     await expect(page.getByText(/Jumps 1$/)).toBeVisible()
+    await power(100)
+    await expect(page.getByText('Live activation 0%', { exact:true })).toBeVisible()
+    await page.waitForTimeout(450)
+    await power(500)
+    await expect(page.getByText(/Jumps 2$/)).toBeVisible()
+    if (process.env.NEUROLAB_TEST_DISCONNECT === '1') {
+      await page.evaluate(() => window.dispatchEvent(new Event('mock-board-loss')))
+      await expect(page.getByLabel('Session diagnostics')).toContainText('paused')
+      await expect(button(/^Resume$/)).toBeDisabled()
+    }
     await page.getByRole('button', {name:'STOP', exact:true}).click()
     await expect(page.getByLabel('Session diagnostics')).toContainText('paused')
     await expect(button(/^Resume$/)).toBeDisabled()

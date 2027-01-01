@@ -1,3 +1,12 @@
+GAME-03 | feat/game-acceptance from 567bd3d | Codex released.
+GameStudio and CSS: simulated muscle jump default (20/35%), source labels,
+unavailable state. Local bench config and tests exercise repeated jumps.
+See GAME03_BENCH.md; run again with NEUROLAB_TEST_DISCONNECT=1 and
+-g "mock authenticated" for disconnect. No real hardware or security approval.
+Type check, lint, build, 93 unit, 6 public browser, 3 private bench and 1
+disconnect passed. Initial second jump failed during collisions; test now
+observes game time rollback before second flex. Next: independent review.
+
 # GAME-03 instructor bench | WIP
 
 Codex handoff on feat/game-03-live-instructor from 295cdde (ed5965e + a78a2ae).
