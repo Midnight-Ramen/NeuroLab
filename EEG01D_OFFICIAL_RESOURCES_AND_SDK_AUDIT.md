@@ -67,5 +67,5 @@ Comparison between `neurosamples/web/Websdk2_example` and `tools/brainbit-web-di
 
 - [x] Official `neurosamples` + `sdk.brainbit.com` inspected (`@neurosdk2/websdk@1.0.1` confirmed; React Native & desktop deps separated).
 - [x] Upstream 8-channel `204`-byte vs `104`-byte bug diagnosed and patched cleanly in isolated diagnostic (`6/6` tests + mocked `104`-byte E2E decoding passing).
-- [ ] **PENDING PHYSICAL GATE (Step 5):** Complete Round 2 browser verification on `BRAINBIT-01` at `http://localhost:5189/` (`Connect` -> sustained `Start EEG` -> `Stop EEG` -> `Start/Stop Resistance` -> `Disconnect` -> reconnect).
-- [ ] **LOCKED UNTIL GATE 5 PASSES:** **`EEG-02`** (integration into shared `SignalRuntime`, 8-channel live waveform display, channel selector, local-only storage).
+- [x] **PHYSICAL GATE PASSED (Step 5, 2027-01-01):** Round 2 verified on `BRAINBIT-01` (`FW 1.11.0`, 8 channels, `250 Hz` configured / `258.8 Hz` measured, `24,344` samples / `6,086` BLE callbacks, `0` sequence gaps, `0` non-finite samples, STOP/disconnect/reconnect/restart pass).
+- [ ] **NEXT (`EEG-02` on `feat/eeg-02-brainbit-integration`):** Prepare NeuroLab `SignalRuntime` + Devices + Signal Lab integration behind local/instructor SDK licensing & modification approval gate (no merge or deploy until vendor confirmation).

@@ -57,6 +57,14 @@ Verified in `@neurosdk2/websdk@1.0.1` `dist/index.js`:
 - **Isolated Diagnostic Workaround (`tools/brainbit-web-diag/`):** `vite.config.ts` (`websdkFrameSizeWorkaroundPlugin` + `optimizeDeps.exclude: ['@neurosdk2/websdk']`) transforms `node_modules/@neurosdk2/websdk/dist/index.js` cleanly via `src/websdkFrameSizePatch.ts` so `class C` passes a size getter `() => this.S(this.config)` and `b()` evaluates `"function"==typeof i?i():i` per notification. No files inside `node_modules` are altered on disk, and zero undocumented BLE commands are added.
 - **Priority 3 Integration Gate Maintained:** Unmodified `@neurosdk2/websdk@1.0.1` drops 100% of 8-channel EEG packets AND lacks a public `disconnect()` method and tarball `LICENSE` file. Main NeuroLab (`src/` / root `package.json`) remains untouched until physical Round 2 validates EEG + Disconnect/Reconnect cleanly AND either an upstream `@neurosdk2/websdk` fix (`1.0.2+`) or explicit licensing/adapter approval is recorded.
 
+### Observed Physical Results (Round 2 — 2027-01-01, `BRAINBIT-01`, Chrome @ `http://localhost:5189` with frame-size workaround)
+- **Physical Browser Gate PASSED:**
+  - Firmware `1.11.0`, eight-channel acquisition (`O2, T4, T6, Fp2, T5, T3, O1, Fp1`).
+  - Configured rate: `250 Hz`; measured rate: **`258.8 Hz`**.
+  - Sustained stream metrics: **`24,344` samples** across **`6,086` BLE callbacks** (`4.0` samples/callback), **`0` sequence gaps**, **`0` non-finite samples**.
+  - Explicit **STOP** (`Stop EEG`), **Disconnect**, **Reconnect**, and manual acquisition restart all passed physically.
+- **Preserved Gate:** `@neurosdk2/websdk@1.0.1` + localized frame-size transform remain strictly local/instructor-gated pending vendor licensing & upstream patch/redistribution confirmation before merging/deploying.
+
 ---
 
 ## 3. Priority 2 Standalone Browser Diagnostic (`tools/brainbit-web-diag/`)
