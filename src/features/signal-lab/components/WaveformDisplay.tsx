@@ -13,6 +13,7 @@ interface WaveformDisplayProps {
   /** Optional normalized threshold [0..1] or scaled level to draw reference marker */
   thresholdValue?: number
   thresholdLabel?: string
+  centerDc?: boolean
   dropoutActive?: boolean
   label?: string
 }
@@ -27,6 +28,7 @@ export function WaveformDisplay({
   revision = 0,
   thresholdValue,
   thresholdLabel,
+  centerDc = false,
   dropoutActive = false,
   label = 'Signal waveform',
 }: WaveformDisplayProps) {
@@ -85,6 +87,13 @@ export function WaveformDisplay({
 
       const len = data.length
       if (len > 1) {
+        let mean = 0
+        if (centerDc) {
+          for (let i = 0; i < len; i += 1) {
+            mean += data[i] ?? 0
+          }
+          mean /= len
+        }
         ctx.strokeStyle = color
         ctx.lineWidth = 1.6
         ctx.lineCap = 'round'
@@ -92,7 +101,7 @@ export function WaveformDisplay({
         ctx.beginPath()
         for (let i = 0; i < len; i += 1) {
           const x = (i / (len - 1)) * width
-          const rawVal = data[i] ?? 0
+          const rawVal = (data[i] ?? 0) - mean
           const y = Math.max(2, Math.min(height - 2, mid - (rawVal / scaleMax) * yScale))
           if (i === 0) ctx.moveTo(x, y)
           else ctx.lineTo(x, y)
@@ -104,7 +113,7 @@ export function WaveformDisplay({
     })
 
     return () => window.cancelAnimationFrame(rafId)
-  }, [color, data, dropoutActive, height, revision, running, scaleMax, thresholdValue])
+  }, [centerDc, color, data, dropoutActive, height, revision, running, scaleMax, thresholdValue])
 
   if (dropoutActive) {
     return (

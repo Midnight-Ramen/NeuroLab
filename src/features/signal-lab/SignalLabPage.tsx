@@ -14,7 +14,10 @@ import { Badge } from '@/common/components/Badge'
 import { Button } from '@/common/components/Button'
 import { useProject } from '@/app/providers/ProjectContext'
 import { useSafety } from '@/app/providers/SafetyContext'
-import { EEG_CHANNEL_LABELS } from '@/services/signals/SignalProvider'
+import {
+  BRAINBIT_CHANNEL_ORDER,
+  EEG_CHANNEL_LABELS,
+} from '@/services/signals'
 import { calibrationStore } from '@/services/signals/SignalProcessing'
 import { signalRuntime } from '@/services/signals/SignalRuntime'
 import {
@@ -43,6 +46,8 @@ const subscribeTelemetry = signalSessionService.subscribeTelemetry
 const getTelemetrySnapshot = signalSessionService.getTelemetry
 const subscribeSpikerDiag = signalRuntime.spikerBit.subscribeDiagnostics
 const getSpikerDiagSnapshot = signalRuntime.spikerBit.getDiagnostics
+const subscribeBrainBitDiag = signalRuntime.brainBit.subscribeDiagnostics
+const getBrainBitDiagSnapshot = signalRuntime.brainBit.getDiagnostics
 
 export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'emg' }) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -57,18 +62,33 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
   const qualityReport = useSyncExternalStore(subscribeSession, getSessionSnapshot)
   const telemetry = useSyncExternalStore(subscribeTelemetry, getTelemetrySnapshot)
   const spikerDiag = useSyncExternalStore(subscribeSpikerDiag, getSpikerDiagSnapshot)
+  const brainBitDiag = useSyncExternalStore(subscribeBrainBitDiag, getBrainBitDiagSnapshot)
   const isHardwareSpikerBit = activeSignalSource === 'spikerbit'
+  const isHardwareBrainBit = activeSignalSource === 'brainbit'
+  const isAnyHardware = isHardwareSpikerBit || isHardwareBrainBit
 
   const calibration = isHardwareSpikerBit
     ? { eeg: null, emg: signalRuntime.spikerBit.getCalibration() }
-    : syntheticCalibration
+    : isHardwareBrainBit
+      ? { eeg: null, emg: syntheticCalibration.emg }
+      : syntheticCalibration
   const hardwareLive = isHardwareSpikerBit && !isStopped && signalRuntime.spikerBit.isFresh()
+  const brainBitConnected = brainBitDiag.connectionState === 'connected'
+  const brainBitLive = isHardwareBrainBit && !isStopped && brainBitDiag.mode === 'signal'
+  const brainBitLabel = !brainBitConnected
+    ? 'BrainBit Disconnected'
+    : brainBitDiag.mode === 'resist'
+      ? 'Checking Contact (Resist)'
+      : brainBitLive
+        ? `Live EEG (${brainBitDiag.measuredHz.toFixed(1)} Hz)`
+        : 'Connected (Idle) — click Start EEG'
   const hardwareLabel = spikerDiag.connectionState !== 'connected' ? 'Spiker:bit Disconnected'
     : spikerDiag.handshake?.variant === 'diag' ? 'Diagnostic counters only - no EMG'
     : hardwareLive ? 'Live hardware EMG' : 'No fresh EMG - use Start Stream in Devices'
 
   // Live synthetic generator configuration
   const [streaming, setStreaming] = useState(signalRuntime.streaming)
+  const [brainBitScaleUv, setBrainBitScaleUv] = useState(150)
   const [eegPreset, setEegPreset] = useState<EEGWavePreset>(signalRuntime.eeg.getConfig().preset)
   const [alphaGain, setAlphaGain] = useState(signalRuntime.eeg.getConfig().alphaGain)
   const [emgPreset, setEmgPreset] = useState<EMGBurstPreset>(signalRuntime.emg.getConfig().preset)
@@ -157,7 +177,10 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
       artifactMode,
       notch60Hz,
     })
-  }, [alphaGain, artifactMode, eegPreset, noiseLevel, notch60Hz])
+    if (isHardwareBrainBit) {
+      signalRuntime.brainBit.setNotch60Hz(notch60Hz)
+    }
+  }, [alphaGain, artifactMode, eegPreset, isHardwareBrainBit, noiseLevel, notch60Hz])
 
   useEffect(() => {
     emgProviderRef.current?.updateConfig({
@@ -175,10 +198,16 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
     const emgProv = emgProviderRef.current
     if (!eegProv || !emgProv) return
 
+    const activeEegSource = signalRuntime.getEegSource() === 'brainbit'
     for (let c = 0; c < 8; c += 1) {
-      const buf = eegProv.getChannelBuffer(c)
+      const buf = activeEegSource
+        ? signalRuntime.brainBit.getChannelBuffer(c)
+        : eegProv.getChannelBuffer(c)
       const target = eegWindowsRef.current[c]
-      if (buf && target) buf.copyLatestInto(target)
+      if (buf && target) {
+        target.fill(0)
+        buf.copyLatestInto(target)
+      }
     }
     if (signalRuntime.getEmgSource() === 'spikerbit') {
       const window = envelopeWindowRef.current
@@ -191,9 +220,15 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
       if (emgSample) setLatestEmgSample(emgSample)
     }
 
-    const eegSample = eegProv.getLatestSample()
+    const eegSample = activeEegSource
+      ? signalRuntime.brainBit.getLatestEEG()
+      : eegProv.getLatestSample()
     if (eegSample) setLatestEegValues([...eegSample.channels])
-    setBandResult(eegProv.getLatestBandResult())
+    setBandResult(
+      activeEegSource
+        ? signalRuntime.brainBit.getLatestBandResult()
+        : eegProv.getLatestBandResult(),
+    )
     setFrameRevision(r => (r + 1) % 1_000_000)
   }, [])
 
@@ -240,6 +275,12 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
     }
   }, [isHardwareSpikerBit, mode])
   useEffect(() => {
+    signalRuntime.setEegSource(isHardwareBrainBit ? 'brainbit' : 'synthetic')
+    if (isHardwareBrainBit && mode === 'emg') {
+      setMode('eeg')
+    }
+  }, [isHardwareBrainBit, mode])
+  useEffect(() => {
     if (!activePlayback) return
     signalRuntime.playback?.setSpeed(playbackSpeed)
     signalRuntime.setPlaying(playbackPlaying)
@@ -259,8 +300,8 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
   }
 
   function handleToggleRecording() {
-    if (isHardwareSpikerBit || telemetry.sourceKind === 'hardware') {
-      setToastMessage('Recording and JSON export are disabled for live hardware biosignals in EMG-01.')
+    if (isAnyHardware || telemetry.sourceKind === 'hardware') {
+      setToastMessage('Recording and JSON export are disabled for live hardware biosignals.')
       return
     }
     if (!isRecording) {
@@ -327,7 +368,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
   }
 
   function handleExportRecording() {
-    if (isHardwareSpikerBit || telemetry.sourceKind === 'hardware' || latestEmgSample.raw === null) return
+    if (isAnyHardware || telemetry.sourceKind === 'hardware' || latestEmgSample.raw === null) return
     const targetRec =
       unsavedRecording ??
       savedRecordings.find(r => r.metadata.id === selectedRecordingId) ??
@@ -426,6 +467,10 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
     if (isHardwareSpikerBit) {
       if (hardwareLive) void signalRuntime.spikerBit.stop()
       else navigate('/devices#station-connect')
+    } else if (isHardwareBrainBit) {
+      if (brainBitLive || brainBitDiag.mode === 'resist') void signalRuntime.brainBit.stop()
+      else if (brainBitConnected) void signalRuntime.brainBit.startEeg()
+      else navigate('/devices?device=brainbit')
     } else setStreaming(s => !s)
   }
 
@@ -438,7 +483,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
               key={m}
               type="button"
               role="tab"
-              disabled={isHardwareSpikerBit && m !== 'emg'}
+              disabled={(isHardwareSpikerBit && m !== 'emg') || (isHardwareBrainBit && m === 'emg')}
               aria-selected={mode === m}
               className={[styles.tab, mode === m ? styles.tabActive : ''].join(' ')}
               onClick={() => handleModeSelect(m)}
@@ -471,8 +516,8 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
           >
             <option value="synthetic-eeg">Synthetic EEG (250 Hz)</option>
             <option value="synthetic-emg">Synthetic EMG (500 Hz)</option>
-            <option value="brainbit" disabled>
-              BrainBit (coming soon)
+            <option value="brainbit">
+              BrainBit Headband Pro ({brainBitConnected ? 'Connected BLE' : '250 Hz BLE'})
             </option>
             <option value="spikerbit">
               Backyard Brains Spiker:bit ({spikerDiag.connectionState === 'connected' ? 'Connected BLE' : 'BLE UART'})
@@ -481,6 +526,10 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
           {isHardwareSpikerBit ? (
             <Badge variant={spikerDiag.connectionState === 'connected' ? 'connected' : 'disconnected'} size="sm">
               {hardwareLabel}
+            </Badge>
+          ) : isHardwareBrainBit ? (
+            <Badge variant={brainBitConnected ? 'connected' : 'disconnected'} size="sm">
+              {brainBitLabel}
             </Badge>
           ) : (
             <Badge variant="simulated" size="sm">Synthetic Preview Data</Badge>
@@ -500,6 +549,21 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
               {spikerDiag.connectionState === 'connected' ? 'Disconnect Spiker:bit' : 'Connect Spiker:bit'}
             </Button>
           )}
+          {isHardwareBrainBit && (
+            <Button
+              variant={brainBitConnected ? 'outline' : 'primary'}
+              size="sm"
+              onClick={() => {
+                if (brainBitConnected) {
+                  void signalRuntime.brainBit.disconnect('Disconnected from Signal Lab')
+                } else {
+                  void signalRuntime.brainBit.connect().catch(() => {})
+                }
+              }}
+            >
+              {brainBitConnected ? 'Disconnect BrainBit' : 'Connect BrainBit'}
+            </Button>
+          )}
         </div>
 
         <div className={styles.controls}>
@@ -507,7 +571,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
             variant={artifactMode === 'dropout' ? 'danger' : 'outline'}
             size="sm"
             onClick={() => setArtifactMode(a => (a === 'dropout' ? 'none' : 'dropout'))}
-            disabled={isHardwareSpikerBit || activePlayback !== null}
+            disabled={isAnyHardware || activePlayback !== null}
           >
             <ShieldAlert size={14} />
             {artifactMode === 'dropout' ? 'Restore Signal' : 'Simulate Dropout'}
@@ -518,7 +582,19 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
             onClick={toggleStream}
             disabled={activePlayback !== null}
           >
-            {isHardwareSpikerBit ? (hardwareLive ? 'Stop Stream' : 'Open Devices') : streaming ? 'Pause Stream' : 'Resume Stream'}
+            {isHardwareSpikerBit
+              ? hardwareLive
+                ? 'Stop Stream'
+                : 'Open Devices'
+              : isHardwareBrainBit
+                ? brainBitLive
+                  ? 'Stop EEG'
+                  : brainBitConnected
+                    ? 'Start EEG'
+                    : 'Open Devices'
+                : streaming
+                  ? 'Pause Stream'
+                  : 'Resume Stream'}
           </Button>
         </div>
       </div>
@@ -531,6 +607,14 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
               <strong>Spiker:bit Hardware BLE Mode.</strong> Use two AA batteries only. Unplug USB before attaching electrodes.
               {spikerDiag.handshake?.deviceId === 'NL-SB-EMG-OPEN' && <strong> Instructor only: unencrypted EMG. No students.</strong>}
               Recording and export are off. Calibrate in Devices.
+            </div>
+          </div>
+        ) : isHardwareBrainBit ? (
+          <div className={styles.warningBanner} role="note">
+            <AlertTriangle size={15} />
+            <div>
+              <strong>BrainBit Headband Pro Hardware Mode.</strong> Direct Web Bluetooth EEG stays local and non-persistent; recording and JSON export are disabled.
+              {brainBitDiag.batteryLevel !== null ? ` Battery: ${brainBitDiag.batteryLevel}% ·` : ''} Displays raw waveforms, dry contact checks, and local Welch band power only (no unvalidated attention/relaxation metrics).
             </div>
           </div>
         ) : !simulation && <p className={styles.previewNote}>Synthetic preview data only. No sensor required.</p>}
@@ -573,11 +657,105 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                 <div className={styles.panelHeader}>
                   <Activity size={16} className={styles.eegColor} />
                   <h2 className={styles.panelTitle}>EEG — 8-Channel Acquisition</h2>
-                  <Badge variant="eeg" size="sm">8 Channels · 250 Hz</Badge>
-                  <Badge variant="simulated" size="sm">Synthetic</Badge>
+                  <Badge variant="eeg" size="sm">
+                    {isHardwareBrainBit
+                      ? `8 Channels · ${brainBitLive ? `${brainBitDiag.measuredHz.toFixed(1)} Hz BLE` : '250 Hz BLE'}`
+                      : '8 Channels · 250 Hz'}
+                  </Badge>
+                  {isHardwareBrainBit ? (
+                    <Badge variant={brainBitLive ? 'connected' : 'disconnected'} size="sm">
+                      {brainBitLabel}
+                    </Badge>
+                  ) : (
+                    <Badge variant="simulated" size="sm">Synthetic</Badge>
+                  )}
                 </div>
 
-                {!activePlayback && (
+                {!activePlayback && isHardwareBrainBit && (
+                  <div className={styles.inlineControls}>
+                    <div className={styles.hardwareActions}>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={!brainBitConnected || brainBitLive || isStopped}
+                        onClick={() => void signalRuntime.brainBit.startEeg().catch(() => {})}
+                      >
+                        Start EEG
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={!brainBitConnected || (!brainBitLive && brainBitDiag.mode !== 'resist')}
+                        onClick={() => void signalRuntime.brainBit.stop()}
+                      >
+                        Stop EEG
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!brainBitConnected || isStopped}
+                        onClick={() =>
+                          void (brainBitDiag.mode === 'resist'
+                            ? signalRuntime.brainBit.stopResist()
+                            : signalRuntime.brainBit.startResist()
+                          ).catch(() => {})
+                        }
+                      >
+                        {brainBitDiag.mode === 'resist' ? 'Stop Contact' : 'Check Contact'}
+                      </Button>
+                    </div>
+                    <div className={styles.channelToggleGroup} role="group" aria-label="Select visible BrainBit EEG channels">
+                      {BRAINBIT_CHANNEL_ORDER.map((label, idx) => (
+                        <label key={label} className={styles.channelChip}>
+                          <input
+                            type="checkbox"
+                            checked={brainBitDiag.selectedChannels[idx] ?? true}
+                            onChange={e => signalRuntime.brainBit.setChannelSelected(idx, e.target.checked)}
+                            aria-label={`Toggle channel ${label}`}
+                          />
+                          <span>{label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <label className={styles.inlineField}>
+                      <span>Band Channel</span>
+                      <select
+                        className={styles.select}
+                        aria-label="BrainBit primary spectral channel"
+                        value={brainBitDiag.analysisChannelIndex}
+                        onChange={e => signalRuntime.brainBit.setAnalysisChannelIndex(Number(e.target.value))}
+                      >
+                        {BRAINBIT_CHANNEL_ORDER.map((label, idx) => (
+                          <option key={label} value={idx}>{label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className={styles.inlineField}>
+                      <span>Scale</span>
+                      <select
+                        className={styles.select}
+                        aria-label="BrainBit EEG display scale"
+                        value={brainBitScaleUv}
+                        onChange={e => setBrainBitScaleUv(Number(e.target.value))}
+                      >
+                        <option value={75}>±75 µV</option>
+                        <option value={150}>±150 µV</option>
+                        <option value={300}>±300 µV</option>
+                        <option value={1000}>±1000 µV</option>
+                      </select>
+                    </label>
+                    <label className={styles.inlineCheckbox}>
+                      <input
+                        type="checkbox"
+                        checked={brainBitDiag.dcOffsetRemovalDisplay}
+                        onChange={e => signalRuntime.brainBit.setDcOffsetRemovalDisplay(e.target.checked)}
+                      />
+                      <span>Center DC (display)</span>
+                    </label>
+                  </div>
+                )}
+
+                {!activePlayback && !isHardwareBrainBit && (
                   <div className={styles.inlineControls}>
                     <label className={styles.inlineField}>
                       <span>Wave Preset</span>
@@ -609,11 +787,18 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                 )}
 
                 <div className={styles.channelGrid}>
-                  {EEG_CHANNEL_LABELS.map((ch, i) => {
-                    const chQuality = qualityReport.channels.find(c => c.channel === i)?.quality ?? 'good'
+                  {(isHardwareBrainBit ? BRAINBIT_CHANNEL_ORDER : EEG_CHANNEL_LABELS).map((ch, i) => {
+                    if (isHardwareBrainBit && !brainBitDiag.selectedChannels[i]) return null
+                    const chDetail = isHardwareBrainBit ? brainBitDiag.channelDetails[i] : undefined
+                    const chQuality = chDetail?.validatedQuality ?? qualityReport.channels.find(c => c.channel === i)?.quality ?? 'good'
+                    const eegRunning = isHardwareBrainBit
+                      ? brainBitLive
+                      : activePlayback
+                        ? playbackPlaying
+                        : streaming
                     return (
                       <div key={ch} className={styles.channelRow}>
-                        <span className={styles.channelLabel}>
+                        <span className={styles.channelLabel} title={chDetail?.issues.join(' · ')}>
                           <span className={[styles.miniDot, styles[`dot-${chQuality}`]].join(' ')} />
                           {ch}
                         </span>
@@ -621,11 +806,12 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                           <WaveformDisplay
                             data={eegWindowsRef.current[i] ?? []}
                             color="#7656D8"
-                            running={activePlayback ? playbackPlaying : streaming}
+                            running={eegRunning}
                             revision={frameRevision}
-                            scaleMax={75}
-                            unitLabel="±75 µV"
-                            dropoutActive={qualityReport.dropoutActive}
+                            scaleMax={isHardwareBrainBit ? brainBitScaleUv : 75}
+                            unitLabel={isHardwareBrainBit ? `±${brainBitScaleUv} µV` : '±75 µV'}
+                            centerDc={isHardwareBrainBit && brainBitDiag.dcOffsetRemovalDisplay}
+                            dropoutActive={isHardwareBrainBit ? false : qualityReport.dropoutActive}
                             label={`${ch} EEG waveform`}
                           />
                         </div>
@@ -635,6 +821,9 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                       </div>
                     )
                   })}
+                  {isHardwareBrainBit && brainBitDiag.selectedChannels.every(v => !v) && (
+                    <p className={styles.issueTag}>No BrainBit channels selected — enable one or more channels above.</p>
+                  )}
                 </div>
 
                 <FrequencyBands
@@ -642,8 +831,14 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                   spectrum={bandResult.spectrum}
                   peakFreqHz={bandResult.peakFreqHz}
                   notch60Hz={notch60Hz}
-                  running={activePlayback ? playbackPlaying : streaming}
+                  running={isHardwareBrainBit ? brainBitLive : activePlayback ? playbackPlaying : streaming}
                   dropoutActive={qualityReport.dropoutActive}
+                  isSimulated={!isHardwareBrainBit}
+                  analysisChannelLabel={
+                    isHardwareBrainBit
+                      ? BRAINBIT_CHANNEL_ORDER[brainBitDiag.analysisChannelIndex]
+                      : undefined
+                  }
                 />
               </section>
             )}
@@ -788,9 +983,10 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
 
           <aside className={styles.sideColumn} aria-label="Signal quality, calibration, and playback">
             <SignalQualityPanel
-              streaming={isHardwareSpikerBit ? hardwareLive : streaming}
+              streaming={isHardwareSpikerBit ? hardwareLive : isHardwareBrainBit ? brainBitLive : streaming}
               isPlayback={activePlayback !== null}
-              isHardwareSource={isHardwareSpikerBit}
+              isHardwareSource={isAnyHardware}
+              hardwareDeviceName={isHardwareBrainBit ? 'BrainBit' : 'Spiker:bit'}
               qualityReport={qualityReport}
               noiseLevel={noiseLevel}
               artifactMode={artifactMode}
@@ -818,10 +1014,15 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
               onExportRecording={handleExportRecording}
               onImportRecording={handleImportRecording}
             />
-            {!simulation && <ElectrodeContactPanel
-              channels={qualityReport.channels}
-              overallQuality={qualityReport.overall}
-            />}
+            {!simulation && (
+              <ElectrodeContactPanel
+                channels={qualityReport.channels}
+                overallQuality={qualityReport.overall}
+                isHardwareBrainBit={isHardwareBrainBit}
+                channelLabels={isHardwareBrainBit ? BRAINBIT_CHANNEL_ORDER : EEG_CHANNEL_LABELS}
+                channelDetails={isHardwareBrainBit ? brainBitDiag.channelDetails : undefined}
+              />
+            )}
           </aside>
         </div>
       </div>

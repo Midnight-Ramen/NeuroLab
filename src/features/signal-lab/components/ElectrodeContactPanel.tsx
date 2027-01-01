@@ -1,11 +1,18 @@
 import type { ChannelQuality, SignalQuality } from '@/common/types/signal.types'
 import { Badge } from '@/common/components/Badge'
-import { EEG_CHANNEL_LABELS } from '@/services/signals/SignalProvider'
+import {
+  EEG_CHANNEL_LABELS,
+  formatBrainBitImpedance,
+  type BrainBitChannelQualityDetail,
+} from '@/services/signals'
 import styles from './SignalLabComponents.module.css'
 
 interface ElectrodeContactPanelProps {
   channels: ChannelQuality[]
   overallQuality: SignalQuality
+  isHardwareBrainBit?: boolean
+  channelLabels?: readonly string[]
+  channelDetails?: BrainBitChannelQualityDetail[]
 }
 
 const QUALITY_BADGE_VARIANT: Record<SignalQuality, 'connected' | 'simulated' | 'error' | 'disconnected'> = {
@@ -18,30 +25,47 @@ const QUALITY_BADGE_VARIANT: Record<SignalQuality, 'connected' | 'simulated' | '
 export function ElectrodeContactPanel({
   channels,
   overallQuality,
+  isHardwareBrainBit = false,
+  channelLabels = EEG_CHANNEL_LABELS,
+  channelDetails,
 }: ElectrodeContactPanelProps) {
   return (
     <div className={styles.sideCard}>
       <div className={styles.subHeader}>
         <h3 className={styles.subTitle}>Electrode Contact</h3>
         <Badge variant={QUALITY_BADGE_VARIANT[overallQuality]} size="sm">
-          {overallQuality === 'no-contact' ? 'No Contact' : `Sim: ${overallQuality}`}
+          {isHardwareBrainBit
+            ? `HW: ${overallQuality}`
+            : overallQuality === 'no-contact'
+              ? 'No Contact'
+              : `Sim: ${overallQuality}`}
         </Badge>
       </div>
       <p className={styles.cardHint}>
-        8-channel 10-20 synthetic contact simulation. Live contact checks are coming soon.
+        {isHardwareBrainBit
+          ? 'BrainBit dry-pin contact (O2 → Fp1) and flatline, clipping, drift, and 50/60 Hz checks.'
+          : '8-channel 10-20 synthetic contact simulation. Live contact checks are coming soon.'}
       </p>
       <div className={styles.contactGrid}>
-        {EEG_CHANNEL_LABELS.map((ch, idx) => {
+        {channelLabels.map((ch, idx) => {
           const item = channels.find(c => c.channel === idx)
-          const ohms = item?.impedance ?? 10_000
-          const q = item?.quality ?? 'good'
+          const detail = channelDetails?.[idx]
+          const q = detail?.validatedQuality ?? item?.quality ?? (isHardwareBrainBit ? 'no-contact' : 'good')
+          const impedanceText = isHardwareBrainBit
+            ? formatBrainBitImpedance(detail?.impedanceOhms ?? item?.impedance ?? null).text
+            : (item?.impedance ?? 10_000) >= 200_000
+              ? 'Open'
+              : `${((item?.impedance ?? 10_000) / 1000).toFixed(1)}kΩ`
+
           return (
-            <div key={ch} className={styles.contactItem}>
+            <div
+              key={ch}
+              className={styles.contactItem}
+              title={detail?.issues.length ? detail.issues.join(' · ') : undefined}
+            >
               <span className={[styles.contactDot, styles[`q-${q}`]].join(' ')} />
               <span className={styles.contactName}>{ch}</span>
-              <span className={styles.contactOhms}>
-                {ohms >= 200_000 ? 'Open' : `${(ohms / 1000).toFixed(1)}kΩ`}
-              </span>
+              <span className={styles.contactOhms}>{impedanceText}</span>
             </div>
           )
         })}

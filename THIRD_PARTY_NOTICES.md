@@ -49,17 +49,13 @@ Before copying any source code from Sight2Motion into NeuroLab:
 
 ---
 
-## BrainBit Web SDK — License Review Required (Phase 5)
+## BrainBit Web SDK (`@neurosdk2/websdk@1.0.1`) — Instructor / Local Preview Gated (EEG-02)
 
-EEG-01A: [manifest and distribution review](EEG01A_COMPATIBILITY.md). No BrainBit dependencies or SDK files added. Approval pending.
-
-The BrainBit Web SDK (`web-neurosdk-brainbit`) is NOT installed in Phase 1.
-
-**Required before Phase 5:**
-- Verify exact browser SDK version and 8-channel Headband Pro JavaScript API (`sdk.brainbit.com` / `gitlab.com/brainbit-inc/brainbit-web`).
-- Verify classroom redistribution licensing and offline operation.
-- Confirm availability of derived frequency band / experimental focus-relaxation algorithms in JS.
-- Document findings in this file.
+- **Package:** `@neurosdk2/websdk@1.0.1` (`was-dev@brainbit.com`, npm registry; referenced by official `gitlab.com/neurosdk2/neurosamples/-/tree/main/web/Websdk2_example`).
+- **Declared License:** `ISC` in npm `package.json` metadata (`pyneurosdk2`, `pyfilters-lib`, `pyem-st-artifacts`, and `pyspectrum-lib` declare `MIT`, `Copyright (c) BrainBit LLC`). Note `@neurosdk2/websdk@1.0.1` tarball omits a standalone `LICENSE` text file.
+- **Local Build Transform:** `vite.websdkPlugin.ts` / `src/services/signals/brainbit/websdkFrameSizePatch.ts` applies a runtime frame-size getter workaround (`() => this.S(this.config)`) for the upstream `204` vs `104` byte 8-channel `BrainBit2` packet bug without modifying files inside `node_modules`.
+- **Redistribution Gate:** Integrated strictly on isolated branch `feat/eeg-02-brainbit-integration` for local/instructor preview. **Do not merge to `main` or deploy publicly until formal vendor licensing & upstream patch/redistribution confirmation is obtained.**
+- Audit references: [EEG01A_COMPATIBILITY.md](EEG01A_COMPATIBILITY.md), [EEG01D_OFFICIAL_RESOURCES_AND_SDK_AUDIT.md](EEG01D_OFFICIAL_RESOURCES_AND_SDK_AUDIT.md), [EEG02_BRAINBIT_INTEGRATION.md](EEG02_BRAINBIT_INTEGRATION.md).
 
 ---
 

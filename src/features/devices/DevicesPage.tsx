@@ -18,6 +18,7 @@ import { spikerBitOutputAdapter } from '@/services/devices/SpikerBitOutputAdapte
 import { diagnosticsService } from '@/services/diagnostics/DiagnosticsService'
 import { signalRuntime } from '@/services/signals/SignalRuntime'
 import { SpikerBitPanel } from './components/SpikerBitPanel'
+import { BrainBitPanel } from './components/BrainBitPanel'
 import styles from './DevicesPage.module.css'
 
 interface DeviceEntry {
@@ -40,19 +41,19 @@ const devices: DeviceEntry[] = [
     name: 'BrainBit',
     label: 'Brain activity',
     category: 'input',
-    description: 'BrainBit Headband Pro measures electrical activity at the scalp. Live EEG is coming soon.',
+    description: 'BrainBit Headband Pro measures 8-channel electrical EEG activity at the scalp via direct Web Bluetooth.',
     icon: Brain,
-    connectionType: 'Web Bluetooth (Windows Chrome)',
-    specs: ['8 EEG channels', '250 Hz', 'Experimental focus/relaxation indices'],
-    note: 'Vendor focus and relaxation metrics are experimental derived indices, not medical measures.',
+    connectionType: 'Direct Web Bluetooth (`@neurosdk2/websdk@1.0.1`, Windows Chrome)',
+    specs: ['8 EEG channels (O2..Fp1)', '250 Hz', 'Dry contact impedance & local Welch bands'],
+    note: 'Direct browser acquisition keeps raw EEG in local volatile memory only. No unvalidated attention or relaxation scores are shown.',
     setupSteps: [
       'Use Google Chrome on Windows (HTTPS or localhost) with Bluetooth enabled.',
       'Power on the BrainBit Headband Pro matching your Station sticker.',
-      'Check electrode contact resistance once connected.',
+      'Check dry-electrode contact resistance and waveform quality indicators before interpreting bands.',
     ],
     troubleshooting: [
       'If not visible in Chrome Bluetooth picker, ensure no other tab owns the headset.',
-      'Moisten contact pads slightly if impedance remains high.',
+      'Seat all eight scalp/forehead contacts cleanly if channels report Open (>4 MΩ) or flatline.',
     ],
   },
   {
@@ -133,6 +134,10 @@ export default function DevicesPage({ simulation }: DeviceProps) {
     signalRuntime.spikerBit.subscribeDiagnostics,
     signalRuntime.spikerBit.getDiagnostics,
   )
+  const brainbitDiag = useSyncExternalStore(
+    signalRuntime.brainBit.subscribeDiagnostics,
+    signalRuntime.brainBit.getDiagnostics,
+  )
   const spikerOutput = useSyncExternalStore(
     spikerBitOutputAdapter.subscribe,
     spikerBitOutputAdapter.getState,
@@ -143,19 +148,26 @@ export default function DevicesPage({ simulation }: DeviceProps) {
   const [station, setStation] = useState(() => diagnosticsService.getStationConfig())
 
   const connected = spikerDiag.connectionState === 'connected'
-  const live = selected?.id === 'spikerbit' && !simulating
+  const brainbitConnected = brainbitDiag.connectionState === 'connected'
+  const liveSpiker = selected?.id === 'spikerbit' && !simulating
+  const liveBrainBit = selected?.id === 'brainbit' && !simulating
   useEffect(() => {
-    if (!live) return
-    const picker = document.querySelector<HTMLButtonElement>('#station-picker:enabled')
+    if (!liveSpiker && !liveBrainBit) return
+    const picker = document.querySelector<HTMLButtonElement>(
+      liveSpiker ? '#station-picker:enabled' : '#brainbit-picker:enabled',
+    )
     const help = document.getElementById('bluetooth-unavailable')
-    ;(picker ?? help ?? document.getElementById('station-connect'))?.focus({ preventScroll: true })
-  }, [live])
+    ;(picker ?? help ?? document.getElementById(liveSpiker ? 'station-connect' : 'brainbit-connect'))?.focus({
+      preventScroll: true,
+    })
+  }, [liveSpiker, liveBrainBit])
 
   function chooseSimulation() {
     if (!selected || simulating || spikerOutput.physicalPermitted || spikerDiag.fwArmed) return
     if (signalRuntime.playback) signalRuntime.exitPlayback()
     setActiveSignalSource(mode === 'eeg' ? 'synthetic-eeg' : 'synthetic-emg')
-    signalRuntime.setEmgSource('synthetic')
+    if (mode === 'eeg') signalRuntime.setEegSource('synthetic')
+    else signalRuntime.setEmgSource('synthetic')
     setSimulationId(selected.id)
   }
 
@@ -167,7 +179,8 @@ export default function DevicesPage({ simulation }: DeviceProps) {
 
   function renderDevice(device: DeviceEntry) {
     const Icon = device.icon
-    const board = device.id === 'spikerbit'
+    const isInputLive = device.id === 'spikerbit' || device.id === 'brainbit'
+    const isConnected = device.id === 'spikerbit' ? connected : brainbitConnected
     return (
       <button key={device.id} className={`${ui.card} ${styles.device}`} onClick={() => {
         if (device.category === 'output') return setInspectDevice(device)
@@ -177,7 +190,7 @@ export default function DevicesPage({ simulation }: DeviceProps) {
         <span className={ui.icon}><Icon size={27} aria-hidden="true" /></span>
         <span className={styles.meta}><strong>{device.name}</strong>{device.label}</span>
         <span className={styles.status}>
-          {board ? connected ? 'Connected' : 'Not connected' : device.category === 'output' ? 'Coming soon' : 'Simulation only'}
+          {isInputLive ? (isConnected ? 'Connected' : 'Not connected') : 'Coming soon'}
         </span>
         <ChevronRight size={19} aria-hidden="true" />
       </button>
@@ -202,8 +215,11 @@ export default function DevicesPage({ simulation }: DeviceProps) {
           </Button>
         </div>
       </div>
-      {connected && !live && <div className={styles.safetyBanner} role="note">
+      {connected && !liveSpiker && <div className={styles.safetyBanner} role="note">
         <strong>Spiker:bit connected.</strong> Use 2x AA batteries only. Unplug USB before attaching electrodes.
+      </div>}
+      {brainbitConnected && !liveBrainBit && <div className={styles.safetyBanner} role="note">
+        <strong>BrainBit connected.</strong> Local in-memory EEG stream ready ({brainbitDiag.batteryLevel ?? '?'}% battery).
       </div>}
       {armed && <div role="alert" className={styles.safetyBanner}>Spiker:bit outputs armed. Disarm before switching to simulation.</div>}
       {!selected ? (
@@ -223,13 +239,15 @@ export default function DevicesPage({ simulation }: DeviceProps) {
             </div>
             <button className={styles.back} onClick={() => setInspectDevice(selected)}>Setup and details</button>
           </div>
-          {simulating ? <div className={styles.lab}>{simulation(mode)}</div> : live ? (
+          {simulating ? <div className={styles.lab}>{simulation(mode)}</div> : liveSpiker ? (
             <SpikerBitPanel />
+          ) : liveBrainBit ? (
+            <BrainBitPanel />
           ) : (
             <section className={styles.upcoming}>
               <Brain size={36} />
-              <h2>Live EEG is coming soon</h2>
-              <p>Choose Simulation to explore synthetic brain waves.</p>
+              <h2>Live device workspace unavailable</h2>
+              <p>Choose Simulation to explore synthetic signals.</p>
             </section>
           )}
         </>

@@ -1,9 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import { websdkFrameSizeWorkaroundPlugin } from './vite.websdkPlugin'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [websdkFrameSizeWorkaroundPlugin(), react()],
+  optimizeDeps: {
+    exclude: ['@neurosdk2/websdk'],
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

@@ -19,7 +19,26 @@ export {
   type SyntheticEMGConfig,
 } from './SyntheticProviders'
 export { PlaybackSignalProvider } from './PlaybackProvider'
-export { signalRuntime, type ActiveEmgSourceKind } from './SignalRuntime'
+export { signalRuntime, type ActiveEegSourceKind, type ActiveEmgSourceKind } from './SignalRuntime'
+export {
+  BrainBitProvider,
+  VOLTS_TO_MICROVOLTS,
+  type BluetoothDevicesProviderLike,
+  type BrainBitConnectionState,
+  type BrainBitDiagnosticsSnapshot,
+  type BrainBitMode,
+  type BrainBitProviderOptions,
+  type BrainBitSensorConnector,
+} from './BrainBitProvider'
+export {
+  BRAINBIT_CHANNEL_ORDER,
+  classifyDryEegImpedanceQuality,
+  evaluateEegChannelDiagnostics,
+  formatBrainBitImpedance,
+  summarizeChannelDiagnostics,
+  type BrainBitChannelQualityDetail,
+  type EegPeriodicInterference,
+} from './brainbit/eegQualityDiagnostics'
 export {
   BLE_UART_CHUNK_BYTES,
   DEVICE_INFORMATION_SERVICE_UUID,

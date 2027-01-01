@@ -19,6 +19,8 @@ interface FrequencyBandsProps {
   notch60Hz?: boolean
   running?: boolean
   dropoutActive?: boolean
+  isSimulated?: boolean
+  analysisChannelLabel?: string
 }
 
 export function FrequencyBands({
@@ -28,12 +30,20 @@ export function FrequencyBands({
   notch60Hz = false,
   running = true,
   dropoutActive = false,
+  isSimulated = true,
+  analysisChannelLabel,
 }: FrequencyBandsProps) {
   return (
     <div className={styles.bandSection}>
       <div className={styles.subHeader}>
         <h3 className={styles.subTitle}>Welch Power Spectral Density &amp; Band Power</h3>
-        <Badge variant="simulated" size="sm">Synthetic Welch FFT</Badge>
+        <Badge variant={isSimulated ? 'simulated' : 'eeg'} size="sm">
+          {isSimulated
+            ? 'Synthetic Welch FFT'
+            : analysisChannelLabel
+              ? `Local Welch FFT · ${analysisChannelLabel}`
+              : 'Local Welch FFT'}
+        </Badge>
       </div>
 
       {spectrum.length > 0 && (

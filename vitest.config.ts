@@ -1,9 +1,10 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import { websdkFrameSizeWorkaroundPlugin } from './vite.websdkPlugin'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [websdkFrameSizeWorkaroundPlugin(), react()],
   test: {
     environment: 'jsdom',
     globals: true,

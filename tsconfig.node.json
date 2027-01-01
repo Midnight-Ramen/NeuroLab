@@ -15,5 +15,13 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "playwright.audit.config.ts", "playwright.instructor.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "vitest.config.ts",
+    "vite.websdkPlugin.ts",
+    "playwright.config.ts",
+    "playwright.audit.config.ts",
+    "playwright.instructor.config.ts",
+    "src/services/signals/brainbit/websdkFrameSizePatch.ts"
+  ]
 }
