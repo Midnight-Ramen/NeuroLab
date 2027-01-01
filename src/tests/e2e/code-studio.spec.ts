@@ -1,4 +1,21 @@
 import { test, expect } from '@playwright/test'
+test('combined LED and proportional servo survive a local save and stop together', async ({ page }) => {
+  await page.goto('/code-studio')
+  const main = page.locator('main')
+  await main.getByLabel('Starter activities').selectOption({ label: 'LED + servo' })
+  await main.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(main.getByText('Saved locally')).toBeVisible()
+  await page.reload()
+  const slider = main.getByLabel('Synthetic muscle contraction')
+  await slider.press('End')
+  await main.getByRole('button', { name: 'Run', exact: true }).click()
+  const angle = main.locator('aside strong').first()
+  await expect(main.getByLabel('Matrix heart')).toBeVisible()
+  await expect(angle).not.toHaveText('0°')
+  await page.getByRole('button', { name: /Emergency stop/i }).click()
+  await expect(main.getByLabel('Matrix clear')).toBeVisible()
+  await expect(angle).toHaveText('0°')
+})
 test('Code Studio: edit, run, save, reopen and cancel virtual outputs', async ({ page }, info) => {
   await page.goto('/code-studio')
   const main = page.locator('main')

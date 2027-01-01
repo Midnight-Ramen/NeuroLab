@@ -23,6 +23,7 @@ import { examples, parseProgram, type Program } from '@/services/programming/Pro
 import { Runner, idle, type Frame } from '@/services/programming/Runner'
 import { readFrame } from '@/services/programming/Frame'
 import Preview from './Preview'
+import { previewFilter } from './previewFilter'
 import s from './CodeStudioPage.module.css'
 
 function Divider({
@@ -80,6 +81,7 @@ export default function CodeStudioPage() {
   const node = useRef<HTMLDivElement>(null)
   const ws = useRef<ReturnType<typeof editor> | null>(null)
   const [runner] = useState(() => new Runner())
+  const [filter] = useState(previewFilter)
   const [initial] = useState(() => currentProject?.programXml)
   const [name, setName] = useState(currentProject?.name ?? 'Muscle LED')
   const [dirty, setDirty] = useState(false)
@@ -162,32 +164,18 @@ export default function CodeStudioPage() {
         })
       : undefined
     // Display only. Never feed averaged values back into the runner or freshness checks.
-    const angles: number[] = []
-    let litUntil = 0
     const poll = window.setInterval(() => {
       const sample = readFrame(live)
       setFrame(previous => live && sample && previous
         ? { ...sample, activation: previous.activation * 0.65 + sample.activation * 0.35 }
         : sample)
-      if (!runner.running || !sample) {
-        angles.length = 0
-        litUntil = 0
-      }
+      if (!runner.running || !sample) filter.reset()
       if (!runner.running) return
       try {
-        runner.tick(performance.now(), sample)
+        const now = performance.now()
+        runner.tick(now, sample)
         const display = { ...runner.output }
-        if (live && sample && runner.running) {
-          angles.push(display.angle)
-          if (angles.length > 4) angles.shift()
-          display.angle = Math.round(angles.reduce((a, b) => a + b, 0) / angles.length)
-          const now = performance.now()
-          if (display.led) litUntil = now + 150
-          const hold = !display.led && now < litUntil
-          setOut(previous => hold && previous.led
-            ? { ...display, led: true, pattern: previous.pattern, color: previous.color }
-            : display)
-        } else setOut(display)
+        setOut(live && sample && runner.running ? filter.render(display, now) : display)
         if (!sample) setStatus('Signal unavailable · stopped')
       } catch (err) {
         setOut(idle())
@@ -198,11 +186,12 @@ export default function CodeStudioPage() {
       disconnect?.()
       window.clearInterval(poll)
     }
-  }, [runner, live])
+  }, [runner, live, filter])
 
   function run() {
     try {
       if (!readFrame(live)) return stop('Waiting for a fresh signal')
+      filter.reset()
       runner.start(ws.current!.save())
       setStatus('Running')
     } catch (err) {

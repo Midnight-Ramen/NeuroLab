@@ -1,3 +1,9 @@
+CODE-01 | feat/code-acceptance from 567bd3d | Codex released.
+Program.ts adds LED + servo; CodeStudioPage and previewFilter isolate live display
+smoothing from execution. Added filter and combined browser regressions.
+npm run dev then /code-studio. Type check, lint, build, 94 unit and 15
+Chrome Code Studio tests passed locally. Next: independent review. No hardware test.
+
 # GAME-03 instructor bench | WIP
 
 Codex handoff on feat/game-03-live-instructor from 295cdde (ed5965e + a78a2ae).

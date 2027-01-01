@@ -1,3 +1,5 @@
+Codex released feat/code-acceptance follow-up. 94 unit and 15 Code Studio Chrome tests passed, including combined save/reload and STOP at three sizes. No physical acceptance.
+
 # GAME-03 instructor test
 
 Codex implementation released for independent review. Owner: verify Windows
