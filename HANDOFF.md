@@ -1,3 +1,40 @@
+EMG-02C research | feat/ble-auth-discovery from 1a527ff. Codex released docs.
+EMG02B_ACCEPTANCE.md and coordination docs: flag present, busy twice; no
+flagged Chrome process found on resumption. No causal conclusion. One staff
+PC pilot paused by shared-laptop requirements. Next: review EMG02C_SHARED_DEVICES.md;
+no experiment pending. Normal simulated preview: npm run dev. No firmware changes.
+34 targeted tests passed across three suites. Private game bench at 567bd3d:
+2/2 Playwright passed with simulated BLE, not physical acceptance. No full local suite.
+Only the two reports and coordination docs changed. Game and Code work paused.
+
+# EMG-02B | WIP
+
+Codex released baseline documentation on feat/ble-auth-discovery from fc6f870 (CI passed).
+See [bench checklist](EMG02B_ACCEPTANCE.md). Localhost:5173/devices served
+NeuroLab. Desktop policy rejected isolated Chrome launch; no setting changed
+by agent. Owner reported Authentication failed after Windows restart.
+Superseded: see latest comparison and authorization scope above.
+28 targeted Vitest tests passed; full local suite and physical tests not run
+by agent. Docs only: checklist, handoff, acceptance, tasks, decisions.
+
+# EMG-02 | WIP | feat/ble-auth-discovery
+
+Codex released investigation ownership after physical record d0babd2 (Linux CI
+49667320078 passed). See [report](EMG02_SECURE_CONNECTIVITY.md) for generated
+configs, stack, Chrome failure paths and the next isolated staff-only test
+on localhost:5173/devices (npm run dev). 24 Spiker:bit tests passed locally;
+six archived HEX matches and V2 stack checks passed. Docs only since d0babd2:
+report, handoff, tasks, acceptance and decisions. No local full suite rerun,
+new physical trial or independent acceptance. Exact failed await and bond state
+unknown. No reflash, no classroom approval. Preserve pizag and GAME-03.
+
+# BLE discovery (WIP)
+
+Codex released feat/ble-auth-discovery from 567bd3d for instructor bench.
+See firmware/spikerbit/ble-diagnostic-discovery/README.md. Build and desktop
+copy verified. Owner confirmed discovery, passkey prompt and separate silent
+JustWorks authentication failure. See RC1_HARDWARE_RECORD.md. No UART pass.
+
 # GAME-03 instructor bench | WIP
 
 Codex handoff on feat/game-03-live-instructor from 295cdde (ed5965e + a78a2ae).

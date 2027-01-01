@@ -1,3 +1,17 @@
+Codex released feat/ble-auth-discovery research. Fixed provisioning paused.
+Next: review EMG02C_SHARED_DEVICES.md with owner and IT. No firmware work.
+
+# EMG-02B | WIP
+
+Codex released preparation on feat/ble-auth-discovery. Only isolated Chrome
+comparison initially authorized; later staff-only pilot now paused.
+
+# BLE discovery experiment (WIP)
+
+Codex released EMG-02 investigation on feat/ble-auth-discovery. Next: staff
+isolate Chrome confirmation handling on zapeg per EMG02_SECURE_CONNECTIVITY.md.
+Protected UART unresolved. No new firmware, GAME-03 or BrainBit changes.
+
 # GAME-03 instructor test
 
 Codex implementation released for independent review. Owner: verify Windows

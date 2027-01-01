@@ -1,3 +1,31 @@
+Shared laptops supersede fixed stations as the design target. Adopt no robot
+transport or firmware. Review payload protection, independent authorization
+and physical intent first; see EMG02C_SHARED_DEVICES.md. No new design approved.
+
+End the inconclusive confirmation experiment. Do not repeat or substitute OPEN.
+No student or second-host permission. One spare and one managed staff PC only.
+
+# EMG-02B | Staff bench only
+
+Exclude the busy retry. Authentication failed is a browser symptom; the
+appended UART advice is generic, not proof of the rejected GATT operation.
+
+Prefer a process-only feature argument in a separate Chrome user-data directory
+over persistent flags. Never use it for provisioning. OS bonds are shared state.
+Do not infer student profile assignment or access controls from staff success.
+
+# Discovery diagnostic
+
+EMG-02: [investigation](EMG02_SECURE_CONNECTIVITY.md). Prefer testing staff
+provisioning on fixed stations over unfiltered JustWorks. No experimental
+browser flags for daily use. Legacy pairing needs IT review before student EMG.
+
+EMG-02: distinguish picker visibility from authenticated access; investigate
+the pinned stack and operation boundaries before another firmware change.
+
+Isolate whitelist removal from UART security. Counters only, no game access.
+The previously unsuccessful JustWorks build is not being relabeled or reused.
+
 # GAME-03 instructor bench
 
 Explicit opt-in loopback build only. Authenticated EMG uses provider thresholds
