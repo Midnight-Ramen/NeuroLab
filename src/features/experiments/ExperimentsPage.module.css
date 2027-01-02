@@ -310,3 +310,9 @@
 }
 
 .plannedNote svg { flex-shrink: 0; margin-top: 1px; color: var(--color-text-muted); }
+.page { background:white }
+.sectionTitle { font-size:16px }
+.upcoming summary { padding:12px 0; color:#5037af; cursor:pointer; font-weight:600 }
+.upcoming button { width:100%; margin-bottom:8px }
+.activityCard { border-radius:8px }
+.pageHeader,.filterGroup { flex-wrap:wrap }

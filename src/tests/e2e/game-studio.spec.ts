@@ -19,7 +19,7 @@ async function openGameStudio(page: Page) {
 
 test('negotiates across origins, STOP requires resume, reload requires reconnect, switches games',async ({page}) => {
   const status = await openGameStudio(page)
-  await page.getByRole('button',{name:'Start',exact:true}).click()
+  await page.getByRole('button',{name:'Play',exact:true}).click()
   await expect(status).toContainText('playing')
   await page.getByRole('button',{name:/Emergency stop/}).click()
   await expect(status).toContainText('paused')
@@ -32,7 +32,7 @@ test('negotiates across origins, STOP requires resume, reload requires reconnect
   await expect(status).toContainText('closed')
   await page.getByRole('button',{name:'Reconnect'}).click()
   await expect(status).toContainText('ready')
-  await page.getByLabel('Game library').selectOption('tempo')
+  await page.getByRole('button', { name: 'Tempo Track' }).click()
   await expect(status).toContainText('ready')
   await expect(page.getByLabel('Action',{exact:true}).locator('option')).toHaveCount(1)
   await page.getByRole('link',{name:'Signal Lab',exact:true}).first().click()
@@ -44,7 +44,7 @@ test('samples active workspace frame scheduling and captures both viewports', as
   for(const route of ['signal-lab','game-studio']) {
     if(route==='game-studio') {
       await openGameStudio(page)
-      await page.getByRole('button',{name:'Start',exact:true}).click()
+      await page.getByRole('button',{name:'Play',exact:true}).click()
     } else {
       await page.goto('/'+route)
       await page.getByRole('tab',{name:'COMBINED'}).click()
@@ -65,7 +65,7 @@ test('samples active workspace frame scheduling and captures both viewports', as
 })
 test('NeuroJump simulated thresholds use percentages and restore defaults', async ({ page }) => {
   await page.goto('/game-studio')
-  await page.getByLabel('Game library').selectOption('neurojump')
+  await page.getByRole('button', { name: 'NeuroJump' }).click()
   const low = page.getByLabel('Release threshold (%)')
   const high = page.getByLabel('Activation threshold (%)')
   await expect(low).toHaveValue('20')

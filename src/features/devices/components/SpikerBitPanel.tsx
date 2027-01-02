@@ -417,8 +417,6 @@ export function SpikerBitPanel() {
               {!isEmgVariant && <span>Press A on your board. </span>}
               <Button size="sm" disabled={!isEmgVariant && !diag.lastButtonEvent} onClick={rememberSelection}>This matches my board sticker</Button>
             </>}
-            {elapsed !== null && <span> {attempt}: {elapsed.toFixed(1)} s to ready</span>}
-            {streamElapsed !== null && <span> · {streamElapsed.toFixed(1)} s to first packet</span>}
           </div>}
         </div>
       </div>
@@ -437,9 +435,7 @@ export function SpikerBitPanel() {
               <Badge variant="disconnected" size="sm">Not Connected</Badge>
             )}
           </div>
-          <p className={styles.subtitle}>
-            {isConnected ? 'Check your board before streaming.' : 'Connect your board, then start the stream.'}
-          </p>
+
         </div>
 
         <div className={styles.actions}>
@@ -801,6 +797,8 @@ export function SpikerBitPanel() {
       {/* Dedicated Chrome BLE UART Diagnostics: GATT Enumeration, Packet Visualizer, Bidirectional Test & Troubleshooter */}
       <details>
         <summary>Bluetooth diagnostics and troubleshooting</summary>
+        {elapsed !== null && <span>{attempt}: {elapsed.toFixed(1)} s to ready</span>}
+        {streamElapsed !== null && <span> · {streamElapsed.toFixed(1)} s to first packet</span>}
         {openBench && <ul className={styles.logList} aria-label="Spiker:bit protocol diagnostics log">
           {diag.recentLogs.slice(0, 6).map((item, idx) => <li key={idx}>{item}</li>)}
         </ul>}

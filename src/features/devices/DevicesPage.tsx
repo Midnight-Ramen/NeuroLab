@@ -207,9 +207,9 @@ export default function DevicesPage({ simulation }: DeviceProps) {
           </button>
         ) : <h1>Devices</h1>}
         <div className={ui.actions}>
-          <Button variant="secondary" onClick={() => setStationOpen(true)}>
+          {!selected && <Button variant="secondary" onClick={() => setStationOpen(true)}>
             <Settings size={16} /> Station settings
-          </Button>
+          </Button>}
           <Button variant="secondary" onClick={() => setSafetyOpen(true)}>
             <Info size={16} /> Safety
           </Button>
@@ -219,7 +219,7 @@ export default function DevicesPage({ simulation }: DeviceProps) {
         <strong>Spiker:bit connected.</strong> Use 2x AA batteries only. Unplug USB before attaching electrodes.
       </div>}
       {brainbitConnected && !liveBrainBit && <div className={styles.safetyBanner} role="note">
-        <strong>BrainBit connected.</strong> Local in-memory EEG stream ready ({brainbitDiag.batteryLevel ?? '?'}% battery).
+        <strong>BrainBit connected.</strong> Battery: {brainbitDiag.batteryLevel ?? '?'}%.
       </div>}
       {armed && <div role="alert" className={styles.safetyBanner}>Spiker:bit outputs armed. Disarm before switching to simulation.</div>}
       {!selected ? (

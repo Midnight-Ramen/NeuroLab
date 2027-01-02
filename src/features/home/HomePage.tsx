@@ -20,9 +20,9 @@ const signals = [
 const spaces = [
   { icon: Cpu, label: 'Devices', hint: 'Choose equipment', to: '/devices' },
   { icon: Gamepad2, label: 'Game Studio', hint: 'Play with signals', to: '/game-studio' },
-  { icon: Code2, label: 'Code Studio', hint: 'Set up a project', to: '/code-studio' },
+  { icon: Code2, label: 'Code Studio', hint: 'Build with blocks', to: '/code-studio' },
   { icon: Layers, label: 'Simulator', hint: 'Try virtual devices', to: '/simulator' },
-  { icon: FlaskConical, label: 'Experiments', hint: 'Try a guided activity', to: '/experiments' },
+  { icon: FlaskConical, label: 'Experiments', hint: 'Try an activity', to: '/experiments' },
 ]
 
 // Decorative curves only, independent of the acquisition runtime.
@@ -90,7 +90,7 @@ export default function HomePage() {
       <div className={ui.top}>
         <div>
           <h1>What will you explore?</h1>
-          <p>Start with a signal or open a workspace.</p>
+          <p>Choose a simulated signal or a workspace.</p>
         </div>
         <div className={ui.actions}>
           <Button variant="secondary" onClick={() => setOpenProjectModal(true)}>

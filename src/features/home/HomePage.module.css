@@ -13,18 +13,18 @@
   --ink:#205fc7; background:linear-gradient(110deg,#eaf5ff,#dbeaff); border-color:#cde1fc; color:#415d81;
 }
 .wave { position:absolute; width:47%; right:-2%; top:50%; transform:translateY(-50%); z-index:-1; color:var(--ink); mask-image:linear-gradient(90deg,transparent,#000 44%,#0009) }
-.signal strong, .space strong { font-weight:680; font-size:17px; color:#222143; letter-spacing:-.025em; margin:16px 0 3px }
+.signal strong, .space strong { font-weight:680; font-size:17px; color:#222143; letter-spacing:0; margin:16px 0 3px }
 .signal strong { font-size:23px; margin-top:12px }
 .signal b { margin-top:18px; color:var(--ink); display:flex; align-items:center; gap:7px; font-weight:650 }
 .space:nth-child(1) { --ink:#1465c9; --tint:#e8f3ff }
 .space:nth-child(3) { --ink:#384ecc; --tint:#ebeeff }
-.space:nth-child(4) { --ink:#007f87; --tint:#dcf7f5 }
-.space:nth-child(5) { --ink:#9433b3; --tint:#f8eafe }
+.space:nth-child(4) { --ink:#235cbe; --tint:#eaf3ff }
+.space:nth-child(5) { --ink:#6744c6; --tint:#f1edff }
 .space:disabled { cursor:default; box-shadow:none; transform:none; border-color:#e2e5f0 }
 .space:disabled .arrow { display:none }
 .arrow { position:absolute; right:17px; top:19px; color:#8088a0 }
 .space:hover .arrow { color:var(--ink) }
-.empty { display:flex; align-items:center; gap:12px; border:1px dashed #cfd4e5; padding:20px; border-radius:14px; color:#5c6480; font-size:14px }
+.empty { display:flex; align-items:center; gap:12px; border:1px dashed #cfd4e5; padding:20px; border-radius:8px; color:#5c6480; font-size:14px }
 @media(max-width:1250px) {
   .spaces { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .wave { width:36% }

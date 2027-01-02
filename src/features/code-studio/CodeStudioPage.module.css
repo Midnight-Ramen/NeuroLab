@@ -17,7 +17,7 @@
   gap: 8px;
 }
 .bar {
-  padding: 10px 16px;
+  padding: 6px 12px;
   border-bottom: 1px solid #dfe3ef;
   flex-wrap: wrap;
 }
@@ -235,7 +235,7 @@
   background: #1f2232;
   padding: 12px;
   border-radius: 8px;
-  width: clamp(114px, 17vh, 180px);
+  width: min(100%, 21vh, 195px);
   aspect-ratio: 1;
 }
 .matrix i {
@@ -245,11 +245,11 @@
 .dial {
   position: relative;
   align-self: center;
-  width: 132px;
-  height: 66px;
+  width: 176px;
+  min-height: 88px;
   border: 7px solid #ddd6ff;
   border-bottom: none;
-  border-radius: 66px 66px 0 0;
+  border-radius: 88px 88px 0 0;
   margin-bottom: 7px;
 }
 .dial i {
@@ -258,7 +258,7 @@
   right: 50%;
   height: 4px;
   width: 90%;
-  max-width: 52px;
+  max-width: 72px;
   background: #7256cd;
   transform-origin: right center;
   border-radius: 3px;
@@ -295,13 +295,20 @@
 }
 @media (max-height: 810px) {
   .preview {
-    gap: 8px;
-    padding: 12px;
+    gap: 5px;
+    padding: 9px 13px;
   }
   .panel {
     padding: 8px 0;
   }
   .matrix {
-    width: 120px;
+    width: 148px;
   }
+}
+.preview h2 { font-size: 15px; margin: 0; }
+.panel h2 { margin-bottom: 6px; }
+.preview > button { color:#5038b6; background:white; border:1px solid #dad5f2; padding:6px; border-radius:5px; cursor:pointer }
+@media (prefers-reduced-motion:no-preference) {
+  .spin { animation: turn linear infinite }
+  @keyframes turn { to { transform:rotate(360deg) } }
 }

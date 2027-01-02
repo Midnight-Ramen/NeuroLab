@@ -1,3 +1,6 @@
+UI-03 | Codex implementation complete on feat/ui-03-student-experience; released for independent review. Check Linux CI and Monday Spiker:bit acceptance. Experiments layout only; curriculum remains with Antigravity.
+
+
 RC2 | Antigravity independent review next after combined checks. See
 RC2_INTEGRATION.md. No live student, main or deployment permission.
 
