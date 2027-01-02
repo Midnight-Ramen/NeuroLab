@@ -1,3 +1,8 @@
+RC2 HOLD | Linux 53244310545 and 53244504709 successful, each 18 steps
+passed and one instructor-only mock step skipped. Firmware diff empty on
+both heads. Read-only conflict inventory in RC2_READINESS.md. No unified
+tests/build, physical tests or independent review performed on this docs branch.
+
 Simulated practice: npm ci zero findings, type-check, lint, unit and build
 passed. 24 focused Chrome tests across three sizes passed. Private loopback
 NeuroJump at 1366: synthetic rest, jump, held flex (one jump), STOP paused.

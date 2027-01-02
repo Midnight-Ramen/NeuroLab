@@ -1,5 +1,9 @@
 # NeuroLab Development Roadmap
 
+Current integration priority: [RC2 readiness](RC2_READINESS.md). Planning
+only. Hold unified assembly until Antigravity confirms EEG-03 physical
+acceptance. The historical phase table below does not grant release approval.
+
 | Phase | Branch | Deliverable | Status |
 |---|---|---|---|
 | 0 | `feat/phase-01-foundation` | Architecture audit and repository foundation | ✅ Complete |
