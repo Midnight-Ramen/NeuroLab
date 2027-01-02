@@ -1,3 +1,10 @@
+# EEG-03 Final Physical Acceptance & RC2 Readiness | 2027-01-01
+
+- **`EEG-03` Round 3 Acquisition Check (`Antigravity` / `feat/eeg-02-brainbit-integration`):** 8/8 dry contact (`72–675 kΩ`), `254 Hz` live acquisition, global header `BrainBit (Live EEG)`, `O2` spectral match, Signal Lab continuity, and disabled recording/export verified on `http://localhost:5190/`; official BrainBit foam part behavior documented (`EEG03_FINAL_PHYSICAL_ACCEPTANCE.md`).
+- **Remaining Physical Gate (`Instructor HITL` on `http://localhost:5190/`):** Complete blink test, Eyes-Open vs. Eyes-Closed `O1`/`O2` comparison, physical `60 Hz` notch toggle, and STOP/Disconnect/Reconnect wrap-up (do not rebuild/restart port `5190` during active testing).
+- **`SEC-01` / PR #21 (`Codex` `feat/sec-01-eeg-review` @ `a96c53b`):** Antigravity independent compatibility review **COMPLETE (`APPROVED`)** in disposable checkout (`PR21_INTEGRATION_READINESS_REVIEW.md`). Hold adoption until port `5190` physical wrap-up completes and Codex coordinates RC2 integration.
+- **Educational Readiness Proposal (`Antigravity`):** Drafted specification for first 3 guided student experiments in `EEG03_GUIDED_EXPERIMENTS_PROPOSAL.md` (deferred — zero implementation changes).
+
 # EEG-01A | 2026-12-14
 
 EEG-01A investigation complete; EEG-01B blocked. Codex released ownership on feat/eeg-01-brainbit-integration from be2f38f12715a7cfa4840e54f96a2272bc9e1189. [Report and vendor request](EEG01A_COMPATIBILITY.md). Await official product mapping, browser lifecycle and terms before diagnostic work. No SDK, firmware, dependencies, UI or dev server changes. See ACCEPTANCE.md for checks. No hardware test, merge or deploy.
