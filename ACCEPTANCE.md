@@ -1,3 +1,7 @@
+# EXP-01 Verification Summary (`feat/exp-01-guided-experiments`) | 2027-01-02
+
+- **Checks (`e2c4136` + EXP-01):** `type-check` (`0`), `lint` (`0`), Vitest `109/109` (`experiments-guided.test.ts` `5/5` validating known `10 Hz` vs `20 Hz` relative `%` & absolute `µV²`, blink frontal prominence, `Inconclusive` gate), Phase 2 audit unit `36/36` (`D01–D04`), `vite build` (`1719` modules), `npm audit` = `0` vulnerabilities, Playwright `36/36` (`experiments-guided`, `brainbit`, `student`, `navigation`, `signal-lab`, `project-persistence` across `1366`/`1600`/`1920`), and 4 visual screenshots in `docs/exp01/` (`EXP01_VERIFICATION.md`).
+
 RC2 runtime follow-up: 104 unit and 36 audit tests, type-check and lint
 passed. Initial isolated instructor mock: 15 passed. See head CI and draft
 PR for final browser and bench results. Integrated physical retest pending.

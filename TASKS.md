@@ -1,3 +1,7 @@
+# EXP-01 | Guided Neuroscience Experiments (`feat/exp-01-guided-experiments`) | 2027-01-02
+
+- **`EXP-01` (`Antigravity`, Status: `Complete / Software GREEN`, Released for PR/Coordination):** Implemented the 3 self-contained guided K–12 experiments (`AlphaWavesExperiment`, `BlinksArtifactsExperiment`, `BrainVsMuscleExperiment`) inside `src/features/experiments/` without touching shared shell/layout files owned by Codex (`EXP01_VERIFICATION.md`). Next: open Draft PR targeting `feat/rc2-unified` (or `main` coordination gate after RC2).
+
 RC2 | Antigravity independent review next after combined checks. See
 RC2_INTEGRATION.md. No live student, main or deployment permission.
 
