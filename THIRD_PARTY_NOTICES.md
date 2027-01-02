@@ -2,7 +2,7 @@
 
 ## NeuroLab Dependencies
 
-### Blockly 12.5.1
+### Blockly 13.5.1
 Copyright Google LLC and Blockly contributors. [Official repository](https://github.com/RaspberryPiFoundation/blockly).
 Apache-2.0; [license distributed with the app](public/blockly-apache-2.0.txt).
 Code Studio imports the editor and English messages, not a JavaScript generator.

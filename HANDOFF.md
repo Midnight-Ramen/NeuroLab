@@ -1,3 +1,11 @@
+Codex released feat/sim-studio-practice from 433c18b. Includes Code Studio
+33167ca combined starter/filter and SEC-01 dependencies/notices/selector
+652b346. GameStudio and Preview now offer practice guidance, percent tuning
+and synthetic presets; see ACCEPTANCE.md. Node 24 npm ci then npm run build,
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort on a free port
+4173 with separately authorized private preview on 4175. Next: independent
+review and CI. No live, firmware, safety or BrainBit changes.
+
 GAME-03 | feat/game-acceptance from 567bd3d | Codex released.
 GameStudio and CSS: simulated muscle jump default (20/35%), source labels,
 unavailable state. Local bench config and tests exercise repeated jumps.

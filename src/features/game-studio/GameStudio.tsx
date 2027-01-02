@@ -68,7 +68,11 @@ export default function GameStudio() {
       ? 'Live signals stay out of games. Choose Keyboard or switch to Simulation in Devices.'
       : neuro && mapping.action === 'jump'
       ? source === 'keyboard' ? 'Press Space to jump. Release before the next jump.'
-        : 'Relax, then flex to jump. Calibrate in Signal Lab.'
+        : source === 'eeg' ? 'Simulated EEG: cross the activation threshold after returning below release.'
+        : invalid ? 'Set release below activation.'
+        : state !== 'playing' ? 'Start at Rest. Choose Flex to jump, then Rest before the next jump.'
+        : !available ? 'Waiting for simulated EMG.'
+        : (active?.value ?? 0) <= mapping.low ? 'At rest. Choose Flex to jump.' : 'Choose Rest before the next jump.'
       : game.objective}</p>
     <div className={styles.player} ref={viewport} tabIndex={-1}>
     <div className={styles.stage}>
@@ -125,12 +129,14 @@ export default function GameStudio() {
       {source === 'eeg' && <label>Band<select value={mapping.band} onChange={e => configure({band:e.target.value})}>{['delta','theta','alpha','beta','gamma'].map(b => <option key={b}>{b}</option>)}</select></label>}
       <label>Action<select aria-label="Action" disabled={mapping.live} value={mapping.action} onChange={e => configure({action:e.target.value as Mapping['action']})}>
         <option value="speed">Proportional speed</option>{game.capabilities.some(c => c === 'jump') && <option value="jump">Threshold pulse</option>}</select></label>
-      {!mapping.live && mapping.action === 'jump' && (['low','high'] as const).map(k => <label key={k}>{k === 'low' ? 'Release' : 'Activation'} threshold
-        <input type="number" min="0" max="1" step=".05" value={Number.isFinite(mapping[k]) ? mapping[k] : ''} onChange={e => configure({[k]:e.target.valueAsNumber})}/></label>)}
+      {!mapping.live && mapping.action === 'jump' && (['low','high'] as const).map(k => <label key={k}>{k === 'low' ? 'Release' : 'Activation'} threshold (%)
+        <input type="number" min="0" max="100" step="1" value={Number.isFinite(mapping[k]) ? Math.round(mapping[k]*100) : ''} onChange={e => configure({[k]:e.target.valueAsNumber/100})}/></label>)}
+      {neuro && !mapping.live && source === 'emg' && mapping.action === 'jump' &&
+        <button title="Restore 20% release and 35% activation" aria-label="Reset practice thresholds" onClick={() => configure({low:.2, high:.35})}><RotateCcw size={16}/></button>}
       {source === 'keyboard' && <button onKeyDown={e => { if (active && [' ','Enter'].includes(e.key)) { e.preventDefault(); if (!e.repeat) active.press(true) } }}
         onKeyUp={() => { active?.press(false) }} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); active?.press(true) }}
         onLostPointerCapture={() => { active?.press(false) }} onBlur={() => { active?.press(false) }}>Hold for activation</button>}
-      {invalid && <span role="alert">Choose 0 &le; release &lt; activation &le; 1.</span>}
+      {invalid && !mapping.live && <span role="alert">Choose 0% &le; release &lt; activation &le; 100%.</span>}
       <label>{mapping.live ? 'Live activation' : source === 'keyboard' ? 'Key activation' : 'Simulated activation'} {Math.round((active?.value ?? 0)*100)}%<meter min="0" max="1" value={active?.value ?? 0}/></label>
     </div>
     <footer>{source === 'keyboard' ? 'Keyboard' : (t.isSimulated ? 'Simulated' : 'Hardware')+' · '+t.streamQuality[source]} · {available ? 'Available' : 'Unavailable'} · {source === 'keyboard' ? 'No calibration required' : t.calibration[source] && (source === 'emg' || mapping.band === 'alpha') ? 'Calibrated' : 'Default scaling'} <details><summary>Game details</summary>API {active?.api || 'pending'} / Release {game.release}</details></footer>

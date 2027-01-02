@@ -63,3 +63,16 @@ test('samples active workspace frame scheduling and captures both viewports', as
     if(route==='game-studio') await expect(page.getByLabel('Session diagnostics')).toContainText('playing')
   }
 })
+test('NeuroJump simulated thresholds use percentages and restore defaults', async ({ page }) => {
+  await page.goto('/game-studio')
+  await page.getByLabel('Game library').selectOption('neurojump')
+  const low = page.getByLabel('Release threshold (%)')
+  const high = page.getByLabel('Activation threshold (%)')
+  await expect(low).toHaveValue('20')
+  await expect(high).toHaveValue('35')
+  await low.fill('40')
+  await expect(page.getByText(/Choose 0%/)).toBeVisible()
+  await page.getByRole('button', { name: 'Reset practice thresholds' }).click()
+  await expect(low).toHaveValue('20')
+  await expect(page.getByText(/Choose 0%/)).toHaveCount(0)
+})
