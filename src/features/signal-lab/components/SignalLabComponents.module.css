@@ -483,3 +483,8 @@
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
+.diagnostics summary { cursor:pointer; color:#513ab3; font-size:13px; font-weight:600; padding:6px 0 }
+.diagnostics[open] { padding-bottom:8px }
+.sideCard { border-radius:8px; padding:14px }
+.bandCard { border-radius:6px }
+.bandName { line-height:1.4 }

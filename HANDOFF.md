@@ -1,3 +1,14 @@
+RC3 | feat/rc3-student-learning from RC2 e2c4136, UI-03 f29ef9b, EXP-01 35a04e2. Codex releases integration for independent review, not deployment. See docs/rc3 for changed workspaces, preview commands and limits. Local type/lint/build, 109 unit, 36 audit, 9 initial guided and 12 game checks passed, npm audit clean. Verify final Linux push check on draft including sustained browser and mock instructor coverage. Monday Spiker:bit physical regression pending.
+
+
+UI-03 | feat/ui-03-student-experience based on RC2 e2c4136. Codex releases UI implementation for review. See docs/ui03 for workspace changes, screenshots and limits. Type/lint/build, 104 unit, 36 audit and 63 focused Chrome cases passed locally. Check Linux push workflow before acceptance. Reproduce with npm ci, npm run build and npm run preview -- --host 127.0.0.1 --port 5173 (if free); use RC2_INTEGRATION.md for separate game services. Instructor confirms RC2 BrainBit connection, Signal Lab and STOP; integrated Spiker:bit retest deferred to Monday. No hardware acceptance inferred from UI tests.
+
+# EXP-01 | Guided Neuroscience Experiments Ready for Review | 2027-01-02
+
+- **Branch:** `feat/exp-01-guided-experiments` (from verified RC2 `e2c4136af3c1d7b70561e24193dea9743b5044fe`). Ownership on `src/features/experiments/` ready for independent/Codex integration; Codex retains ownership of shared app styling and layout.
+- **Implemented (Simulated + Live Source-Ready):** (1) `Exploring Alpha Waves` (`O1`/`O2`, timed stages, relative `%` + absolute `µV²`, repeated-trial SVG comparison chart, `Inconclusive` quality gate, zero attention/intelligence/relaxation claims), (2) `Blinks and Electrical Artifacts` (`Fp1`/`Fp2` vs `O1` `3.0 s` traces, Stillness/Blinking/Movement+Noise, contact quality & `60 Hz` notch toggle), (3) `Brain vs. Muscle` (side-by-side EEG/EMG contrast, synthetic practice + gated read-only instructor Spiker:bit mode, safe Virtual LED/Servo hold challenge with `STOP` halt). Every experiment ends with an ungraded local reflection check and stores measurements temporarily in memory only.
+- **Checks Passed:** `type-check` (`0`), `lint` (`0`), Vitest `19/19` files (`109/109`, including 5 new tests in `experiments-guided.test.ts`), Phase 2 audit unit `36/36` (`D01–D04`), `vite build` (`1719` modules), `npm audit` = `0` vulnerabilities, Playwright `36/36` across `1366/1600/1920` on isolated port `5193` + verified screenshots under `docs/exp01/`. Preserved gates: SDK redistribution, no hardware persistence, no physical output arming, no merge/deploy. See [EXP01_VERIFICATION.md](EXP01_VERIFICATION.md).
+
 RC2 | feat/rc2-unified from bd5d9ca plus #21 and #22 via #23. See
 RC2_INTEGRATION.md for local instructions, checks and limitations. Codex
 releases implementation to Antigravity for independent review only once

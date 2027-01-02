@@ -1,3 +1,4 @@
+import { ReturnToSimulation } from '@/common/components/ReturnToSimulation'
 import { Bot, Fan } from 'lucide-react'
 import type { Frame, idle } from '@/services/programming/Runner'
 import s from './CodeStudioPage.module.css'
@@ -33,7 +34,7 @@ export default function Preview({
   const color = colors[out.color]
   return (
     <aside className={s.preview}>
-      <h2>Virtual preview</h2>
+      <h2>Input</h2>
       <select
         value={live ? 'live' : 'synthetic'}
         aria-label="Preview input"
@@ -42,6 +43,7 @@ export default function Preview({
         <option value="synthetic">Synthetic EEG + EMG</option>
         <option value="live">Live Spiker:bit · read only</option>
       </select>
+      <ReturnToSimulation selected={live} onSwitch={() => setLive(false)} />
       {!frame ? (
         <small>{live ? 'Start and calibrate EMG in Devices.' : 'Waiting for synthetic signals'}</small>
       ) : (
@@ -71,6 +73,7 @@ export default function Preview({
         </div>
       )}
       <div className={s.panel}>
+        <h2>Virtual output</h2>
         <div className={s.values}>
           <b>LED</b>
           <span>
@@ -99,7 +102,7 @@ export default function Preview({
         <i style={{ transform: 'rotate(' + out.angle + 'deg)' }} />
       </div>
       <div className={s.values}>
-        <Fan />
+        <Fan size={34} className={out.motor ? s.spin : undefined} style={{ animationDuration: 80 / Math.max(1,out.motor) + 's' }} />
         Motor<strong>{out.motor}%</strong>
       </div>
       <div className={s.values}>

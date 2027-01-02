@@ -35,13 +35,15 @@ jobs:
       - name: Install Chrome for browser acceptance
         run: npx playwright install --with-deps chrome
       - name: Browser workflows and lifecycle at three viewports
+        env:
+          RC2_ALL_VIEWPORTS: '1'
         run: npm run test:e2e
       - name: Original independent browser audit cases at three viewports
         run: npm run test:audit:e2e
       - name: Dependency security audit
         run: npm audit --audit-level=moderate
       - name: Isolated instructor virtual outputs and Signal Lab (mock BLE)
-        if: github.ref == 'refs/heads/codex/instructor-emg-readonly' || github.ref == 'refs/heads/feat/rc2-unified'
+        if: github.ref == 'refs/heads/codex/instructor-emg-readonly' || github.ref == 'refs/heads/feat/rc2-unified' || github.ref == 'refs/heads/feat/ui-03-student-experience' || github.ref == 'refs/heads/feat/rc3-student-learning'
         env:
           VITE_INSTRUCTOR_EMG: '1'
         run: |

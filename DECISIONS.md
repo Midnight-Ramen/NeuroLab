@@ -1,3 +1,7 @@
+RC3 | Integrate UI-03 and EXP-01 on RC2. Preserve explicit source changes, restore settings on exit and cancel timed alpha trials on STOP. Keep private games on existing trusted origins. See docs/rc3. No dependency or policy change.
+
+UI-03 | Keep the RC2 runtime and device gates. The simulation action explicitly cancels active work before changing sources. Simulator controls are local virtual previews, reset on STOP or device switch. Only synthetic or disconnected screens are published. No new dependencies. Instructor mock checks also run on this branch.
+
 RC2: enforce the single selected hardware source across route changes.
 Use existing allowed loopback 4173, not the active EEG preview. Earlier
 planning holds below are historical; licensing and safety gates remain.

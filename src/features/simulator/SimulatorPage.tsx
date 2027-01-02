@@ -1,329 +1,78 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  Layers,
-  Maximize2,
-  Minimize2,
-  RotateCcw,
-  Play,
-  Pause,
-  Lightbulb,
-  Settings,
-  Hand,
-  Brain,
-  Home,
-  Bot,
-  Rocket,
-  Accessibility,
-  CheckCircle,
-  Lock,
-} from 'lucide-react'
-import { Button } from '@/common/components/Button'
-import { Badge } from '@/common/components/Badge'
+import { useEffect, useState } from 'react'
+import { Fan, Gauge, Lightbulb, RotateCcw, Maximize2, Minimize2, Play, Pause, Power } from 'lucide-react'
 import { useSafety } from '@/app/providers/SafetyContext'
-import styles from './SimulatorPage.module.css'
+import s from './SimulatorPage.module.css'
 
-type Environment = {
-  id: string
-  name: string
-  description: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  available: boolean
-}
-
-const ENVIRONMENTS: Environment[] = [
-  {
-    id: 'virtual-led',
-    name: 'Virtual LED',
-    description: 'Interactive LED output preview for testing signal thresholds safely.',
-    icon: Lightbulb,
-    available: true,
-  },
-  {
-    id: 'virtual-servo',
-    name: 'Virtual Servo',
-    description: 'Map EMG signals to a simulated servo motor angle.',
-    icon: Settings,
-    available: false,
-  },
-  {
-    id: 'neuroprosthetics',
-    name: 'NeuroProsthetics',
-    description: '3D animated prosthetic hand controlled using EEG and EMG biosignals.',
-    icon: Hand,
-    available: false,
-  },
-  {
-    id: 'neurofeedback',
-    name: 'NeuroFeedback',
-    description: 'Real-time brainwave frequency band feedback and focus training.',
-    icon: Brain,
-    available: false,
-  },
-  {
-    id: 'neurohome',
-    name: 'NeuroHome',
-    description: 'Accessible smart home environment driven by neural and muscle triggers.',
-    icon: Home,
-    available: false,
-  },
-  {
-    id: 'neurorobotics',
-    name: 'NeuroRobotics',
-    description: 'Virtual robotics arena testing Finch & Hummingbird control rules.',
-    icon: Bot,
-    available: false,
-  },
-  {
-    id: 'neurospace',
-    name: 'NeuroSpace',
-    description: 'Navigate a virtual space module using brainwave state cues.',
-    icon: Rocket,
-    available: false,
-  },
-  {
-    id: 'neuroaccess',
-    name: 'NeuroAccess',
-    description: 'Assistive communication & adaptive switch simulation.',
-    icon: Accessibility,
-    available: false,
-  },
-]
-
-const LED_COLORS = ['off', 'red', 'green', 'blue'] as const
-type LedColor = (typeof LED_COLORS)[number]
+const devices = [
+  { name: 'Virtual LED', icon: Lightbulb },
+  { name: 'Virtual Servo', icon: Gauge },
+  { name: 'Virtual Motor', icon: Fan },
+] as const
+const colors = { off: '#d7daea', red: '#ed4256', green: '#0bab80', blue: '#4076eb' }
+type Color = keyof typeof colors
 
 export default function SimulatorPage() {
   const { isStopped } = useSafety()
-  const viewportRef = useRef<HTMLDivElement>(null)
-  const [selectedEnv, setSelectedEnv] = useState<string>('virtual-led')
-  const [fullscreen, setFullscreen] = useState(false)
-  const [ledState, setLedState] = useState<LedColor>('green')
-  const [brightness, setBrightness] = useState(85)
-  const [playingPreview, setPlayingPreview] = useState(false)
-
-  const env = ENVIRONMENTS.find(e => e.id === selectedEnv) ?? ENVIRONMENTS[0]
-
+  const [device, select] = useState(0)
+  const [expanded, expand] = useState(false)
   useEffect(() => {
-    if (isStopped) {
-      setPlayingPreview(false)
-      setLedState('off')
-    }
-  }, [isStopped])
-
-  useEffect(() => {
-    if (!playingPreview || isStopped || !env.available) return
-    const cycle: LedColor[] = ['green', 'blue', 'red']
-    let idx = 0
-    const id = window.setInterval(() => {
-      idx = (idx + 1) % cycle.length
-      setLedState(cycle[idx] ?? 'green')
-    }, 900)
-    return () => window.clearInterval(id)
-  }, [env.available, isStopped, playingPreview])
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && fullscreen) setFullscreen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [fullscreen])
-
-  function handleReset() {
-    setPlayingPreview(false)
-    setLedState('off')
-    setBrightness(85)
-  }
-
-  function handleToggleFullscreen() {
-    setFullscreen(prev => !prev)
-  }
-
-  return (
-    <div className={styles.page}>
-      <aside className={styles.envList} aria-label="Simulation environments">
-        <div className={styles.envListHeader}>
-          <Layers size={15} />
-          <span>Environments</span>
-        </div>
-        <ul className={styles.envItems} role="list">
-          {ENVIRONMENTS.map(e => {
-            const Icon = e.icon
-            return (
-              <li key={e.id}>
-                <button
-                  type="button"
-                  className={[
-                    styles.envItem,
-                    selectedEnv === e.id ? styles.envItemActive : '',
-                    !e.available ? styles.envItemPlanned : '',
-                  ].join(' ')}
-                  onClick={() => setSelectedEnv(e.id)}
-                  aria-pressed={selectedEnv === e.id}
-                >
-                  <Icon size={16} className={styles.envItemIcon} />
-                  <div className={styles.envItemMeta}>
-                    <span className={styles.envItemName}>{e.name}</span>
-                    <span className={styles.envItemPhase}>{e.available ? 'Preview' : 'Coming soon'}</span>
-                  </div>
-                  {e.available
-                    ? <CheckCircle size={12} className={styles.envAvailable} />
-                    : <Lock size={12} className={styles.envLocked} />
-                  }
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </aside>
-
-      <div
-        ref={viewportRef}
-        className={[styles.viewport, fullscreen ? styles.viewportFullscreen : ''].join(' ')}
-      >
-        <div className={styles.viewportHeader}>
-          <div className={styles.viewportTitle}>
-            <span>{env.name}</span>
-            <Badge variant={env.available ? 'simulated' : 'planned'} size="sm">
-              {env.available ? 'Preview' : 'Coming soon'}
-            </Badge>
-          </div>
-          <div className={styles.viewportControls}>
-            <Button variant="ghost" size="sm" onClick={handleReset} disabled={!env.available}>
-              <RotateCcw size={14} />
-              Reset
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!env.available || isStopped}
-              onClick={() => setPlayingPreview(p => !p)}
-            >
-              {playingPreview ? <Pause size={14} /> : <Play size={14} />}
-              {playingPreview ? 'Pause' : 'Cycle Preview'}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleToggleFullscreen}
-              aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            >
-              {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-            </Button>
-          </div>
-        </div>
-
-        <div className={styles.viewportBody}>
-          <div className={styles.viewportContent}>
-            {env.available ? (
-              <div className={styles.ledSim}>
-                <div
-                  className={styles.ledBulb}
-                  style={{
-                    background:
-                      isStopped || ledState === 'off'
-                        ? '#374151'
-                        : ledState === 'red'
-                          ? '#DC3545'
-                          : ledState === 'green'
-                            ? '#22C55E'
-                            : '#3B82F6',
-                    opacity: ledState === 'off' || isStopped ? 0.55 : Math.max(0.25, brightness / 100),
-                    boxShadow:
-                      isStopped || ledState === 'off'
-                        ? 'none'
-                        : `0 0 ${Math.round(brightness * 0.45)}px ${
-                            ledState === 'red'
-                              ? '#DC354580'
-                              : ledState === 'green'
-                                ? '#22C55E80'
-                                : '#3B82F680'
-                          }`,
-                  }}
-                  role="img"
-                  aria-label={`Virtual LED — ${isStopped ? 'stopped' : ledState}`}
-                />
-                <div className={styles.ledControls}>
-                  {LED_COLORS.map(c => (
-                    <Button
-                      key={c}
-                      variant={ledState === c ? 'primary' : 'secondary'}
-                      size="sm"
-                      disabled={isStopped}
-                      onClick={() => {
-                        setPlayingPreview(false)
-                        setLedState(c)
-                      }}
-                    >
-                      {c.charAt(0).toUpperCase() + c.slice(1)}
-                    </Button>
-                  ))}
-                </div>
-                <p className={styles.ledNote}>
-                  Try a color on the virtual LED.
-                </p>
-              </div>
-            ) : (
-              <div className={styles.plannedEnv}>
-                {(() => {
-                  const Icon = env.icon
-                  return <Icon size={56} className={styles.plannedIcon} />
-                })()}
-                <h2 className={styles.plannedTitle}>{env.name}</h2>
-                <p className={styles.plannedDesc}>{env.description}</p>
-                <Badge variant="planned">Coming soon</Badge>
-              </div>
-            )}
-          </div>
-
-          <aside className={styles.configPanel} aria-label="Output configuration">
-            <h3 className={styles.configTitle}>Output Configuration</h3>
-            <div className={styles.configGroup}>
-              <span className={styles.configLabel}>Active State</span>
-              <span className={styles.configValue}>
-                {isStopped ? 'Stopped (STOP Latch)' : env.available ? ledState.toUpperCase() : 'Unavailable'}
-              </span>
-            </div>
-            <label className={styles.configField}>
-              <span>Brightness Limit: {brightness}%</span>
-              <input
-                type="range"
-                min="10"
-                max="100"
-                value={brightness}
-                disabled={!env.available || isStopped}
-                onChange={e => setBrightness(Number(e.target.value))}
-              />
-            </label>
-            <div className={styles.configNote}>
-              Simulated outputs only. Physical robotics hardware remains disconnected and disabled by
-              default.
-            </div>
-          </aside>
-        </div>
-
-        <div className={styles.viewportStatus}>
-          <span
-            className={styles.statusDot}
-            style={{
-              background: isStopped
-                ? 'var(--color-safety)'
-                : env.available
-                  ? 'var(--color-status-simulated)'
-                  : 'var(--color-status-planned)',
-            }}
-          />
-          <span>
-            {isStopped
-              ? 'Simulation inhibited — Emergency STOP latch active'
-              : env.available
-                ? playingPreview
-                  ? 'Running simulated LED preview cycle'
-                  : 'Virtual LED ready'
-                : 'Coming soon'}
-          </span>
-        </div>
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') expand(false) }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [])
+  return <section className={s.page}>
+    {!expanded && <>
+      <h1>Environments</h1>
+      <div className={s.choices}>
+        {devices.map(({name,icon:Icon}, index) =>
+          <button key={name} aria-pressed={device === index} onClick={() => select(index)}>
+            <Icon size={28}/>{name}
+          </button>)}
       </div>
+    </>}
+    <header>
+      <h2>{devices[device].name}</h2>
+      <span>{isStopped ? 'Stopped' : 'Simulation only'}</span>
+      <button aria-label={expanded ? 'Collapse' : 'Expand'} title={expanded ? 'Collapse' : 'Expand'} onClick={() => expand(!expanded)}>
+        {expanded ? <Minimize2/> : <Maximize2/>}
+      </button>
+    </header>
+    <Controls key={device + ':' + isStopped} device={device} stopped={isStopped} />
+  </section>
+}
+
+function Controls({ device, stopped }: { device: number; stopped: boolean }) {
+  const [value, setValue] = useState(device === 0 ? 85 : 0)
+  const [color, change] = useState<Color>('off')
+  const [cycling, cycle] = useState(false)
+  useEffect(() => {
+    if (!cycling || stopped) return
+    const timer = window.setInterval(() => change(c => c === 'green' ? 'blue' : c === 'blue' ? 'red' : 'green'), 900)
+    return () => clearInterval(timer)
+  }, [cycling, stopped])
+
+  return <fieldset className={s.controls} disabled={stopped} aria-label="Virtual controls">
+    <div className={s.stage}>
+      {device === 0 ? <Lightbulb size={190} strokeWidth={1.2} color={colors[color]} fill={colors[color]} opacity={value / 100}/>
+        : device === 1 ? <div className={s.dial}><i style={{transform:'rotate('+value+'deg)'}}/></div>
+        : <Fan size={192} className={value ? s.spin : undefined} style={{animationDuration:80 / Math.max(value,1)+'s'}}/>}
     </div>
-  )
+    <label>{['Brightness','Servo angle','Motor speed'][device]} <b>{value}{device === 1 ? '°' : '%'}</b>
+      <input type="range" min={device === 0 ? 10 : 0} max={device === 1 ? 180 : 100}
+        value={value} onChange={e => setValue(e.target.valueAsNumber)}/>
+    </label>
+    <div className={s.row}>
+      {device === 0 && <>
+        {(Object.keys(colors) as Color[]).map(c => <button key={c} title={c} aria-label={c} aria-pressed={color === c}
+          onClick={() => { cycle(false); change(c) }}>
+          {c === 'off' ? <Power size={18}/> : <i style={{background:colors[c]}}/>}
+        </button>)}
+        <button title={cycling ? 'Pause' : 'Cycle Preview'} aria-label={cycling ? 'Pause' : 'Cycle Preview'}
+          onClick={() => cycle(!cycling)}>{cycling ? <Pause/> : <Play/>}</button>
+      </>}
+      <button title="Reset" aria-label="Reset" onClick={() => { cycle(false); change('off'); setValue(device === 0 ? 85 : 0) }}>
+        <RotateCcw/>
+      </button>
+    </div>
+  </fieldset>
 }
