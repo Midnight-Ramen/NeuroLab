@@ -81,6 +81,7 @@ export function BrainBitPanel() {
   const checkingResist = diag.mode === 'resist'
 
   async function handleConnect() {
+    if (signalRuntime.playback) signalRuntime.exitPlayback()
     setActiveSignalSource('brainbit')
     signalRuntime.setEegSource('brainbit')
     try {
@@ -95,6 +96,7 @@ export function BrainBitPanel() {
   }
 
   async function handleStartEeg() {
+    if (signalRuntime.playback) signalRuntime.exitPlayback()
     setActiveSignalSource('brainbit')
     signalRuntime.setEegSource('brainbit')
     try {
@@ -113,6 +115,9 @@ export function BrainBitPanel() {
       if (checkingResist) {
         await signalRuntime.brainBit.stopResist()
       } else {
+        if (signalRuntime.playback) signalRuntime.exitPlayback()
+        setActiveSignalSource('brainbit')
+        signalRuntime.setEegSource('brainbit')
         await signalRuntime.brainBit.startResist()
       }
     } catch {

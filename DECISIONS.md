@@ -1,4 +1,6 @@
-RC2 WIP | Codex owns feat/rc2-unified. Assembly authorized after bd5d9ca; earlier holds below are historical.
+RC2: enforce the single selected hardware source across route changes.
+Use existing allowed loopback 4173, not the active EEG preview. Earlier
+planning holds below are historical; licensing and safety gates remain.
 
 SEC-01: adapt PR 20 to EEG-03, which has no Blockly. Pin jsdom 31.3.0 and
 resolve compatible transitive patches. Preserve @neurosdk2/websdk 1.0.1.

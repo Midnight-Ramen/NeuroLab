@@ -39,6 +39,12 @@ class SignalRuntime {
     if (this.eegSource === source) return
     this.eegSource = source
     if (source === 'brainbit') {
+      // The catalog selects one live source. Stop the previous provider
+      // without starting its simulation or restarting an existing session.
+      if (this.emgSource === 'spikerbit') {
+        this.emgSource = 'synthetic'
+        void this.spikerBit.stop()
+      }
       void this.eeg.stop()
       signalSessionService.resetToIdle()
     } else {
@@ -56,6 +62,10 @@ class SignalRuntime {
     if (this.emgSource === source) return
     this.emgSource = source
     if (source === 'spikerbit') {
+      if (this.eegSource === 'brainbit') {
+        this.eegSource = 'synthetic'
+        void this.brainBit.stop()
+      }
       void this.eeg.stop()
       void this.emg.stop()
       signalSessionService.resetToIdle()

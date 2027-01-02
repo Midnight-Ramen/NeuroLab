@@ -166,8 +166,8 @@ export default function DevicesPage({ simulation }: DeviceProps) {
     if (!selected || simulating || spikerOutput.physicalPermitted || spikerDiag.fwArmed) return
     if (signalRuntime.playback) signalRuntime.exitPlayback()
     setActiveSignalSource(mode === 'eeg' ? 'synthetic-eeg' : 'synthetic-emg')
-    if (mode === 'eeg') signalRuntime.setEegSource('synthetic')
-    else signalRuntime.setEmgSource('synthetic')
+    signalRuntime.setEegSource('synthetic')
+    signalRuntime.setEmgSource('synthetic')
     setSimulationId(selected.id)
   }
 

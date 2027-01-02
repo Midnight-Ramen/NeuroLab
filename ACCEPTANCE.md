@@ -1,4 +1,6 @@
-RC2 WIP | Codex owns feat/rc2-unified. Assembly authorized after bd5d9ca; earlier holds below are historical.
+RC2 runtime follow-up: 104 unit and 36 audit tests, type-check and lint
+passed. Initial isolated instructor mock: 15 passed. See head CI and draft
+PR for final browser and bench results. Integrated physical retest pending.
 
 RC2 WIP: npm ci, audit (zero), type-check, lint, 103 unit, 36 independent
 unit, build and HEX/SDK comparisons passed. Browser and CI checks pending.

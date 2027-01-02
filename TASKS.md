@@ -1,4 +1,5 @@
-RC2 WIP | Codex owns feat/rc2-unified. Assembly authorized after bd5d9ca; earlier holds below are historical.
+RC2 | Antigravity independent review next after combined checks. See
+RC2_INTEGRATION.md. No live student, main or deployment permission.
 
 RC2 WIP | Codex owns feat/rc2-unified. EEG-03 accepted; SEC-01 #21 green. Historical notes below.
 
