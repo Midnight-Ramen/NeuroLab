@@ -1,3 +1,6 @@
+Codex released feat/sec-01-eeg-review. Antigravity review requested after
+physical testing. Do not switch the active bench or replace its lockfile.
+
 # EEG-01A | 2026-12-14
 
 EEG-01A investigation complete; EEG-01B blocked. Codex released ownership on feat/eeg-01-brainbit-integration from be2f38f12715a7cfa4840e54f96a2272bc9e1189. [Report and vendor request](EEG01A_COMPATIBILITY.md). Await official product mapping, browser lifecycle and terms before diagnostic work. No SDK, firmware, dependencies, UI or dev server changes. See ACCEPTANCE.md for checks. No hardware test, merge or deploy.
