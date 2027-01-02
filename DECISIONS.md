@@ -1,3 +1,6 @@
+SEC-01: adapt PR 20 to EEG-03, which has no Blockly. Pin jsdom 31.3.0 and
+resolve compatible transitive patches. Preserve @neurosdk2/websdk 1.0.1.
+
 # EEG-01A | 2026-12-14
 
 Stop before EEG-01B. A scanner name or eight-value decoder does not establish the exact Headband Pro model. Do not substitute four-channel Headband, Flex Pro or native SDK APIs. [Compatibility and open gates](EEG01A_COMPATIBILITY.md)

@@ -1,3 +1,5 @@
+RC2 WIP | Codex owns feat/rc2-unified. EEG-03 accepted; SEC-01 #21 green. Historical notes below.
+
 # EEG-03 Final Functional Acceptance (`GREEN` for RC2 Integration) | 2027-01-01
 
 - **Verified Code Checkpoint:** `74238a422382bd7697d4b2034682d1b086e889ed` on `feat/eeg-02-brainbit-integration` (`EEG03_FINAL_PHYSICAL_ACCEPTANCE.md`). Docs checkpoints leave code identical.
@@ -9,6 +11,11 @@
 
 - **Physical Round 3 Acquisition (`BRAINBIT-01` on `http://localhost:5190/`, `YELLOW` — Partial):** Observed all 8 channels valid (`Fp1 109 kΩ`, `Fp2 72 kΩ`, `T3 675 kΩ`, `T4 298 kΩ`, `T5 168 kΩ`, `T6 186 kΩ`, `O1 531 kΩ`, `O2 358 kΩ`), sustained `254 Hz`, accurate `BrainBit (Live EEG)` header, `O2` spectral identity match, live Signal Lab continuity, and disabled recording/export after adjusting headset fit & clearing obstructing dry foam pads. **Still Pending Physical Observation:** intentional blink response, Eyes-Open vs. Eyes-Closed `O1`/`O2` alpha reactivity test, live `60 Hz` notch toggle, and post-fit STOP/Disconnect/Reconnect (`EEG03_FINAL_PHYSICAL_ACCEPTANCE.md`).
 - **PR #21 (`feat/sec-01-eeg-review` @ `a96c53b`) Independent Compatibility Review (`PASSED`):** Disposable checkout against `74238a4` verified `SDK_LOCK_EQUAL=true` (`@neurosdk2/websdk@1.0.1`), clean `npm ci`, `npm audit` = `0` vulnerabilities, `type-check` (`0`), `lint` (`0`), Vitest `89/89`, Phase 2 audit unit `36/36` (`D01–D04` exact), `vite build` (`1696` modules), and Clean Linux CI ([53244310545](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/53244310545/job/164886604414)). Port `5190` preview & SDK redistribution gate preserved pending Codex coordination.
+
+SEC-01 | 74238a4 isolated candidate: clean npm ci audit 6 to 0. Type-check,
+lint, 89 unit tests, build and audit unit suite passed. SDK lock entry deep
+equality passed. Browser suites delegated to Linux CI. No physical retest,
+production acceptance, merge or deployment. PR 20 Linux run 53242953991 green.
 
 # EEG-01A | 2026-12-14
 

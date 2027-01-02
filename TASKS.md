@@ -1,3 +1,5 @@
+RC2 WIP | Codex owns feat/rc2-unified. EEG-03 accepted; SEC-01 #21 green. Historical notes below.
+
 # EEG-03 Complete & Ownership Released for RC2 | 2027-01-01
 
 - **`EEG-03` (`feat/eeg-02-brainbit-integration`, code `74238a4`, Active Owner: `Released / None`):** Functional & qualitative physical acceptance **COMPLETE** (`8/8` contacts `72–675 kΩ`, `254 Hz` stream, `BrainBit (Live EEG)` header, `O2` spectral identity match, Signal Lab continuity, disabled Record/Export, **latest-build `STOP`, `Disconnect`, and `Reconnect` confirmed**, qualitative Eyes-Open vs. Eyes-Closed signal reaction). Further quantitative alpha/spectral validation deferred to future educational experiments (`EEG03_FINAL_PHYSICAL_ACCEPTANCE.md`).
@@ -9,6 +11,9 @@
 - **Remaining Physical Gate (`Instructor HITL` on `http://localhost:5190/`):** Complete blink test, Eyes-Open vs. Eyes-Closed `O1`/`O2` comparison, physical `60 Hz` notch toggle, and STOP/Disconnect/Reconnect wrap-up (do not rebuild/restart port `5190` during active testing).
 - **`SEC-01` / PR #21 (`Codex` `feat/sec-01-eeg-review` @ `a96c53b`):** Antigravity independent compatibility review **COMPLETE (`APPROVED`)** in disposable checkout (`PR21_INTEGRATION_READINESS_REVIEW.md`). Hold adoption until port `5190` physical wrap-up completes and Codex coordinates RC2 integration.
 - **Educational Readiness Proposal (`Antigravity`):** Drafted specification for first 3 guided student experiments in `EEG03_GUIDED_EXPERIMENTS_PROPOSAL.md` (deferred — zero implementation changes).
+
+Codex released feat/sec-01-eeg-review. Antigravity review requested after
+physical testing. Do not switch the active bench or replace its lockfile.
 
 # EEG-01A | 2026-12-14
 

@@ -1,3 +1,5 @@
+RC2 WIP | Codex owns feat/rc2-unified. EEG-03 accepted; SEC-01 #21 green. Historical notes below.
+
 # EEG-03 Functional Acceptance Complete & Ownership Released for RC2 | 2027-01-01
 
 - **Verdict:** **GREEN for RC2 integration** ([EEG03_FINAL_PHYSICAL_ACCEPTANCE.md](EEG03_FINAL_PHYSICAL_ACCEPTANCE.md)). Verified implementation code commit: `74238a422382bd7697d4b2034682d1b086e889ed` (subsequent documentation commits add no code changes; resolve latest tip via `git ls-remote origin refs/heads/feat/eeg-02-brainbit-integration`).
@@ -14,6 +16,13 @@
 - **PR #21 (`feat/sec-01-eeg-review` @ `a96c53b`) Independent Review — APPROVED FOR COORDINATED ADOPTION:** Verified in disposable worktree (`SDK_LOCK_EQUAL=true` for `@neurosdk2/websdk@1.0.1`, `npm ci`, `npm audit` = `0` vulnerabilities, `type-check` `0`, `lint` `0`, `89/89` unit, `36/36` audit unit D01–D04, `build` `1696` modules) + Clean Linux CI ([53244310545](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/53244310545/job/164886604414)). See [PR21_INTEGRATION_READINESS_REVIEW.md](PR21_INTEGRATION_READINESS_REVIEW.md). Preserved `wt-eeg02` & port `5190` untouched pending Codex coordination and physical wrap-up.
 - **Educational Proposal (Docs Only):** First 3 guided student experiments specified in [EEG03_GUIDED_EXPERIMENTS_PROPOSAL.md](EEG03_GUIDED_EXPERIMENTS_PROPOSAL.md) (no experiment code added yet).
 - **Gates Maintained:** Zero merges to `main`, zero Vercel deployment, SDK redistribution gate active; Spiker:bit, Blockly, and NeuroJump branches untouched.
+
+SEC-01 | Codex released isolated feat/sec-01-eeg-review from 74238a4.
+Antigravity: review after physical testing, in a disposable checkout only.
+Do not replace the EEG manifest with PR 20. Only package.json, lockfile and
+coordination docs changed. Node 24: npm ci, npm audit, npm test, npm run build.
+See ACCEPTANCE.md. Wait for Linux CI and explicit coordination before adoption.
+No changes to the port 5190 preview or SDK distribution restrictions.
 
 # EEG-03 Signal Integrity Remediation Ready for Physical Acceptance | 2027-01-01
 
