@@ -1,3 +1,8 @@
+Codex released feat/rc2-readiness from 02d69b9. See RC2_READINESS.md,
+ROADMAP and coordination docs. Both input CI runs green; no combined build
+or physical claims. No server needed. Leave 5190 alone. Next: await signed
+EEG-03 results, fetch and recheck accepted tips before any integration.
+
 Codex released feat/sim-studio-practice from 433c18b. Includes Code Studio
 33167ca combined starter/filter and SEC-01 dependencies/notices/selector
 652b346. GameStudio and Preview now offer practice guidance, percent tuning

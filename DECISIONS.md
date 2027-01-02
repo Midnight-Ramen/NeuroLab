@@ -1,3 +1,7 @@
+RC2: plan only on feat/rc2-readiness. After physical acceptance use the
+accepted EEG line and reviewed SEC-01 changes, then studio delta once.
+No branch replacement. See RC2_READINESS.md for conflict policy.
+
 Show practice thresholds in percent; retain fractional mapper and live
 ownership. Synthetic presets reuse the slider. SEC-01 via PR 20 (652b346).
 

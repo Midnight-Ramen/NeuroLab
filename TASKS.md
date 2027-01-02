@@ -1,3 +1,6 @@
+Codex released feat/rc2-readiness documentation. #21 and #22 Linux green.
+Await Antigravity's EEG-03 physical acceptance and independent review. No assembly.
+
 Codex released feat/sim-studio-practice. Pending independent review and CI.
 
 Codex released feat/game-acceptance follow-up. Synthetic only: 93 unit, 6 public browser, 3 private bench and 1 mock disconnect passed. No live acceptance.
