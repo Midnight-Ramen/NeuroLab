@@ -1,3 +1,5 @@
+RC2 WIP | Codex owns feat/rc2-unified. Assembly authorized after bd5d9ca; earlier holds below are historical.
+
 RC2 WIP | Codex owns feat/rc2-unified. EEG-03 accepted; SEC-01 #21 green. Historical notes below.
 
 # EEG-03 Complete & Ownership Released for RC2 | 2027-01-01
@@ -18,6 +20,35 @@ physical testing. Do not switch the active bench or replace its lockfile.
 # EEG-01A | 2026-12-14
 
 EEG-01A investigation complete; EEG-01B blocked. Codex released ownership on feat/eeg-01-brainbit-integration from be2f38f12715a7cfa4840e54f96a2272bc9e1189. [Report and vendor request](EEG01A_COMPATIBILITY.md). Await official product mapping, browser lifecycle and terms before diagnostic work. No SDK, firmware, dependencies, UI or dev server changes. See ACCEPTANCE.md for checks. No hardware test, merge or deploy.
+
+Codex released feat/rc2-readiness documentation. #21 and #22 Linux green.
+Await Antigravity's EEG-03 physical acceptance and independent review. No assembly.
+
+Codex released feat/sim-studio-practice. Pending independent review and CI.
+
+Codex released feat/game-acceptance follow-up. Synthetic only: 93 unit, 6 public browser, 3 private bench and 1 mock disconnect passed. No live acceptance.
+
+# GAME-03 instructor test
+
+Codex implementation released for independent review. Owner: verify Windows
+bond and authenticated physical jumps, STOP/disconnect and recovery. Antigravity
+retains BrainBit. No classroom release. See GAME03_BENCH.md.
+
+# GAME-03 preparation | 2026-12-15
+
+Codex preparation checkpoint available for review; live game integration remains blocked.
+Hardware owner: complete CODE-01 physical checklist. Antigravity: independent review
+of timeout evidence and authenticated-device gate when available; BrainBit ownership unchanged.
+
+# CODE-01 | 2026-12-15
+
+Codex released CODE-01 bench preparation on feat/code-01-blockly-studio. Physical checklist pending.
+After validation, reconcile Antigravity's 2585a07 exclusions before branching for GAME-03.
+
+Starter switching fix complete on `feat/code-01-blockly-studio` from 8df6c12. Codex ownership released.
+Editor, local projects, bounded runtime, synthetic starters and virtual preview implemented.
+Linux CI passed for fc0ba2f. Draft review and instructor validation pending.
+BrainBit investigation preserved at 2d515c5; no SDK or physical output work.
 
 # Instructor EMG bench | 2026-12-14
 

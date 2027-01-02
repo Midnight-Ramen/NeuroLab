@@ -355,6 +355,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
   }
 
   canControlPhysicalOutputs(): boolean {
+    if (import.meta.env.VITE_GAME03 === '1') return false
     return (
       this.canStreamEmg() &&
       this.diagState.handshake?.deviceId === 'NL-SB-EMG' &&
@@ -626,6 +627,7 @@ export class SpikerBitProvider implements EMGSignalProvider {
     const epoch = this.outputEpoch
     const conn = this.connection
     const output = /^(L,|M,|W,1)/.test(normalized)
+    if (output && import.meta.env.VITE_GAME03 === '1') throw new Error('Game bench is input only.')
     await conn.writeLine(normalized, () => {
       if (token !== this.sessionToken || conn !== this.connection) return false
       if (normalized.startsWith('P,') && this.diagState.handshake?.variant === 'emg') {

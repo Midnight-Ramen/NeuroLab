@@ -29,6 +29,6 @@ export interface Project {
   createdAt: string   // ISO 8601
   updatedAt: string   // ISO 8601
   config: ProjectConfig
-  /** Serialized Blockly workspace XML — empty until Phase 3 */
+  /** Legacy key: versioned Code Studio JSON, or empty for a new project. */
   programXml: string
 }

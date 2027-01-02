@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@neurosdk2/websdk": "1.0.1",
+    "blockly": "13.5.1",
     "lucide-react": "^0.479.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

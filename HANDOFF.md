@@ -1,3 +1,5 @@
+RC2 WIP | Codex owns feat/rc2-unified. Assembly authorized after bd5d9ca; earlier holds below are historical.
+
 RC2 WIP | Codex owns feat/rc2-unified. EEG-03 accepted; SEC-01 #21 green. Historical notes below.
 
 # EEG-03 Functional Acceptance Complete & Ownership Released for RC2 | 2027-01-01
@@ -43,6 +45,70 @@ Inspected BrainBit's official `gitlab.com/neurosdk2/neurosamples` and `sdk.brain
 # EEG-01A | 2026-12-14
 
 EEG-01A investigation complete; EEG-01B blocked. Codex released ownership on feat/eeg-01-brainbit-integration from be2f38f12715a7cfa4840e54f96a2272bc9e1189. [Report and vendor request](EEG01A_COMPATIBILITY.md). Await official product mapping, browser lifecycle and terms before diagnostic work. No SDK, firmware, dependencies, UI or dev server changes. See ACCEPTANCE.md for checks. No hardware test, merge or deploy.
+
+Codex released feat/rc2-readiness from 02d69b9. See RC2_READINESS.md,
+ROADMAP and coordination docs. Both input CI runs green; no combined build
+or physical claims. No server needed. Leave 5190 alone. Next: await signed
+EEG-03 results, fetch and recheck accepted tips before any integration.
+
+Codex released feat/sim-studio-practice from 433c18b. Includes Code Studio
+33167ca combined starter/filter and SEC-01 dependencies/notices/selector
+652b346. GameStudio and Preview now offer practice guidance, percent tuning
+and synthetic presets; see ACCEPTANCE.md. Node 24 npm ci then npm run build,
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort on a free port
+4173 with separately authorized private preview on 4175. Next: independent
+review and CI. No live, firmware, safety or BrainBit changes.
+
+GAME-03 | feat/game-acceptance from 567bd3d | Codex released.
+GameStudio and CSS: simulated muscle jump default (20/35%), source labels,
+unavailable state. Local bench config and tests exercise repeated jumps.
+See GAME03_BENCH.md; run again with NEUROLAB_TEST_DISCONNECT=1 and
+-g "mock authenticated" for disconnect. No real hardware or security approval.
+Type check, lint, build, 93 unit, 6 public browser, 3 private bench and 1
+disconnect passed. Initial second jump failed during collisions; test now
+observes game time rollback before second flex. Next: independent review.
+
+# GAME-03 instructor bench | WIP
+
+Codex handoff on feat/game-03-live-instructor from 295cdde (ed5965e + a78a2ae).
+See GAME03_BENCH.md for local build, tests and pending physical validation.
+Private game, firmware and BrainBit untouched. No release or deployment.
+
+# GAME-03 preparation | 2026-12-15
+
+WIP review handoff on feat/game-03-emg-preparation from ac89221. Antigravity owns BrainBit.
+No game UI integration: EmgPreflight is tested separately and never sends data.
+Next: hardware owner follows RC1_HARDWARE_RECORD.md on the same instructor tab
+(localhost:5184/devices). Record observations only; no biosignal files. Independent
+review and authenticated hardware acceptance are required before game wiring.
+
+# CODE-01 | 2026-12-15
+
+Physical update: Signal Lab continuity and individual Blockly output responses
+observed. Retest combined LED + toolbox servo after rebuilding the instructor
+preview; see RC1_HARDWARE_RECORD.md. No firmware or runtime safety changes.
+
+Codex released bench preparation on feat/code-01-blockly-studio at code fc0ba2f.
+Documentation only: [pending physical checks](RC1_HARDWARE_RECORD.md), acceptance,
+decisions and tasks. Instructor build passed; five 1366 mock checks passed.
+PowerShell: set `$env:VITE_INSTRUCTOR_EMG='1'`, run `npx vite build --outDir logs/instructor-preview`,
+then `npx vite preview --host localhost --port 5184 --strictPort --outDir logs/instructor-preview`.
+Keep calibrated tab open. Next: collect owner observations; no GAME-03 implementation.
+
+Starter switching follow-up to 8df6c12 on `feat/code-01-blockly-studio`. Codex ownership released.
+CodeStudioPage, Preview and browser checks updated. Test repeated switches on /code-studio.
+See ACCEPTANCE.md for results. Draft PR #14; check latest branch CI. Base:
+`be2f38f12715a7cfa4840e54f96a2272bc9e1189`. Resolve this checkpoint with
+`git log -1 --format=%H -- docs/code01/README.md`. No merge or deployment.
+
+Local checks: type-check, lint, build, audit, 87 unit tests, 70 browser passes
+(2 planned skips), then 21 targeted browser passes. See [report](docs/code01/README.md)
+and [checks](ACCEPTANCE.md).
+Changes: code-studio UI, programming services, project validation/types, tests,
+Blockly 12.5.1 dependency, notices and docs. No device or game changes.
+Node 24: npm ci, npm run dev, open /code-studio. Test synthetic starters first.
+Next: review draft and Linux CI, then instructor bench check of calibrated input,
+STOP and loss of freshness with virtual outputs only. BrainBit blocked at 2d515c5.
 
 # Instructor EMG bench | 2026-12-14
 

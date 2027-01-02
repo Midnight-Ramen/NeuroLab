@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { observeGameClock } from './game-clock'
 
 test.describe('EMG-01 Spiker:bit Device Testing Interface', () => {
   test('renders Spiker:bit testing panel, virtual actuators, and safe disabled defaults without horizontal overflow', async ({
@@ -116,12 +117,17 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
       id: 'mock', name: 'BBC micro:bit [abcde]',
       gatt: { connect: async () => ({ connected: true, getPrimaryService: async () => service }) },
     })
+    window.addEventListener('mock-board-loss', () => {
+      window.clearInterval(timer)
+      device.dispatchEvent(new Event('gattserverdisconnected'))
+    })
     Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => {
       const { dataset } = document.documentElement
       dataset.picks = String(Number(dataset.picks ?? 0) + 1)
       return device
     } } })
   }, bench)
+  const gameBench = process.env.NEUROLAB_GAME_BENCH === '1'
   await page.goto('/devices')
   await page.getByRole('button', { name: /^Spiker:bit Muscle/ }).click()
   const button = (name: RegExp) => page.getByRole('button', { name })
@@ -147,6 +153,45 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
   await expect(page.getByText('50%', { exact: true })).toBeVisible()
   await expect(page.getByText('Virtual LED ON')).toBeVisible()
   await expect(root).not.toHaveAttribute('data-armed')
+  if (gameBench) {
+    const waitForRespawn = await observeGameClock(page)
+    await page.getByRole('link', {name:'Game Studio', exact:true}).click()
+    await page.getByLabel('Game library').selectOption('neurojump')
+    await page.getByLabel('Input source').selectOption('live')
+    await expect(page.getByLabel('Session diagnostics')).toContainText('ready')
+    if (bench) { await expect(button(/^Start$/)).toBeDisabled(); return }
+    await button(/^Start$/).click()
+    const power = (n: number) => page.evaluate(n => { document.documentElement.dataset.power = String(n) }, n)
+    await power(100)
+    await expect(page.getByText('Live activation 0%', {exact:true})).toBeVisible()
+    await page.waitForTimeout(450)
+    await power(500)
+    await expect(page.getByText(/Jumps 1$/)).toBeVisible()
+    await page.evaluate(() => { document.documentElement.dataset.freeze = 'yes' })
+    await expect(page.getByLabel('Session diagnostics')).toContainText('paused')
+    await page.evaluate(() => { delete document.documentElement.dataset.freeze })
+    await button(/^Resume$/).click()
+    await page.waitForTimeout(500)
+    await waitForRespawn()
+    await expect(page.getByText(/Jumps 1$/)).toBeVisible()
+    await power(100)
+    await expect(page.getByText('Live activation 0%', { exact:true })).toBeVisible()
+    await page.waitForTimeout(450)
+    await power(500)
+    await expect(page.getByText(/Jumps 2$/)).toBeVisible()
+    if (process.env.NEUROLAB_TEST_DISCONNECT === '1') {
+      await page.evaluate(() => window.dispatchEvent(new Event('mock-board-loss')))
+      await expect(page.getByLabel('Session diagnostics')).toContainText('paused')
+      await expect(button(/^Resume$/)).toBeDisabled()
+    }
+    await page.getByRole('button', {name:'STOP', exact:true}).click()
+    await expect(page.getByLabel('Session diagnostics')).toContainText('paused')
+    await expect(button(/^Resume$/)).toBeDisabled()
+    await expect(root).toHaveAttribute('data-picks','1')
+    await expect(root).toHaveAttribute('data-starts','1')
+    await expect(root).not.toHaveAttribute('data-servo')
+    return
+  }
   if (bench) {
     const heart = button(/^LED row 1 col 2$/)
     await expect(heart).toBeDisabled()
@@ -218,6 +263,22 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
   await expect(root).toHaveAttribute('data-starts', '1')
   await expect(root).not.toHaveAttribute('data-servo')
   expect(await page.evaluate(() => localStorage.getItem('neurolab:calibration:emg'))).toBeNull()
+  await page.getByRole('link', { name: 'Code Studio', exact: true }).click()
+  const run = page.getByRole('button', { name: 'Run', exact: true })
+  await expect(run).toBeDisabled()
+  await page.getByLabel('Preview input').selectOption('live')
+  await page.getByLabel('Starter activities').selectOption({ label: 'Muscle servo' })
+  await run.click()
+  await expect(page.getByText('90°', { exact: true })).toBeVisible()
+  await expect(root).toHaveAttribute('data-picks', '1')
+  await expect(root).toHaveAttribute('data-starts', '1')
+  await expect(root).not.toHaveAttribute('data-servo')
+  await page.evaluate(() => { document.documentElement.dataset.freeze = 'yes' })
+  await expect(page.locator('main aside strong').first()).toHaveText('0°')
+  await expect(run).toBeDisabled()
+  await page.evaluate(() => { delete document.documentElement.dataset.freeze })
+  await expect(run).toBeEnabled()
+  await expect(page.locator('main aside strong').first()).toHaveText('0°')
   await page.getByRole('link', {name:'Game Studio', exact:true}).click()
   await expect(page.getByText(/Live signals stay out of games/)).toBeVisible()
   await expect(button(/^Start$/)).toBeDisabled()
