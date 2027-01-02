@@ -23,6 +23,7 @@
   - **Global status honesty:** Top header displays **`BrainBit (Live EEG)`**.
   - **Spectral channel identity:** Selecting **`O2`** matches the displayed Welch PSD badge without silent channel substitution.
   - **Route continuity & non-persistence:** Live acquisition persists from `/devices?device=brainbit` into `/signal-lab?mode=eeg` without reconnecting; recording and JSON export remain disabled on hardware EEG.
+  - **Latest-build lifecycle verification (`http://localhost:5190/`):** Instructor physically confirmed **STOP**, **Disconnect**, and **Reconnect** on the updated `EEG-03` build (`74238a4`).
 - **Qualitative Eyes-Open vs. Eyes-Closed Physical Observation:**
   - The instructor completed the physical **Eyes-Open vs. Eyes-Closed** test using the updated `EEG-03` build and observed a **clear difference and reaction in the live signals**.
   - Recorded strictly as a **successful qualitative physiological observation**, **without claiming quantitatively validated alpha detection**, attention/relaxation classification, or diagnostic accuracy. Further quantitative spectral validation (including formal alpha-reactivity trials and structured blink/artifact protocols) will continue safely during future guided student experiment development so RC2 is not unnecessarily blocked.
