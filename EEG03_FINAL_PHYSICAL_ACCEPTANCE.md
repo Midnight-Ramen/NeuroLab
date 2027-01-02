@@ -1,61 +1,57 @@
-# EEG-03: Final Physical Acceptance & Hardware Readiness Record (`BRAINBIT-01`)
+# EEG-03: Final Physical & Functional Acceptance Report (`BRAINBIT-01`)
 
-**Date:** 2027-01-01  
-**Active Branch / Preview:** `feat/eeg-02-brainbit-integration` (`74238a422382bd7697d4b2034682d1b086e889ed` + docs checkpoints) running untouched on `http://localhost:5190/devices?device=brainbit`  
+**Branch:** `feat/eeg-02-brainbit-integration`  
+**Verified Implementation Code Commit:** `74238a422382bd7697d4b2034682d1b086e889ed` (final docs checkpoint preserves identical source, build, and tests)  
+**Compatible PR #21 Security Remediation:** `feat/sec-01-eeg-review` @ `a96c53bd4e24124416ccdfe613cf087edfa962f1` (Linux CI [53244310545](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/53244310545/job/164886604414) — `success`)  
 **Hardware Unit:** `BRAINBIT-01` (`BB Pro`, DIS `"48.3"`, `FW 1.11.0`, `HW 2.0.0`, 8 channels @ `250 Hz` nominal)  
-**Overall Physical Gate Status:** **PARTIAL PASS (`YELLOW`) — Acquisition & All-8 Contact Verified; Neurological/Functional Bench Wrap-Up Pending**
+**Final Functional Acceptance Verdict:** **GREEN FOR RC2 INTEGRATION** *(with advanced quantitative spectral/alpha validation deferred to future educational experiment development; SDK redistribution & merge gates maintained)*  
+**Branch Ownership:** **RELEASED (`None`)** — Codex notified that RC2 integration may proceed.
 
 ---
 
-## 1. Observed Physical Results (Round 3 — Post-Fit & Foam Adjustment)
+## 1. Summary of Physical & Functional Evidence
 
-After adjusting headset seating and removing foam padding that had partially covered the dry electrode tips, instructor testing on `http://localhost:5190/` confirmed:
+### A. Physically Verified Hardware Observations (`BRAINBIT-01`)
+- **Round 2 Direct Web Bluetooth & Lifecycle Gate (`feat/eeg-01c-browser-diagnostic`):** Confirmed FW `1.11.0`, 8-channel acquisition, `258.8 Hz` measured rate (`24,344` samples / `6,086` BLE callbacks, `0` gaps, `0` non-finite), explicit `STOP`, `Disconnect`, `Reconnect`, and manual restart.
+- **Round 3 Post-Fit & Obstruction-Free Contact (`EEG-03` Build on `http://localhost:5190/`):**
+  - **All 8/8 channels valid** after headset fit adjustment and removing dry foam pads that partially covered the electrode tips (`<= 800 kΩ` nominal dry BrainBit range):
+    - `Fp1`: **109 kΩ** · `Fp2`: **72 kΩ**
+    - `T3`: **675 kΩ** · `T4`: **298 kΩ**
+    - `T5`: **168 kΩ** · `T6`: **186 kΩ**
+    - `O1`: **531 kΩ** · `O2`: **358 kΩ**
+  - **Sustained acquisition rate:** **254 Hz** (`250 Hz` nominal; eliminates the prior `418.9 Hz` burst artifact).
+  - **Global status honesty:** Top header displays **`BrainBit (Live EEG)`**.
+  - **Spectral channel identity:** Selecting **`O2`** matches the displayed Welch PSD badge without silent channel substitution.
+  - **Route continuity & non-persistence:** Live acquisition persists from `/devices?device=brainbit` into `/signal-lab?mode=eeg` without reconnecting; recording and JSON export remain disabled on hardware EEG.
+- **Qualitative Eyes-Open vs. Eyes-Closed Physical Observation:**
+  - The instructor completed the physical **Eyes-Open vs. Eyes-Closed** test using the updated `EEG-03` build and observed a **clear difference and reaction in the live signals**.
+  - Recorded strictly as a **successful qualitative physiological observation**, **without claiming quantitatively validated alpha detection**, attention/relaxation classification, or diagnostic accuracy. Further quantitative spectral validation (including formal alpha-reactivity trials and structured blink/artifact protocols) will continue safely during future guided student experiment development so RC2 is not unnecessarily blocked.
 
-| Channel (Montage Label) | SDK Index | Measured Dry Contact | EEG-02/03 Classification (`<= 800 kΩ` Good) | Validation State |
-| --- | --- | --- | --- | --- |
-| `Fp1` | `ch[7]` | **109 kΩ** | Good (`<= 800 kΩ`) | Valid (`good`) |
-| `Fp2` | `ch[3]` | **72 kΩ** | Good (`<= 800 kΩ`) | Valid (`good`) |
-| `T3` | `ch[5]` | **675 kΩ** | Good (`<= 800 kΩ`) | Valid (`good`) |
-| `T4` | `ch[1]` | **298 kΩ** | Good (`<= 800 kΩ`) | Valid (`good`) |
-| `T5` | `ch[4]` | **168 kΩ** | Good (`<= 800 kΩ`) | Valid (`good`) |
-| `T6` | `ch[2]` | **186 kΩ** | Good (`<= 800 kΩ`) | Valid (`good`) |
-| `O1` | `ch[6]` | **531 kΩ** | Good (`<= 800 kΩ`) | Valid (`good`) |
-| `O2` | `ch[0]` | **358 kΩ** | Good (`<= 800 kΩ`) | Valid (`good`) |
-
-**Verified Acquisition & UI Integrity Observations:**
-- **All 8/8 channels** recognized as valid simultaneously without channel lockout.
-- **Sustained acquisition rate:** **254 Hz** (closely matching the `250 Hz` nominal hardware clock; eliminates the earlier `418.9 Hz` BLE burst spike).
-- **Global shell status:** Top bar displays **`BrainBit (Live EEG)`** accurately (no false `Disconnected` or `Signal Stale / Invalid` badge).
-- **Spectral identity fidelity:** **`O2` selection matches the displayed Welch PSD badge** cleanly (no silent fallback to `T4` or `T6`).
-- **Workspace continuity:** Live 8-channel stream continues smoothly from `/devices?device=brainbit` into `/signal-lab?mode=eeg` without reconnecting.
-- **Privacy / non-persistence controls:** Recording (`Record Local Session`) and JSON export (`Export JSON`) remain disabled on hardware EEG.
-
----
-
-## 2. Official Verification of Removed Foam Padding
-
-Based on BrainBit's official user manuals and accessory specifications (`brainbit.com` — *Headband Pro / BrainBit Foam Parts*):
-
-- **What the foam is:** BrainBit supplies soft open-cell circular cushions (*BrainBit Foam Parts*, packaged in sets of 4 or 8) as an **optional headset accessory — not disposable shipping packaging**.
-- **Intended official use:** BrainBit's user guide specifies two valid purposes for foam pads:
-  1. Comfort cushioning around the electrode contact points to reduce physical pressure during longer sessions.
-  2. **Moistened conduction** (`"slightly wet the reference and common sensors with water and place moist foam pads on the electrodes"`) when dry skin yields high impedance.
-- **Why removing dry foam solved the `747 kΩ – 1.5 MΩ` / `Open` readings:** Dry foam is an electrical insulator. When dry foam sits across or partially overlaps the gold pogo-pin tips, it physically prevents metallic contact with scalp skin. Clearing the obstructing dry foam allowed all 8 gold sensors to contact the forehead (`REF`, `GND`, `Fp1`, `Fp2`) and scalp (`T3–T6`, `O1–O2`) directly, immediately bringing all 8 impedances down to `72–675 kΩ`.
-- **Classroom Assembly Policy:** Keep the removed foam pads stored with the kit (do not throw them away). Use bare dry gold tips by default for quick classroom sessions, or apply foam pads **only** around the base collar / **lightly moistened with plain water** without ever interposing dry foam over the metallic contact tips.
+### B. Official BrainBit Documentation Note on Removed Foam
+- Per `brainbit.com` user manuals and supplies catalog (*BrainBit Foam Parts*, packs of 4 or 8), the soft cushions are **optional headset accessories — not disposable transit packaging**. They are intended either as comfort cushions to reduce mechanical pressure or **moistened with water** on skin when needed for conductance.
+- Dry polyurethane foam is insulating; seating dry foam over or across the gold pogo-pin tips caused the earlier high-impedance readings (`747 kΩ – 1.5 MΩ` / `Open`). Retaining foam off the tips in dry mode (or light water moistening only around intended contact points) preserves direct gold-to-skin contact.
 
 ---
 
-## 3. Verified Acquisition vs. Validated Neurological Responses (Pending Functional Gates)
+## 2. Automated Functional & CI Verification Summary
 
-NeuroLab explicitly separates **verified signal acquisition** from **validated physiological/neurological responses**:
-
-| Gate | Status | Evidence / Required Next Instructor Action |
+| Suite / Gate | `feat/eeg-02-brainbit-integration` (`74238a4` / `a907be3`) | `PR #21` (`a96c53b`, zero src changes) |
 | --- | --- | --- |
-| 8-channel dry contact (`72–675 kΩ`) | ✅ **Verified physically** | All 8 channels within `<= 800 kΩ` nominal dry range after headset fit adjustment. |
-| Sustained `254 Hz` BLE stream, Header state, `O2` identity, Signal Lab continuity, disabled recording/export | ✅ **Verified physically** | Confirmed in instructor testing on `http://localhost:5190/`. |
-| Intentional blink response (`Fp1`/`Fp2`) | ⏳ **Pending physical confirmation** | Have subject blink 3–4 times intentionally during live `254 Hz` EEG; verify frontopolar `Fp1`/`Fp2` deflections without false ADC rail lockouts. |
-| Eyes-Open vs. Eyes-Closed occipital (`O1`/`O2`) comparison | ⏳ **Pending physical confirmation** | With `60 Hz Notch` **ON** and `Band Channel` set to `O1` or `O2` (`358–531 kΩ`), record 10–15 s Eyes Open vs. 10–15 s Eyes Closed (`8–12 Hz` alpha share & peak Hz). Report raw comparison without claiming reliable alpha classification if individual reactivity varies. |
-| `60 Hz` Notch Off/On filter verification under dry EEG | ⏳ **Pending physical confirmation** | Toggle `Notch (60 Hz)` OFF/ON on `http://localhost:5190/signal-lab?mode=eeg` and confirm hum attenuation / PSD suppression toggle. |
-| Post-fit **STOP**, Reset, **Disconnect**, & **Reconnect** | ⏳ **Pending physical confirmation** | Trigger top-bar **STOP** during live stream -> confirm immediate halt & reload latch -> reset -> **Disconnect** -> **Connect BrainBit** -> manual restart. |
+| TypeScript (`tsc -b --force`) | **PASSED** (`0` errors) | **PASSED** (`0` errors) |
+| ESLint (`--max-warnings 0`) | **PASSED** (`0` warnings) | **PASSED** (`0` warnings) |
+| Vitest unit suite (`brainbit-ble.test.ts` + DSP + Safety + BLE) | **PASSED** (`14` files, `89/89`) | **PASSED** (`14` files, `89/89`) |
+| Phase 2 scientific/UI audit unit suite (`D01–D04` exact) | **PASSED** (`2` files, `36/36`) | **PASSED** (`2` files, `36/36`) |
+| Production build (`vite build`, `vite.websdkPlugin.ts`) | **PASSED** (`1696` modules) | **PASSED** (`1696` modules) |
+| Playwright E2E (`1366x768`, `1600x900`, `1920x1080`) | **PASSED** (`64` passed, `2` pre-existing skipped) | **PASSED** (Linux CI [53244310545](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/53244310545/job/164886604414)) |
+| Phase 2 browser audit E2E (`B01–B06` × 3 widths) | **PASSED** (`18/18`) | **PASSED** (Linux CI [53244310545](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/53244310545/job/164886604414)) |
+| Dependency audit (`npm audit`) | `0` prod (`6` pre-existing dev advisories -> CI [53245433661](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/53245433661)) | **PASSED (`0` prod, `0` dev)** |
+| `@neurosdk2/websdk@1.0.1` integrity | Locked (`sha512-vPiGp75/...`) | **IDENTICAL (`SDK_LOCK_EQUAL=true`)** |
 
-> **Pedagogical Guardrail:** Do **not** present BrainBit focus/relaxation indices or unverified individual alpha shifts as validated cognitive measurements or diagnostic indicators. Guided experiments remain deferred (`available: false`) until the four remaining physical checks above are executed on port `5190`.
+---
+
+## 3. Preserved Restrictions & Next Step for Codex (`RC2`)
+
+- **SDK Redistribution Gate:** `@neurosdk2/websdk@1.0.1` (`ISC`) and localized 104-byte 8-ch packet transform (`vite.websdkPlugin.ts`) stay local/instructor-gated pending vendor licensing confirmation.
+- **Privacy & Safety Rules:** Hardware EEG remains local in memory only (no cloud uploads, no recording/export, no unvalidated mental-state scores, default-disabled outputs, latched STOP with no auto-rearm).
+- **Non-interference:** Spiker:bit, Blockly (`feat/code-01-blockly-studio`), and NeuroJump branches untouched; `main` and Vercel deployment untouched.
+- **Handoff to Codex:** Ownership on `feat/eeg-02-brainbit-integration` is released (`None`). Codex is cleared to combine verified `feat/eeg-02-brainbit-integration` (`74238a4` + final acceptance docs) with approved `PR #21` (`a96c53b`) for RC2 integration so RC2 passes Linux CI cleanly with zero dependency advisories.

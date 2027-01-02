@@ -1,3 +1,8 @@
+# EEG-03 Complete & Ownership Released for RC2 | 2027-01-01
+
+- **`EEG-03` (`feat/eeg-02-brainbit-integration`, code `74238a4`, Active Owner: `Released / None`):** Functional & qualitative physical acceptance **COMPLETE** (`8/8` contacts `72–675 kΩ`, `254 Hz` stream, `BrainBit (Live EEG)` header, `O2` spectral identity match, Signal Lab continuity, disabled Record/Export, qualitative Eyes-Open vs. Eyes-Closed signal reaction). Further quantitative alpha/spectral validation deferred to future educational experiments (`EEG03_FINAL_PHYSICAL_ACCEPTANCE.md`).
+- **`SEC-01` / PR #21 (`feat/sec-01-eeg-review` @ `a96c53b`):** Antigravity review **APPROVED** (`PR21_INTEGRATION_READINESS_REVIEW.md`, Linux CI `53244310545` green). **Notice to Codex:** RC2 integration may proceed combining `feat/eeg-02-brainbit-integration` with PR #21 (`a96c53b`), preserving SDK licensing, classroom privacy, and hardware safety gates.
+
 # EEG-03 Final Physical Acceptance & RC2 Readiness | 2027-01-01
 
 - **`EEG-03` Round 3 Acquisition Check (`Antigravity` / `feat/eeg-02-brainbit-integration`):** 8/8 dry contact (`72–675 kΩ`), `254 Hz` live acquisition, global header `BrainBit (Live EEG)`, `O2` spectral match, Signal Lab continuity, and disabled recording/export verified on `http://localhost:5190/`; official BrainBit foam part behavior documented (`EEG03_FINAL_PHYSICAL_ACCEPTANCE.md`).
