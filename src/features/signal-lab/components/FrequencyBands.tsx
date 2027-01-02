@@ -36,32 +36,22 @@ export function FrequencyBands({
   return (
     <div className={styles.bandSection}>
       <div className={styles.subHeader}>
-        <h3 className={styles.subTitle}>Welch Power Spectral Density &amp; Band Power</h3>
+        <h3 className={styles.subTitle}>Brain wave bands</h3>
         <Badge variant={isSimulated ? 'simulated' : 'eeg'} size="sm">
           {isSimulated
-            ? 'Synthetic Welch FFT'
+            ? 'Synthetic'
             : analysisChannelLabel
-              ? `Local Welch FFT · ${analysisChannelLabel}`
-              : 'Local Welch FFT'}
+              ? `Channel · ${analysisChannelLabel}`
+              : 'Local'}
         </Badge>
       </div>
 
-      {spectrum.length > 0 && (
-        <SpectrumChart
-          spectrum={spectrum}
-          peakFreqHz={peakFreqHz}
-          notch60Hz={notch60Hz}
-          running={running}
-          dropoutActive={dropoutActive}
-        />
-      )}
-
       <div className={styles.bandGrid}>
-        {bands.map(({ band, power, powerDb, absolutePowerUv2 }) => {
+        {bands.map(({ band, power }) => {
           const meta = BAND_META[band]
           return (
             <div key={band} className={styles.bandCard}>
-              <div className={styles.bandName} style={{ color: meta.color }}>{meta.label}</div>
+              <div className={styles.bandName} style={{ color: meta.color }}>{meta.label} · {({delta:'Slowest',theta:'Slow',alpha:'Medium',beta:'Fast',gamma:'Fastest'})[band]}</div>
               <div className={styles.bandRange}>{meta.range}</div>
               <div className={styles.bandBar}>
                 <div
@@ -73,14 +63,30 @@ export function FrequencyBands({
                 <span className={styles.bandValue} style={{ color: meta.color }}>
                   {Math.round(power * 100)}%
                 </span>
-                <span className={styles.bandDb}>
-                  {powerDb} dB{absolutePowerUv2 !== undefined ? ` · ${absolutePowerUv2.toFixed(0)}µV²` : ''}
-                </span>
+
               </div>
             </div>
           )
         })}
       </div>
+      <details className={styles.diagnostics}>
+        <summary>Welch Power Spectral Density</summary>
+      {spectrum.length > 0 && (
+        <SpectrumChart
+          spectrum={spectrum}
+          peakFreqHz={peakFreqHz}
+          notch60Hz={notch60Hz}
+          running={running}
+          dropoutActive={dropoutActive}
+        />
+      )}
+
+
+        {bands.map(({band, powerDb, absolutePowerUv2}) => (
+          <div className={styles.statRow} key={band}><span>{BAND_META[band].label}</span>
+            <span>{powerDb} dB{absolutePowerUv2 !== undefined ? ` · ${absolutePowerUv2.toFixed(0)} µV²` : ''}</span>
+          </div>
+        ))}
       <div className={styles.bandNote}>
         <Info size={12} />
         <span>
@@ -88,6 +94,7 @@ export function FrequencyBands({
           relaxation indices are experimental derived metrics and are not diagnostic measures.
         </span>
       </div>
+      </details>
     </div>
   )
 }

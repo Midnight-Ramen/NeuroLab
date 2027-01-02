@@ -85,13 +85,15 @@ test.describe('EEG-02 BrainBit Headband Pro Devices & Signal Lab Integration', (
     const eyesOpenCard = page.getByRole('button', {
       name: /Eyes Open vs Eyes Closed \(Occipital Alpha\)/i,
     })
+    await expect(eyesOpenCard).toBeHidden()
+    await page.getByText(/Upcoming activities/).click()
     await expect(eyesOpenCard).toBeVisible()
     await eyesOpenCard.click()
     await expect(
       page.getByRole('heading', { name: /Eyes Open vs Eyes Closed \(Occipital Alpha\)/i }),
     ).toBeVisible()
     await expect(
-      page.getByText(/Deferred until live BrainBit EEG signal processing passes physical EEG-03 validation/i),
+      page.getByText(/This activity is not yet available/i),
     ).toBeVisible()
   })
 })

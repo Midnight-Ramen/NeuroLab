@@ -1,5 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { Maximize, RotateCcw } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ReturnToSimulation } from '@/common/components/ReturnToSimulation'
+import { Route, Timer, Blocks, Maximize, RotateCcw } from 'lucide-react'
 import { games } from '@/services/games/protocol'
 import { GameSession } from '@/services/games/GameSession'
 import { liveGameEnabled, liveGameValue } from '@/services/games/EmgPreflight'
@@ -58,61 +60,16 @@ export default function GameStudio() {
   const invalid = !(mapping.low >= 0 && mapping.high <= 1 && mapping.low < mapping.high)
   const params = new URLSearchParams({ host: location.origin, session, game: game.id, release: game.release })
   return <section className={styles.studio}>
-    <header><h1>Game Studio</h1><label>Game library <select value={game.id} onChange={e => {
-      const next = games.find(g => g.id === e.target.value)!
-      reconnect(); setGame(next)
-      setMapping(m => ({ ...m, live:false, action:next.id === 'neurojump' ? 'jump' : 'speed',
-        ...(next.id === 'neurojump' && m.source === 'emg' ? { low: .2, high: .35 } : {}) }))
-    }}>{games.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}</select></label></header>
-    <p>{mapping.live ? 'Authenticated Spiker:bit only. Calibrate and set thresholds in Devices. Relax before each jump.' : source !== 'keyboard' && t.sourceKind === 'hardware'
-      ? 'Live signals stay out of games. Choose Keyboard or switch to Simulation in Devices.'
-      : neuro && mapping.action === 'jump'
-      ? source === 'keyboard' ? 'Press Space to jump. Release before the next jump.'
-        : source === 'eeg' ? 'Simulated EEG: cross the activation threshold after returning below release.'
-        : invalid ? 'Set release below activation.'
-        : state !== 'playing' ? 'Start at Rest. Choose Flex to jump, then Rest before the next jump.'
-        : !available ? 'Waiting for simulated EMG.'
-        : (active?.value ?? 0) <= mapping.low ? 'At rest. Choose Flex to jump.' : 'Choose Rest before the next jump.'
-      : game.objective}</p>
-    <div className={styles.player} ref={viewport} tabIndex={-1}>
-    <div className={styles.stage}>
-      {local ? <iframe key={session} title={game.title} src={origin+(neuro ? '/#' : '/mock.html#')+params}
-        sandbox="allow-scripts allow-same-origin" allow="bluetooth 'none'; camera 'none'; microphone 'none'; usb 'none'; serial 'none'"
-        referrerPolicy="no-referrer" onLoad={e => {
-          setError('')
-          if (manager.current) { manager.current.dispose(); return }
-          manager.current = new GameSession(e.currentTarget,game,mapping,origin,session,refresh); refresh()
-        }} /> : <p>Local reference games are unavailable on this origin.</p>}
-      {local && neuro && state !== 'playing' && <div className={styles.curtain}>
-        <strong>{state === 'connecting' ? (error ? 'NeuroJump unavailable' : 'Loading NeuroJump') : state === 'closed' ? 'Connection closed' :
-          state === 'paused' ? 'Paused' : active?.phase === 'completed' ? 'Level complete' : 'NeuroJump'}</strong>
-        <span>{state === 'closed' || (state === 'connecting' && error) ? 'No active session on port 4175' :
-          state === 'connecting' ? 'Waiting for the local game' :
-          available ? (state === 'paused' ? 'Resume when ready' : 'Choose a level and press Start') : 'Waiting for available input'}</span>
-      </div>}
-      <button title="Fullscreen"  aria-label="Fullscreen" onClick={() => {
-        viewport.current?.focus()
-        if (document.fullscreenElement) void document.exitFullscreen()
-        else void viewport.current?.requestFullscreen().catch(() => setError('Fullscreen unavailable'))
-      }}><Maximize size={17}/></button>
-    </div>
-    <div className={styles.controls}>
-      {neuro && <label>Level <select value={level} disabled={state !== 'ready'} onChange={e => setLevel(Number(e.target.value))}>
-        {[1,2,3,4].map(n => <option key={n}>{n}</option>)}</select></label>}
-      <button disabled={state !== 'ready' || !available} onClick={() => {
-        if (active) { active.level = level; active.play(); viewport.current?.focus() }
-      }}>Start</button>
-      <button disabled={state !== 'playing'} onClick={() => active?.pause('Manual pause')}>Pause</button>
-      <button disabled={state !== 'paused' || !available} onClick={() => {
-        if (active) { active.level = level; active.play(); viewport.current?.focus() }
-      }}>Resume</button>
-      <button title="Reset game" aria-label="Reset game" onClick={() => active?.reset()}><RotateCcw size={16}/></button>
-      {neuro && <button className={styles.stop} onClick={() => safetyManager.emergencyStop('Game Studio STOP')}>STOP</button>}
-      {(state === 'closed' || error) && <button onClick={reconnect}>Reconnect</button>}
-      <output aria-label="Session diagnostics">{state} · {error || active?.reason || 'Waiting for local endpoint'}</output>
-      {neuro && <span className={styles.score}>Score {active?.score ?? 0} / Jumps {active?.jumps ?? 0}</span>}
-    </div>
-    </div>
+    <header aria-label="Game library">{games.map(next => {
+      const Icon = next.id === 'relay' ? Route : next.id === 'tempo' ? Timer : Blocks
+      return <button key={next.id} aria-pressed={game.id === next.id} onClick={() => {
+        if (next.id === game.id) return
+        reconnect()
+        setGame(next)
+        setMapping(m => ({ ...m, live:false, action:next.id === 'neurojump' ? 'jump' : 'speed',
+          ...(next.id === 'neurojump' && m.source === 'emg' ? { low: .2, high: .35 } : {}) }))
+      }}><Icon size={28}/>{next.title}</button>
+    })}</header>
     <div className={styles.settings}>
       <label>Input source<select value={mapping.live ? 'live' : source} onChange={e => configure(e.target.value === 'live' ? {source:'emg', live:true, action:'jump'} : {source:e.target.value as Source, live:false})}>
         {neuro && liveGameEnabled() && <option value="live">Spiker:bit muscle control</option>}
@@ -138,6 +95,60 @@ export default function GameStudio() {
         onLostPointerCapture={() => { active?.press(false) }} onBlur={() => { active?.press(false) }}>Hold for activation</button>}
       {invalid && !mapping.live && <span role="alert">Choose 0% &le; release &lt; activation &le; 100%.</span>}
       <label>{mapping.live ? 'Live activation' : source === 'keyboard' ? 'Key activation' : 'Simulated activation'} {Math.round((active?.value ?? 0)*100)}%<meter min="0" max="1" value={active?.value ?? 0}/></label>
+      <ReturnToSimulation selected={mapping.live} onSwitch={() => {
+        manager.current?.pause('Source changed')
+        configure({live:false, source:'emg'})
+      }}/>
+      {mapping.live && <Link to="/devices?device=spikerbit">Calibrate in Devices</Link>}
+    </div>
+    <p>{mapping.live ? 'Authenticated Spiker:bit only. Calibrate and set thresholds in Devices. Relax before each jump.' : source !== 'keyboard' && t.sourceKind === 'hardware'
+      ? 'Live signals stay out of games. Choose Keyboard or return to simulation.'
+      : neuro && mapping.action === 'jump'
+      ? source === 'keyboard' ? 'Press Space to jump. Release before the next jump.'
+        : source === 'eeg' ? 'Simulated EEG: cross the activation threshold after returning below release.'
+        : invalid ? 'Set release below activation.'
+        : state !== 'playing' ? 'Start at Rest. Choose Flex to jump, then Rest before the next jump.'
+        : !available ? 'Waiting for simulated EMG.'
+        : (active?.value ?? 0) <= mapping.low ? 'At rest. Choose Flex to jump.' : 'Choose Rest before the next jump.'
+      : game.objective}</p>
+    <div className={styles.player} ref={viewport} tabIndex={-1}>
+    <div className={styles.stage}>
+      {local ? <iframe key={session} title={game.title} src={origin+(neuro ? '/#' : '/mock.html#')+params}
+        sandbox="allow-scripts allow-same-origin" allow="bluetooth 'none'; camera 'none'; microphone 'none'; usb 'none'; serial 'none'"
+        referrerPolicy="no-referrer" onLoad={e => {
+          setError('')
+          if (manager.current) { manager.current.dispose(); return }
+          manager.current = new GameSession(e.currentTarget,game,mapping,origin,session,refresh); refresh()
+        }} /> : <p>Local reference games are unavailable on this origin.</p>}
+      {local && neuro && state !== 'playing' && <div className={styles.curtain}>
+        <strong>{state === 'connecting' ? (error ? 'NeuroJump unavailable' : 'Loading NeuroJump') : state === 'closed' ? 'Connection closed' :
+          state === 'paused' ? 'Paused' : active?.phase === 'completed' ? 'Level complete' : 'NeuroJump'}</strong>
+        <span>{state === 'closed' || (state === 'connecting' && error) ? 'No active session on port 4175' :
+          state === 'connecting' ? 'Waiting for the local game' :
+          available ? (state === 'paused' ? 'Resume when ready' : 'Choose a level and press Play') : 'Waiting for available input'}</span>
+      </div>}
+      <button title="Fullscreen"  aria-label="Fullscreen" onClick={() => {
+        viewport.current?.focus()
+        if (document.fullscreenElement) void document.exitFullscreen()
+        else void viewport.current?.requestFullscreen().catch(() => setError('Fullscreen unavailable'))
+      }}><Maximize size={17}/></button>
+    </div>
+    <div className={styles.controls}>
+      {neuro && <label>Level <select value={level} disabled={state !== 'ready'} onChange={e => setLevel(Number(e.target.value))}>
+        {[1,2,3,4].map(n => <option key={n}>{n}</option>)}</select></label>}
+      <button disabled={state !== 'ready' || !available} onClick={() => {
+        if (active) { active.level = level; active.play(); viewport.current?.focus() }
+      }}>Play</button>
+      <button disabled={state !== 'playing'} onClick={() => active?.pause('Manual pause')}>Pause</button>
+      <button disabled={state !== 'paused' || !available} onClick={() => {
+        if (active) { active.level = level; active.play(); viewport.current?.focus() }
+      }}>Resume</button>
+      <button title="Reset game" aria-label="Reset game" onClick={() => active?.reset()}><RotateCcw size={16}/></button>
+      {neuro && <button className={styles.stop} onClick={() => safetyManager.emergencyStop('Game Studio STOP')}>STOP</button>}
+      {(state === 'closed' || error) && <button onClick={reconnect}>Reconnect</button>}
+      <output aria-label="Session diagnostics">{state} · {error || active?.reason || 'Waiting for local endpoint'}</output>
+      {neuro && <span className={styles.score}>Score {active?.score ?? 0} / Jumps {active?.jumps ?? 0}</span>}
+    </div>
     </div>
     <footer>{source === 'keyboard' ? 'Keyboard' : (t.isSimulated ? 'Simulated' : 'Hardware')+' · '+t.streamQuality[source]} · {available ? 'Available' : 'Unavailable'} · {source === 'keyboard' ? 'No calibration required' : t.calibration[source] && (source === 'emg' || mapping.band === 'alpha') ? 'Calibrated' : 'Default scaling'} <details><summary>Game details</summary>API {active?.api || 'pending'} / Release {game.release}</details></footer>
   </section>

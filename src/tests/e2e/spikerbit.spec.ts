@@ -156,11 +156,11 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
   if (gameBench) {
     const waitForRespawn = await observeGameClock(page)
     await page.getByRole('link', {name:'Game Studio', exact:true}).click()
-    await page.getByLabel('Game library').selectOption('neurojump')
+    await page.getByRole('button', { name: 'NeuroJump' }).click()
     await page.getByLabel('Input source').selectOption('live')
     await expect(page.getByLabel('Session diagnostics')).toContainText('ready')
-    if (bench) { await expect(button(/^Start$/)).toBeDisabled(); return }
-    await button(/^Start$/).click()
+    if (bench) { await expect(button(/^Play$/)).toBeDisabled(); return }
+    await button(/^Play$/).click()
     const power = (n: number) => page.evaluate(n => { document.documentElement.dataset.power = String(n) }, n)
     await power(100)
     await expect(page.getByText('Live activation 0%', {exact:true})).toBeVisible()
@@ -258,6 +258,7 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
   await page.evaluate(() => { document.documentElement.dataset.power = '300' })
   await expect(page.getByText('50.0%', { exact: true }).first()).toBeVisible()
   await expect(button(/Record Local Session/)).toBeDisabled()
+  await page.locator('details').filter({hasText: 'EMG target 25 Hz'}).locator('summary').click()
   await expect(page.getByText('EMG target 25 Hz')).toBeVisible()
   await expect(button(/Simulate Dropout/)).toBeDisabled()
   await expect(root).toHaveAttribute('data-starts', '1')
@@ -281,7 +282,7 @@ test(`mock ${bench ? 'instructor' : 'authenticated'} variant streams a local env
   await expect(page.locator('main aside strong').first()).toHaveText('0°')
   await page.getByRole('link', {name:'Game Studio', exact:true}).click()
   await expect(page.getByText(/Live signals stay out of games/)).toBeVisible()
-  await expect(button(/^Start$/)).toBeDisabled()
+  await expect(button(/^Play$/)).toBeDisabled()
   await page.getByRole('link', {name:'Signal Lab', exact:true}).click()
   await expect(page.getByText('50.0%', { exact:true }).first()).toBeVisible()
   await expect(root).toHaveAttribute('data-starts','1')

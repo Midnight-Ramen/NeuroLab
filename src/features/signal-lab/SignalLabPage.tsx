@@ -515,8 +515,8 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
             disabled={!!simulation || !!activePlayback || isRecording}
             onChange={e => setActiveSignalSource(e.target.value as SignalSourceType)}
           >
-            <option value="synthetic-eeg">Synthetic EEG (250 Hz)</option>
-            <option value="synthetic-emg">Synthetic EMG (500 Hz)</option>
+            <option value="synthetic-eeg">Synthetic EEG</option>
+            <option value="synthetic-emg">Synthetic EMG</option>
             <option value="brainbit">
               BrainBit Headband Pro ({brainBitConnected ? 'Connected BLE' : '250 Hz BLE'})
             </option>
@@ -533,7 +533,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
               {brainBitLabel}
             </Badge>
           ) : (
-            <Badge variant="simulated" size="sm">Synthetic Preview Data</Badge>
+            <Badge variant="simulated" size="sm">{activePlayback ? 'Playback' : 'Synthetic preview data only.'}</Badge>
           )}
           {isHardwareSpikerBit && (
             <Button
@@ -618,7 +618,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
               {brainBitDiag.batteryLevel !== null ? ` Battery: ${brainBitDiag.batteryLevel}% ·` : ''} Displays raw waveforms, dry contact checks, and local Welch band power only (no unvalidated attention/relaxation metrics).
             </div>
           </div>
-        ) : !simulation && <p className={styles.previewNote}>Synthetic preview data only. No sensor required.</p>}
+        ) : null}
 
         {!qualityReport.isFresh && (
           <div className={styles.staleBanner} role="alert">
@@ -666,18 +666,9 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                 <div className={styles.panelHeader}>
                   <Activity size={16} className={styles.eegColor} />
                   <h2 className={styles.panelTitle}>EEG — 8-Channel Acquisition</h2>
-                  <Badge variant="eeg" size="sm">
-                    {isHardwareBrainBit
-                      ? `8 Channels · ${brainBitLive ? `${brainBitDiag.measuredHz.toFixed(1)} Hz BLE` : '250 Hz BLE'}`
-                      : '8 Channels · 250 Hz'}
-                  </Badge>
-                  {isHardwareBrainBit ? (
-                    <Badge variant={brainBitLive ? 'connected' : 'disconnected'} size="sm">
-                      {brainBitLabel}
-                    </Badge>
-                  ) : (
-                    <Badge variant="simulated" size="sm">Synthetic</Badge>
-                  )}
+                  {isHardwareBrainBit && <Badge variant={brainBitLive ? 'connected' : 'disconnected'} size="sm">
+                    {brainBitLive ? brainBitDiag.measuredHz.toFixed(1) + ' Hz BLE' : 'Idle'}
+                  </Badge>}
                 </div>
 
                 {!activePlayback && isHardwareBrainBit && (
@@ -835,7 +826,8 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                         <div className={styles.waveformOuter}>
                           <WaveformDisplay
                             data={eegWindowsRef.current[idx] ?? []}
-                            color="#7656D8"
+                            height={58}
+                            color="#694bc9"
                             running={eegRunning}
                             revision={frameRevision}
                             scaleMax={isHardwareBrainBit ? brainBitScaleUv : 75}
@@ -928,14 +920,9 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                 <div className={styles.panelHeader}>
                   <Zap size={16} className={styles.emgColor} />
                   <h2 className={styles.panelTitle}>EMG — Muscle Signal Acquisition</h2>
-                  <Badge variant="emg" size="sm">
-                    {isHardwareSpikerBit
-                      ? (hardwareLive ? `1 Channel / ${spikerDiag.measuredHz.toFixed(1)} Hz BLE` : 'EMG idle')
-                      : '1 Channel / 500 Hz'}
-                  </Badge>
-                  <Badge variant={isHardwareSpikerBit ? (hardwareLive ? 'connected' : 'disconnected') : 'simulated'} size="sm">
-                    {isHardwareSpikerBit ? hardwareLabel : 'Synthetic'}
-                  </Badge>
+                  {isHardwareSpikerBit && <Badge variant={hardwareLive ? 'connected' : 'disconnected'} size="sm">
+                    {hardwareLive ? spikerDiag.measuredHz.toFixed(1) + ' Hz BLE' : 'Idle'}
+                  </Badge>}
                 </div>
 
                 {!activePlayback && !isHardwareSpikerBit && (
@@ -989,7 +976,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                       color="#119D91"
                       running={activePlayback ? playbackPlaying : streaming}
                       revision={frameRevision}
-                      height={92}
+                      height={160}
                       scaleMax={isHardwareSpikerBit ? 1023 : 90}
                       unitLabel={isHardwareSpikerBit ? '0–1023 Envelope (BLE)' : '±90 mV (Preview)'}
                       thresholdValue={
@@ -1023,6 +1010,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                       {(latestEmgSample.normalizedActivation * 100).toFixed(1)}%
                     </span>
                   </div>
+                  <details><summary>Advanced Diagnostics</summary>
                   <div className={styles.emgMetricsGrid}>
                     <div className={styles.emgMetricCell}>
                       <span>Raw Sample</span>
@@ -1054,6 +1042,7 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
                       </strong>
                     </div>
                   </div>
+                  </details>
                 </div>
 
                 )}
@@ -1086,7 +1075,6 @@ export default function SignalLabPage({ simulation }: { simulation?: 'eeg' | 'em
               onNotch60HzChange={setNotch60Hz}
               onToggleArmTest={handleToggleArmTest}
               onOpenCalibration={isHardwareSpikerBit ? () => navigate('/devices#station-connect') : handleOpenCalibration}
-              onToggleStream={toggleStream}
               onToggleRecording={handleToggleRecording}
               onSelectRecording={setSelectedRecordingId}
               onPlayRecording={handlePlayRecording}

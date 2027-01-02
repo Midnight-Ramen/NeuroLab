@@ -1,3 +1,5 @@
+UI-03 | Local type-check, lint, build, 104 unit and 36 audit cases passed. Chrome at 1366x768, 1600x900 and 1920x1080: 42 Code/Game/Simulator/navigation cases including private simulated NeuroJump plus 21 Signal Lab, montage and student workflows passed. Linux CI tracked on draft. See docs/ui03; integrated Spiker:bit physical check pending.
+
 RC2 runtime follow-up: 104 unit and 36 audit tests, type-check and lint
 passed. Initial isolated instructor mock: 15 passed. See head CI and draft
 PR for final browser and bench results. Integrated physical retest pending.

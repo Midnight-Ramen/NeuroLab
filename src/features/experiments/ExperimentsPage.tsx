@@ -55,7 +55,7 @@ const EXPERIMENTS: Experiment[] = [
     id: 'exp-eyes-open-closed',
     title: 'Eyes Open vs Eyes Closed (Occipital Alpha)',
     description:
-      'Planned guided comparison of posterior O1/O2 alpha power (8–12 Hz) with eyes open vs eyes closed. Deferred until live BrainBit EEG signal processing passes physical EEG-03 validation.',
+      'Planned guided comparison of posterior O1/O2 alpha power (8–12 Hz) with eyes open vs eyes closed. This activity is not yet available.',
     objectives: [
       'Prepare dry occipital O1/O2 electrode contact before acquisition',
       'Compare O1/O2 PSD and 8–12 Hz band power across eyes-open and eyes-closed blocks',
@@ -64,7 +64,7 @@ const EXPERIMENTS: Experiment[] = [
     difficulty: 'Beginner',
     duration: '25 min',
     signalType: 'eeg',
-    requiredInput: ['BrainBit Pro O1/O2 (Pending EEG-03 Signal Validation)'],
+    requiredInput: ['BrainBit Pro O1/O2'],
     requiredOutput: ['None'],
     simulationAvailable: false,
     available: false,
@@ -208,6 +208,49 @@ export default function ExperimentsPage() {
     if (match) setSelected(match)
   }, [requestedId])
 
+  function activity(exp: Experiment) {
+    return (
+      <button
+        key={exp.id}
+        type="button"
+        className={[
+          styles.activityCard,
+          selected?.id === exp.id ? styles.activitySelected : '',
+          !exp.available ? styles.activityPlanned : '',
+        ].join(' ')}
+        onClick={() => setSelected(exp)}
+        aria-pressed={selected?.id === exp.id}
+      >
+        <div className={styles.activityCardTop}>
+          <Badge
+            variant={exp.signalType === 'eeg' ? 'eeg' : exp.signalType === 'emg' ? 'emg' : 'default'}
+            size="sm"
+          >
+            {exp.signalType === 'eeg' ? 'EEG' : exp.signalType === 'emg' ? 'EMG' : 'EEG + EMG'}
+          </Badge>
+          {exp.available
+            ? <CheckCircle size={14} className={styles.availIcon} />
+            : <Lock size={14} className={styles.lockedIcon} />
+          }
+        </div>
+        <div className={styles.activityTitle}>{exp.title}</div>
+        <div className={styles.activityMeta}>
+          <span className={[
+            styles.difficultyBadge,
+            styles[`difficulty${exp.difficulty}`]
+          ].join(' ')}>
+            {exp.difficulty}
+          </span>
+          <span className={styles.duration}>
+            <Clock size={11} />
+            {exp.duration}
+          </span>
+        </div>
+        {!exp.available && <span className={styles.phaseBadge}>Coming soon</span>}
+      </button>
+    )
+  }
+
   const filtered = EXPERIMENTS.filter(e => {
     if (filter === 'available') return e.available
     if (filter === 'eeg') return e.signalType === 'eeg'
@@ -232,7 +275,10 @@ export default function ExperimentsPage() {
               key={f}
               type="button"
               className={[styles.filterBtn, filter === f ? styles.filterActive : ''].join(' ')}
-              onClick={() => setFilter(f)}
+              onClick={() => {
+                setFilter(f)
+                setSelected(EXPERIMENTS.find(e => e.available && (f === 'all' || f === 'available' || e.signalType === f)) ?? null)
+              }}
               aria-pressed={filter === f}
             >
               {f === 'all' ? 'All' :
@@ -246,46 +292,15 @@ export default function ExperimentsPage() {
 
       <div className={styles.layout}>
         <div className={styles.activityList}>
-          {filtered.map(exp => (
-            <button
-              key={exp.id}
-              type="button"
-              className={[
-                styles.activityCard,
-                selected?.id === exp.id ? styles.activitySelected : '',
-                !exp.available ? styles.activityPlanned : '',
-              ].join(' ')}
-              onClick={() => setSelected(exp)}
-              aria-pressed={selected?.id === exp.id}
-            >
-              <div className={styles.activityCardTop}>
-                <Badge
-                  variant={exp.signalType === 'eeg' ? 'eeg' : exp.signalType === 'emg' ? 'emg' : 'default'}
-                  size="sm"
-                >
-                  {exp.signalType === 'eeg' ? 'EEG' : exp.signalType === 'emg' ? 'EMG' : 'EEG + EMG'}
-                </Badge>
-                {exp.available
-                  ? <CheckCircle size={14} className={styles.availIcon} />
-                  : <Lock size={14} className={styles.lockedIcon} />
-                }
-              </div>
-              <div className={styles.activityTitle}>{exp.title}</div>
-              <div className={styles.activityMeta}>
-                <span className={[
-                  styles.difficultyBadge,
-                  styles[`difficulty${exp.difficulty}`]
-                ].join(' ')}>
-                  {exp.difficulty}
-                </span>
-                <span className={styles.duration}>
-                  <Clock size={11} />
-                  {exp.duration}
-                </span>
-              </div>
-              {!exp.available && <span className={styles.phaseBadge}>Coming soon</span>}
-            </button>
-          ))}
+          <h2 className={styles.sectionTitle}>Ready now</h2>
+          {filtered.filter(exp => exp.available).map(activity)}
+          {!filtered.some(exp => exp.available) && <p>No available activities for this filter.</p>}
+          {filtered.some(exp => !exp.available) && (
+            <details className={styles.upcoming} open={!!requestedId && !selected?.available}>
+              <summary>Upcoming activities ({filtered.filter(exp => !exp.available).length})</summary>
+              {filtered.filter(exp => !exp.available).map(activity)}
+            </details>
+          )}
         </div>
 
         <div className={styles.detailPanel}>

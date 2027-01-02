@@ -151,12 +151,10 @@ export function BrainBitPanel() {
             <Badge variant={connected ? 'connected' : 'disconnected'} size="sm">
               {connecting ? 'Connecting…' : connected ? 'Connected' : 'Not connected'}
             </Badge>
-            <Badge variant="eeg" size="sm">
-              {diag.montage === 'central-strap' ? 'Central Strap (C3/C4)' : 'Standard (T3/T4)'} · 250 Hz
-            </Badge>
+
           </div>
           <p className={styles.subtitle}>
-            Interactive 10-20 headset mapping, dry contact checks, individual waveforms, and local Welch bands. Zero uploads or saved recordings.
+            Instructor only. EEG stays on this laptop and is not recorded.
           </p>
         </div>
 
@@ -234,7 +232,7 @@ export function BrainBitPanel() {
         </div>
       )}
 
-      <div className={styles.statsRow}>
+      {connected && <div className={styles.statsRow}>
         <div className={styles.statCard}>
           <span className={styles.statLabel}>Device / Firmware</span>
           <span className={styles.statValue}>
@@ -260,7 +258,7 @@ export function BrainBitPanel() {
             {signalRuntime.brainBit.isFresh() ? 'Packets Fresh' : streaming ? 'Stale / Waiting' : 'Idle'} · {diag.overallQuality}
           </span>
         </div>
-      </div>
+      </div>}
 
       <HeadbandMontageDiagram diag={diag} />
 

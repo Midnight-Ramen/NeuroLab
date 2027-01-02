@@ -4,7 +4,6 @@ import {
   Download,
   Upload,
   Play,
-  Pause,
   CircleDot,
   Square,
   ShieldCheck,
@@ -46,7 +45,6 @@ interface SignalQualityPanelProps {
   onNotch60HzChange: (enabled: boolean) => void
   onToggleArmTest: () => void
   onOpenCalibration: () => void
-  onToggleStream: () => void
   onToggleRecording: () => void
   onSelectRecording: (id: string) => void
   onPlayRecording: (id: string) => void
@@ -80,7 +78,6 @@ export function SignalQualityPanel({
   onNotch60HzChange,
   onToggleArmTest,
   onOpenCalibration,
-  onToggleStream,
   onToggleRecording,
   onSelectRecording,
   onPlayRecording,
@@ -115,27 +112,11 @@ export function SignalQualityPanel({
     <div className={styles.sideStack}>
       <div className={styles.sideCard}>
         <div className={styles.subHeader}>
-          <h3 className={styles.subTitle}>Quality, Watchdog &amp; Artifacts</h3>
-          <Badge variant={isHardwareSource ? (isHardwareBrainBit ? 'eeg' : 'emg') : 'simulated'} size="sm">
-            {isHardwareSource ? hardwareDeviceName : isPlayback ? 'Playback' : 'Synthetic'}
-          </Badge>
+          <h3 className={styles.subTitle}>Signal status</h3>
+
         </div>
 
         <div className={styles.qualityStats}>
-          <div className={styles.statRow}>
-            <span>Sample rates</span>
-            <strong>
-              {isHardwareBrainBit
-                ? streaming
-                  ? 'EEG target 250 Hz'
-                  : 'No live EEG'
-                : isHardwareSource
-                  ? streaming
-                    ? 'EMG target 25 Hz'
-                    : 'No live EMG'
-                  : '250 Hz EEG / 500 Hz EMG'}
-            </strong>
-          </div>
           <div className={styles.statRow}>
             <span>Watchdog</span>
             <strong
@@ -157,14 +138,6 @@ export function SignalQualityPanel({
             </strong>
           </div>
           <div className={styles.statRow}>
-            <span>Artifact score</span>
-            <strong>
-              {isHardwareSource && !isHardwareBrainBit
-                ? 'Unavailable'
-                : `${Math.round(qualityReport.artifactScore * 100)}%`}
-            </strong>
-          </div>
-          <div className={styles.statRow}>
             <span>Safety output</span>
             <Badge
               variant={isStopped ? 'error' : isArmed ? 'connected' : 'disconnected'}
@@ -175,9 +148,34 @@ export function SignalQualityPanel({
           </div>
         </div>
 
+        <details className={styles.diagnostics}>
+          <summary>Advanced Diagnostics</summary>
+          <div className={styles.statRow}>
+            <span>Sample rates</span>
+            <strong>
+              {isHardwareBrainBit
+                ? streaming
+                  ? 'EEG target 250 Hz'
+                  : 'No live EEG'
+                : isHardwareSource
+                  ? streaming
+                    ? 'EMG target 25 Hz'
+                    : 'No live EMG'
+                  : '250 Hz EEG / 500 Hz EMG'}
+            </strong>
+          </div>
+          <div className={styles.statRow}>
+            <span>Artifact score</span>
+            <strong>
+              {isHardwareSource && !isHardwareBrainBit
+                ? 'Unavailable'
+                : `${Math.round(qualityReport.artifactScore * 100)}%`}
+            </strong>
+          </div>
+        </details>
         {!isHardwareSource && <>
         <label className={styles.sliderField}>
-          <span>Condition &amp; Artifact Simulation</span>
+          <span>Simulated interference</span>
           <select
             className={styles.sideSelect}
             aria-label="Artifact simulation mode"
@@ -200,11 +198,11 @@ export function SignalQualityPanel({
             onChange={e => onNotch60HzChange(e.target.checked)}
             disabled={isPlayback}
           />
-          <span>Apply 60 Hz IIR Notch Filter</span>
+          <span>Filter 60 Hz noise</span>
         </label>
 
         {!isHardwareSource && <label className={styles.sliderField}>
-          <span>Synthetic Noise Floor: {Math.round(noiseLevel * 100)}%</span>
+          <span>Background noise: {Math.round(noiseLevel * 100)}%</span>
           <input
             type="range"
             min="0"
@@ -230,15 +228,9 @@ export function SignalQualityPanel({
         )}
 
         <div className={styles.actionStack}>
-          {isPlayback ? (
+          {isPlayback && (
             <Button variant="primary" size="sm" fullWidth onClick={onReturnToLive}>
-              <Play size={14} />
-              Return to Live Stream
-            </Button>
-          ) : (
-            <Button variant="secondary" size="sm" fullWidth onClick={onToggleStream}>
-              {streaming ? <Pause size={14} /> : <Play size={14} />}
-              {isHardwareSource ? (streaming ? 'Stop Stream' : 'Open Devices') : streaming ? 'Pause Stream' : 'Resume Stream'}
+              <Play size={14} /> Return to Live Stream
             </Button>
           )}
           <Button
@@ -256,7 +248,7 @@ export function SignalQualityPanel({
 
       <div className={styles.sideCard}>
         <div className={styles.subHeader}>
-          <h3 className={styles.subTitle}>Calibration &amp; Recordings</h3>
+          <h3 className={styles.subTitle}>Calibration</h3>
           <Badge
             variant={eegCalibration || emgCalibration ? 'connected' : 'simulated'}
             size="sm"

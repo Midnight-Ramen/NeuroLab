@@ -1,3 +1,6 @@
+UI-03 | feat/ui-03-student-experience based on RC2 e2c4136. Codex releases UI implementation for review. See docs/ui03 for workspace changes, screenshots and limits. Type/lint/build, 104 unit, 36 audit and 63 focused Chrome cases passed locally. Check Linux push workflow before acceptance. Reproduce with npm ci, npm run build and npm run preview -- --host 127.0.0.1 --port 5173 (if free); use RC2_INTEGRATION.md for separate game services. Instructor confirms RC2 BrainBit connection, Signal Lab and STOP; integrated Spiker:bit retest deferred to Monday. No hardware acceptance inferred from UI tests.
+
+
 RC2 | feat/rc2-unified from bd5d9ca plus #21 and #22 via #23. See
 RC2_INTEGRATION.md for local instructions, checks and limitations. Codex
 releases implementation to Antigravity for independent review only once

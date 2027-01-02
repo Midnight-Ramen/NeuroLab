@@ -3,7 +3,7 @@
 .studio header { justify-content:space-between }
 .studio h1 { font-size:24px; margin:0 }
 .studio p,.studio footer,.controls output { font-size:14px }
-.stage { position:relative; background:#102827; color:white; height:clamp(205px,54vh,720px); overflow:hidden }
+.stage { position:relative; background:#102827; color:white; height:clamp(205px,49vh,720px); overflow:hidden }
 .stage iframe { border:0; width:100%; height:100%; display:block }
 .stage button { position:absolute; top:10px; right:10px }
 .controls,.settings { padding:12px 0; border-bottom:1px solid #d4dadb }
@@ -20,7 +20,7 @@
 .player:fullscreen { display:flex; flex-direction:column; background:#101d2a; color:white }
 .player:fullscreen .stage { height:auto; flex:1 }
 .player:fullscreen .controls { padding-inline:16px }
-.stage { border-radius:12px; background:#111b2b }
+.stage { border-radius:8px; background:#111b2b }
 .stage button { color:#172a39; z-index:2 }
 .controls output { font-variant-numeric:tabular-nums }
 .controls button:enabled:hover { background:#e5f5f1 }
@@ -40,3 +40,14 @@
 .studio select, .studio input, .studio button { border-radius:8px }
 .controls button:first-of-type:enabled { color:white; background:#6040cc; border-color:#6040cc }
 .controls button:first-of-type:enabled:hover { background:#4c2ab5 }
+.studio header { display:grid; grid-template-columns:repeat(3,1fr) }
+.studio header button { display:flex; align-items:center; gap:14px; padding:10px 16px; color:#282947; font-weight:650; border-color:#dfe3ef }
+.studio header svg { color:#5b43c1; background:#edeaff; padding:7px; width:42px; height:42px; border-radius:8px }
+.studio header button:nth-child(2) svg { background:#e0f2ff; color:#1064ab }
+.studio header button:last-child svg { background:#dff7ef; color:#007363 }
+.studio header button:hover { background:#faf9ff; border-color:#b8b0e4 }
+.studio header button[aria-pressed=true] { background:#f6f4ff; border-color:#6444ca; box-shadow: inset 0 0 0 1px #6444ca }
+.settings { align-items:end; border:0; padding-bottom:4px }
+.settings label { font-weight:550 }
+.studio select,.studio input,.controls button { border-color:#cbd0e4 }
+@media(max-width:700px){.studio header button{flex-direction:column;gap:5px;padding:6px;font-size:13px}}

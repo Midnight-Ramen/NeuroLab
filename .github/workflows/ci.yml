@@ -41,7 +41,7 @@ jobs:
       - name: Dependency security audit
         run: npm audit --audit-level=moderate
       - name: Isolated instructor virtual outputs and Signal Lab (mock BLE)
-        if: github.ref == 'refs/heads/codex/instructor-emg-readonly' || github.ref == 'refs/heads/feat/rc2-unified'
+        if: github.ref == 'refs/heads/codex/instructor-emg-readonly' || github.ref == 'refs/heads/feat/rc2-unified' || github.ref == 'refs/heads/feat/ui-03-student-experience'
         env:
           VITE_INSTRUCTOR_EMG: '1'
         run: |
