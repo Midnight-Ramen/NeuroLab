@@ -48,7 +48,7 @@ test('playback and its pause state survive route navigation', async ({ page }) =
 })
 
 test('sustained Combined acquisition and navigation stay bounded with no data uploads or browser errors', async ({ page, context }, testInfo) => {
-  test.skip(testInfo.project.name !== 'chrome-1366', 'One sustained measurement; functional checks cover all three viewports.')
+  test.skip(!process.env.RC2_ALL_VIEWPORTS && testInfo.project.name !== 'chrome-1366', 'One sustained measurement; functional checks cover all three viewports.')
   test.setTimeout(110_000)
   const external: string[] = [], errors: string[] = []
   page.on('request', request => {

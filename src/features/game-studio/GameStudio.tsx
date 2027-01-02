@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { Maximize, RotateCcw } from 'lucide-react'
 import { games } from '@/services/games/protocol'
 import { GameSession } from '@/services/games/GameSession'
+import { liveGameEnabled, liveGameValue } from '@/services/games/EmgPreflight'
 import { readFeature, type Mapping, type Source } from '@/services/games/InputMapper'
 import { signalRuntime } from '@/services/signals/SignalRuntime'
 import { signalSessionService } from '@/services/signals/SignalSessionService'
@@ -53,18 +54,25 @@ export default function GameStudio() {
     return () => { window.removeEventListener('blur',blur); manager.current?.dispose(); manager.current = null }
   },[])
   const t = signalSessionService.getTelemetry(), source = mapping.source, state = active?.state ?? 'connecting'
-  const available = readFeature(t,mapping,false) !== null
+  const available = mapping.live ? neuro && liveGameValue() !== null : readFeature(t,mapping,false) !== null
   const invalid = !(mapping.low >= 0 && mapping.high <= 1 && mapping.low < mapping.high)
   const params = new URLSearchParams({ host: location.origin, session, game: game.id, release: game.release })
   return <section className={styles.studio}>
     <header><h1>Game Studio</h1><label>Game library <select value={game.id} onChange={e => {
-      reconnect(); setGame(games.find(g => g.id === e.target.value)!); setMapping(m => ({ ...m,action:'speed' }))
+      const next = games.find(g => g.id === e.target.value)!
+      reconnect(); setGame(next)
+      setMapping(m => ({ ...m, live:false, action:next.id === 'neurojump' ? 'jump' : 'speed',
+        ...(next.id === 'neurojump' && m.source === 'emg' ? { low: .2, high: .35 } : {}) }))
     }}>{games.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}</select></label></header>
-    <p>{source !== 'keyboard' && t.sourceKind === 'hardware'
+    <p>{mapping.live ? 'Authenticated Spiker:bit only. Calibrate and set thresholds in Devices. Relax before each jump.' : source !== 'keyboard' && t.sourceKind === 'hardware'
       ? 'Live signals stay out of games. Choose Keyboard or switch to Simulation in Devices.'
       : neuro && mapping.action === 'jump'
       ? source === 'keyboard' ? 'Press Space to jump. Release before the next jump.'
-        : 'Relax, then flex to jump. Calibrate in Signal Lab.'
+        : source === 'eeg' ? 'Simulated EEG: cross the activation threshold after returning below release.'
+        : invalid ? 'Set release below activation.'
+        : state !== 'playing' ? 'Start at Rest. Choose Flex to jump, then Rest before the next jump.'
+        : !available ? 'Waiting for simulated EMG.'
+        : (active?.value ?? 0) <= mapping.low ? 'At rest. Choose Flex to jump.' : 'Choose Rest before the next jump.'
       : game.objective}</p>
     <div className={styles.player} ref={viewport} tabIndex={-1}>
     <div className={styles.stage}>
@@ -75,10 +83,11 @@ export default function GameStudio() {
           if (manager.current) { manager.current.dispose(); return }
           manager.current = new GameSession(e.currentTarget,game,mapping,origin,session,refresh); refresh()
         }} /> : <p>Local reference games are unavailable on this origin.</p>}
-      {neuro && state !== 'playing' && <div className={styles.curtain}>
-        <strong>{state === 'connecting' ? 'Loading NeuroJump' : state === 'closed' ? 'Connection closed' :
+      {local && neuro && state !== 'playing' && <div className={styles.curtain}>
+        <strong>{state === 'connecting' ? (error ? 'NeuroJump unavailable' : 'Loading NeuroJump') : state === 'closed' ? 'Connection closed' :
           state === 'paused' ? 'Paused' : active?.phase === 'completed' ? 'Level complete' : 'NeuroJump'}</strong>
-        <span>{state === 'connecting' || state === 'closed' ? 'Local game server on port 4175' :
+        <span>{state === 'closed' || (state === 'connecting' && error) ? 'No active session on port 4175' :
+          state === 'connecting' ? 'Waiting for the local game' :
           available ? (state === 'paused' ? 'Resume when ready' : 'Choose a level and press Start') : 'Waiting for available input'}</span>
       </div>}
       <button title="Fullscreen"  aria-label="Fullscreen" onClick={() => {
@@ -105,9 +114,10 @@ export default function GameStudio() {
     </div>
     </div>
     <div className={styles.settings}>
-      <label>Input source<select value={source} onChange={e => configure({source:e.target.value as Source})}>
+      <label>Input source<select value={mapping.live ? 'live' : source} onChange={e => configure(e.target.value === 'live' ? {source:'emg', live:true, action:'jump'} : {source:e.target.value as Source, live:false})}>
+        {neuro && liveGameEnabled() && <option value="live">Spiker:bit muscle control</option>}
         <option value="emg">Muscle activity (EMG)</option><option value="eeg">Brain waves (EEG)</option><option value="keyboard">Keyboard</option></select></label>
-      {neuro && source === 'emg' && <label>Simulated EMG<select aria-label="Simulated EMG" value={pattern} onChange={e => {
+      {neuro && !mapping.live && source === 'emg' && <label>Simulated EMG<select aria-label="Simulated EMG" value={pattern} onChange={e => {
         const preset = e.target.value as typeof pattern
         setPattern(preset)
         signalRuntime.emg.updateConfig({preset})
@@ -117,15 +127,17 @@ export default function GameStudio() {
         <option value="strong">Flex</option><option value="intermittent">Burst cycle</option>
       </select></label>}
       {source === 'eeg' && <label>Band<select value={mapping.band} onChange={e => configure({band:e.target.value})}>{['delta','theta','alpha','beta','gamma'].map(b => <option key={b}>{b}</option>)}</select></label>}
-      <label>Action<select aria-label="Action" value={mapping.action} onChange={e => configure({action:e.target.value as Mapping['action']})}>
+      <label>Action<select aria-label="Action" disabled={mapping.live} value={mapping.action} onChange={e => configure({action:e.target.value as Mapping['action']})}>
         <option value="speed">Proportional speed</option>{game.capabilities.some(c => c === 'jump') && <option value="jump">Threshold pulse</option>}</select></label>
-      {mapping.action === 'jump' && (['low','high'] as const).map(k => <label key={k}>{k === 'low' ? 'Release' : 'Activation'} threshold
-        <input type="number" min="0" max="1" step=".05" value={Number.isFinite(mapping[k]) ? mapping[k] : ''} onChange={e => configure({[k]:e.target.valueAsNumber})}/></label>)}
+      {!mapping.live && mapping.action === 'jump' && (['low','high'] as const).map(k => <label key={k}>{k === 'low' ? 'Release' : 'Activation'} threshold (%)
+        <input type="number" min="0" max="100" step="1" value={Number.isFinite(mapping[k]) ? Math.round(mapping[k]*100) : ''} onChange={e => configure({[k]:e.target.valueAsNumber/100})}/></label>)}
+      {neuro && !mapping.live && source === 'emg' && mapping.action === 'jump' &&
+        <button title="Restore 20% release and 35% activation" aria-label="Reset practice thresholds" onClick={() => configure({low:.2, high:.35})}><RotateCcw size={16}/></button>}
       {source === 'keyboard' && <button onKeyDown={e => { if (active && [' ','Enter'].includes(e.key)) { e.preventDefault(); if (!e.repeat) active.press(true) } }}
         onKeyUp={() => { active?.press(false) }} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); active?.press(true) }}
         onLostPointerCapture={() => { active?.press(false) }} onBlur={() => { active?.press(false) }}>Hold for activation</button>}
-      {invalid && <span role="alert">Choose 0 &le; release &lt; activation &le; 1.</span>}
-      <label>Live activation {Math.round((active?.value ?? 0)*100)}%<meter min="0" max="1" value={active?.value ?? 0}/></label>
+      {invalid && !mapping.live && <span role="alert">Choose 0% &le; release &lt; activation &le; 100%.</span>}
+      <label>{mapping.live ? 'Live activation' : source === 'keyboard' ? 'Key activation' : 'Simulated activation'} {Math.round((active?.value ?? 0)*100)}%<meter min="0" max="1" value={active?.value ?? 0}/></label>
     </div>
     <footer>{source === 'keyboard' ? 'Keyboard' : (t.isSimulated ? 'Simulated' : 'Hardware')+' · '+t.streamQuality[source]} · {available ? 'Available' : 'Unavailable'} · {source === 'keyboard' ? 'No calibration required' : t.calibration[source] && (source === 'emg' || mapping.band === 'alpha') ? 'Calibrated' : 'Default scaling'} <details><summary>Game details</summary>API {active?.api || 'pending'} / Release {game.release}</details></footer>
   </section>

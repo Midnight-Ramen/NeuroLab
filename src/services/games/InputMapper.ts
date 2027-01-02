@@ -1,12 +1,14 @@
 import type { SignalTelemetrySnapshot } from '@/services/signals/SignalSessionService'
 import { unit } from './protocol'
+import { signalRuntime } from '../signals/SignalRuntime'
 import { normalizeWithCalibration } from '@/services/signals/SignalProcessing'
 
 export type Source = 'keyboard' | 'eeg' | 'emg'
-export interface Mapping { source: Source; band: string; action: 'speed' | 'jump'; high: number; low: number }
+export interface Mapping { source: Source; live?: boolean; band: string; action: 'speed' | 'jump'; high: number; low: number }
 export function readFeature(t: SignalTelemetrySnapshot, m: Mapping, key: boolean, now = Date.now()) {
-  if (t.safety.stopLatch || !unit(m.low) || !unit(m.high) || m.low >= m.high) return null
+  if (m.live || t.safety.stopLatch || !unit(m.low) || !unit(m.high) || m.low >= m.high) return null
   if (m.source === 'keyboard') return Number(key)
+  if (signalRuntime.getEegSource() !== 'synthetic' || signalRuntime.getEmgSource() !== 'synthetic') return null
   if (!t.isSimulated || t.sourceKind !== 'synthetic') return null
   const s = m.source
   const stamp = (s === 'emg' ? t.emg.sample : t.eeg)?.timestamp

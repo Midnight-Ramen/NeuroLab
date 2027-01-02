@@ -1,3 +1,10 @@
+RC2 runtime follow-up: 104 unit and 36 audit tests, type-check and lint
+passed. Initial isolated instructor mock: 15 passed. See head CI and draft
+PR for final browser and bench results. Integrated physical retest pending.
+
+RC2 WIP: npm ci, audit (zero), type-check, lint, 103 unit, 36 independent
+unit, build and HEX/SDK comparisons passed. Browser and CI checks pending.
+
 # EEG-03 Final Functional Acceptance (`GREEN` for RC2 Integration) | 2027-01-01
 
 - **Verified Code Checkpoint:** `74238a422382bd7697d4b2034682d1b086e889ed` on `feat/eeg-02-brainbit-integration` (`EEG03_FINAL_PHYSICAL_ACCEPTANCE.md`). Docs checkpoints leave code identical.
@@ -10,9 +17,66 @@
 - **Physical Round 3 Acquisition (`BRAINBIT-01` on `http://localhost:5190/`, `YELLOW` — Partial):** Observed all 8 channels valid (`Fp1 109 kΩ`, `Fp2 72 kΩ`, `T3 675 kΩ`, `T4 298 kΩ`, `T5 168 kΩ`, `T6 186 kΩ`, `O1 531 kΩ`, `O2 358 kΩ`), sustained `254 Hz`, accurate `BrainBit (Live EEG)` header, `O2` spectral identity match, live Signal Lab continuity, and disabled recording/export after adjusting headset fit & clearing obstructing dry foam pads. **Still Pending Physical Observation:** intentional blink response, Eyes-Open vs. Eyes-Closed `O1`/`O2` alpha reactivity test, live `60 Hz` notch toggle, and post-fit STOP/Disconnect/Reconnect (`EEG03_FINAL_PHYSICAL_ACCEPTANCE.md`).
 - **PR #21 (`feat/sec-01-eeg-review` @ `a96c53b`) Independent Compatibility Review (`PASSED`):** Disposable checkout against `74238a4` verified `SDK_LOCK_EQUAL=true` (`@neurosdk2/websdk@1.0.1`), clean `npm ci`, `npm audit` = `0` vulnerabilities, `type-check` (`0`), `lint` (`0`), Vitest `89/89`, Phase 2 audit unit `36/36` (`D01–D04` exact), `vite build` (`1696` modules), and Clean Linux CI ([53244310545](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/53244310545/job/164886604414)). Port `5190` preview & SDK redistribution gate preserved pending Codex coordination.
 
+SEC-01 | 74238a4 isolated candidate: clean npm ci audit 6 to 0. Type-check,
+lint, 89 unit tests, build and audit unit suite passed. SDK lock entry deep
+equality passed. Browser suites delegated to Linux CI. No physical retest,
+production acceptance, merge or deployment. PR 20 Linux run 53242953991 green.
+
 # EEG-01A | 2026-12-14
 
 Hardware owner reports three eight-channel units received. No physical tests attempted. Windows type-check and 82/82 baseline unit tests passed; four registry artifacts verified against SHA-512 and inspected statically. Documentation only. Full tests delegated to branch CI. [Compatibility and open gates](EEG01A_COMPATIBILITY.md)
+
+RC2 HOLD | Linux 53244310545 and 53244504709 successful, each 18 steps
+passed and one instructor-only mock step skipped. Firmware diff empty on
+both heads. Read-only conflict inventory in RC2_READINESS.md. No unified
+tests/build, physical tests or independent review performed on this docs branch.
+
+Simulated practice: npm ci zero findings, type-check, lint, unit and build
+passed. 24 focused Chrome tests across three sizes passed. Private loopback
+NeuroJump at 1366: synthetic rest, jump, held flex (one jump), STOP paused.
+Not physical acceptance. Full workflow suites delegated to Linux CI.
+
+Synthetic only: 93 unit, 6 public browser, 3 private bench and 1 mock disconnect passed. No live acceptance.
+
+# GAME-03 local bench (WIP)
+
+93 unit tests passed. Real private NeuroJump acknowledged a keyboard jump and
+a separate jump using simulated authenticated BLE packets. Both Chrome bench
+cases passed including OPEN rejection, dropout, manual Resume and STOP.
+Not physical EMG acceptance. See GAME03_BENCH.md.
+
+# GAME-03 preparation (WIP)
+
+Antigravity reported four timeouts with parallel browser workers. On Windows Chrome,
+the six game cases passed serially (37.4 s); with the sustained Combined workload,
+seven passed (1.1 min). All three laptop sizes passed. Navigation-to-load and subsequent
+ready-check timings were logged separately: ready checks 143-317 ms isolated and
+174-264 ms concurrent. Frame p95 was 16.8-16.9 ms. This does not establish the original
+cause or rule out environment-specific startup failures. No acceptance timeout or
+750 ms watchdog change. Reproduce concurrency with playwright.game-load.config.ts.
+Physical CODE-01 continuity, flicker and cancellation remain pending owner observations.
+
+# CODE-01 | 2026-12-15
+
+Hardware owner verified Signal Lab continuity and observed both individual live
+Blockly starters responding. Combined toolbox servo edit awaits physical retest.
+
+[Linux CI](https://github.com/Midnight-Ramen/NeuroLab/actions/runs/49592298433) passed at fc0ba2f.
+Isolated instructor build and five Chrome 1366 checks passed locally (mock BLE),
+including calibrated 50% to 90 degrees, single picker/start, stale reset and no auto-resume.
+No physical Code Studio results claimed. See [hardware record](RC1_HARDWARE_RECORD.md).
+
+Starter fix after 8df6c12: initial dev checks hit a retired port and a transient initialization error; corrected. Build and lint passed. All 12 Code Studio Chrome checks passed across three sizes, including draft recovery, dialog-free switches and alpha response. Switching also passed on 5190. Five baseline interpreter tests passed. Full suite delegated to branch CI.
+
+Local Windows Chrome: [report and three synthetic screenshots](docs/code01/README.md).
+Type-check, lint, 87 unit tests, production build and npm audit (0 vulnerabilities)
+passed. An alternate-origin test was interrupted because the game mock requires
+4173. Standard Playwright on 4173: 70 passed, 2 intentional skips (the sustained
+test runs only at 1366). Independent review prompted undo/redo cancellation and
+pending file read invalidation. ProjectStorage validates before writing.
+Targeted rerun: 21/21 passed across all three sizes, covering review fixes and mock calibrated Spiker:bit handoff,
+staleness and recovery. No physical Code Studio validation or release approval.
+Independent audit suites run in branch CI, not locally for this checkpoint.
 
 # Instructor EMG bench | 2026-12-14
 

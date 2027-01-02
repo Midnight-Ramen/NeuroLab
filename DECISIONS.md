@@ -1,6 +1,51 @@
+RC2: enforce the single selected hardware source across route changes.
+Use existing allowed loopback 4173, not the active EEG preview. Earlier
+planning holds below are historical; licensing and safety gates remain.
+
+SEC-01: adapt PR 20 to EEG-03, which has no Blockly. Pin jsdom 31.3.0 and
+resolve compatible transitive patches. Preserve @neurosdk2/websdk 1.0.1.
+
 # EEG-01A | 2026-12-14
 
 Stop before EEG-01B. A scanner name or eight-value decoder does not establish the exact Headband Pro model. Do not substitute four-channel Headband, Flex Pro or native SDK APIs. [Compatibility and open gates](EEG01A_COMPATIBILITY.md)
+
+RC2: plan only on feat/rc2-readiness. After physical acceptance use the
+accepted EEG line and reviewed SEC-01 changes, then studio delta once.
+No branch replacement. See RC2_READINESS.md for conflict policy.
+
+Show practice thresholds in percent; retain fractional mapper and live
+ownership. Synthetic presets reuse the slider. SEC-01 via PR 20 (652b346).
+
+Use threshold jumps by default in NeuroJump, with separate synthetic EMG
+defaults. Preserve Devices thresholds for live signals. No private assets in CI.
+
+# GAME-03 instructor bench
+
+Explicit opt-in loopback build only. Authenticated EMG uses provider thresholds
+and requires 100 ms sampled release before a jump. No raw fallback, game
+recording, physical outputs or new BLE connection. OPEN remains excluded.
+Code Studio display smoothing is downstream of execution and safety.
+
+# GAME-03 preparation
+
+Leave the host and private game unchanged. Test a read-only preflight separately:
+authenticated hardware, current calibration and sample identity, provider hysteresis,
+manual resume and a new release before jumping. Only normalized controls may leave it.
+OPEN is rejected even on loopback for games. No private assets or hardware commands.
+
+# CODE-01 | 2026-12-15
+
+GAME-03 remains blocked. [Antigravity review](https://github.com/Midnight-Ramen/NeuroLab/blob/2585a078b8340d84fd73a3e706bfa962df11ec1d/GAME_STUDIO_FINAL_ACCEPTANCE.md)
+excludes OPEN firmware and requires authenticated hardware validation. Obtain explicit
+review alignment on an isolated instructor exception or use validated authenticated
+firmware. Do not weaken the standard host gate. After physical CODE-01 validation,
+use a separate branch, existing SignalRuntime calibration and game protocol only.
+Only normalized controls, never samples, calibration or identifiers; no second BLE
+connection. Preserve explicit resume, STOP, freshness, leases and synthetic/keyboard modes.
+
+Retain per-starter drafts in memory, not persistent storage. Only continue a running synthetic preview into an unedited starter. Never start live input automatically. Alpha motor adjusts synthetic alpha gain and restores the previous setting on exit.
+
+Use the official Blockly editor and an allowlisted, cooperative interpreter, not generated JavaScript. Keep the existing local project key with a versioned JSON payload. Read SignalRuntime only for program input; virtual output state never dispatches hardware commands. [Details and limits](docs/code01/README.md).
 
 # Instructor EMG bench | 2026-12-14
 

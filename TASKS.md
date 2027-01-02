@@ -1,3 +1,8 @@
+RC2 | Antigravity independent review next after combined checks. See
+RC2_INTEGRATION.md. No live student, main or deployment permission.
+
+RC2 WIP | Codex owns feat/rc2-unified. EEG-03 accepted; SEC-01 #21 green. Historical notes below.
+
 # EEG-03 Complete & Ownership Released for RC2 | 2027-01-01
 
 - **`EEG-03` (`feat/eeg-02-brainbit-integration`, code `74238a4`, Active Owner: `Released / None`):** Functional & qualitative physical acceptance **COMPLETE** (`8/8` contacts `72–675 kΩ`, `254 Hz` stream, `BrainBit (Live EEG)` header, `O2` spectral identity match, Signal Lab continuity, disabled Record/Export, **latest-build `STOP`, `Disconnect`, and `Reconnect` confirmed**, qualitative Eyes-Open vs. Eyes-Closed signal reaction). Further quantitative alpha/spectral validation deferred to future educational experiments (`EEG03_FINAL_PHYSICAL_ACCEPTANCE.md`).
@@ -10,9 +15,41 @@
 - **`SEC-01` / PR #21 (`Codex` `feat/sec-01-eeg-review` @ `a96c53b`):** Antigravity independent compatibility review **COMPLETE (`APPROVED`)** in disposable checkout (`PR21_INTEGRATION_READINESS_REVIEW.md`). Hold adoption until port `5190` physical wrap-up completes and Codex coordinates RC2 integration.
 - **Educational Readiness Proposal (`Antigravity`):** Drafted specification for first 3 guided student experiments in `EEG03_GUIDED_EXPERIMENTS_PROPOSAL.md` (deferred — zero implementation changes).
 
+Codex released feat/sec-01-eeg-review. Antigravity review requested after
+physical testing. Do not switch the active bench or replace its lockfile.
+
 # EEG-01A | 2026-12-14
 
 EEG-01A investigation complete; EEG-01B blocked. Codex released ownership on feat/eeg-01-brainbit-integration from be2f38f12715a7cfa4840e54f96a2272bc9e1189. [Report and vendor request](EEG01A_COMPATIBILITY.md). Await official product mapping, browser lifecycle and terms before diagnostic work. No SDK, firmware, dependencies, UI or dev server changes. See ACCEPTANCE.md for checks. No hardware test, merge or deploy.
+
+Codex released feat/rc2-readiness documentation. #21 and #22 Linux green.
+Await Antigravity's EEG-03 physical acceptance and independent review. No assembly.
+
+Codex released feat/sim-studio-practice. Pending independent review and CI.
+
+Codex released feat/game-acceptance follow-up. Synthetic only: 93 unit, 6 public browser, 3 private bench and 1 mock disconnect passed. No live acceptance.
+
+# GAME-03 instructor test
+
+Codex implementation released for independent review. Owner: verify Windows
+bond and authenticated physical jumps, STOP/disconnect and recovery. Antigravity
+retains BrainBit. No classroom release. See GAME03_BENCH.md.
+
+# GAME-03 preparation | 2026-12-15
+
+Codex preparation checkpoint available for review; live game integration remains blocked.
+Hardware owner: complete CODE-01 physical checklist. Antigravity: independent review
+of timeout evidence and authenticated-device gate when available; BrainBit ownership unchanged.
+
+# CODE-01 | 2026-12-15
+
+Codex released CODE-01 bench preparation on feat/code-01-blockly-studio. Physical checklist pending.
+After validation, reconcile Antigravity's 2585a07 exclusions before branching for GAME-03.
+
+Starter switching fix complete on `feat/code-01-blockly-studio` from 8df6c12. Codex ownership released.
+Editor, local projects, bounded runtime, synthetic starters and virtual preview implemented.
+Linux CI passed for fc0ba2f. Draft review and instructor validation pending.
+BrainBit investigation preserved at 2d515c5; no SDK or physical output work.
 
 # Instructor EMG bench | 2026-12-14
 

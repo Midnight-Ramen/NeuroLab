@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { GameSession } from '@/services/games/GameSession'
 import { games } from '@/services/games/protocol'
+import { readFrame } from '@/services/programming/Frame'
 import { signalSessionService as signals } from '@/services/signals/SignalSessionService'
 import { signalRuntime } from '@/services/signals/SignalRuntime'
 import { safetyManager } from '@/services/safety/SafetyManager'
@@ -21,6 +22,14 @@ function setup(){
   session.play(); expect(session.state).toBe('playing')
   return {send,frame,subscribe}
 }
+it('rejects cached studio samples immediately on BrainBit selection',()=>{
+  setup()
+  expect(readFrame(false)).not.toBeNull()
+  vi.spyOn(signalRuntime, 'getEegSource').mockReturnValue('brainbit')
+  expect(readFrame(false)).toBeNull()
+  vi.advanceTimersByTime(150)
+  expect(session.state).toBe('paused')
+})
 it('expires on the local clock without new messages and tears down exactly once',()=>{
   const {send,subscribe}=setup()
   vi.advanceTimersByTime(800)

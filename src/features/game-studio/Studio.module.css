@@ -28,7 +28,7 @@
 .controls .stop:enabled:hover { background:#871629 }
 .score { margin-left:auto; font-size:13px; font-variant-numeric:tabular-nums }
 .curtain { position:absolute; inset:0; display:grid; place-content:center; gap:8px; text-align:center; color:white; background:linear-gradient(90deg,#07193342,#071933ad,#07193342); pointer-events:none }
-.curtain strong { font-size:clamp(24px,3vw,44px); letter-spacing:-.035em }
+.curtain strong { font-size:2rem; letter-spacing:0 }
 .curtain span { font-size:15px }
 .settings meter { width:100%; height:22px; accent-color:#0a8074 }
 .studio footer { line-height:1.5 }

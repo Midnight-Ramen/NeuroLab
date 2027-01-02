@@ -1,5 +1,10 @@
 # NeuroLab Development Roadmap
 
+Current priority: RC2 unified software and independent acceptance. EEG-03
+functional acceptance released the [planning hold](RC2_READINESS.md).
+Retain [classroom privacy restrictions](CLASSROOM_PRIVACY.md); no release
+or deployment approval. Historical phase table follows.
+
 | Phase | Branch | Deliverable | Status |
 |---|---|---|---|
 | 0 | `feat/phase-01-foundation` | Architecture audit and repository foundation | ✅ Complete |
