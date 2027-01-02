@@ -61,6 +61,15 @@ export default function Preview({
           onChange={(e) => alphaMode ? setAlphaGain(+e.target.value / 50) : setLevel(+e.target.value)}
         />
       )}
+      {!live && !alphaMode && (
+        <div role="group" aria-label="Simulated contraction" className={s.presets}>
+          {(['Rest', 'Half', 'Flex'] as const).map((label, i) => (
+            <button key={label} aria-pressed={level === i * 50} onClick={() => setLevel(i * 50)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className={s.panel}>
         <div className={s.values}>
           <b>LED</b>

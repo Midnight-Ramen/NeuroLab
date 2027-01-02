@@ -203,6 +203,22 @@
   border-radius: 50%;
   background: #c9cedb;
 }
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.presets button {
+  cursor: pointer;
+  color: #08625d;
+  background: white;
+  border: 1px solid #b4ceca;
+  border-radius: 4px;
+  padding: 6px 2px;
+}
+.presets button:hover { background: #e1f7f3; }
+.presets button[aria-pressed="true"] { background: #096861; color: white; }
+.presets button:focus-visible { outline: 2px solid #6746ce; }
 .preview input {
   accent-color: #08847d;
   width: 100%;

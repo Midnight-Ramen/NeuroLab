@@ -1,3 +1,8 @@
+Simulated practice: npm ci zero findings, type-check, lint, unit and build
+passed. 24 focused Chrome tests across three sizes passed. Private loopback
+NeuroJump at 1366: synthetic rest, jump, held flex (one jump), STOP paused.
+Not physical acceptance. Full workflow suites delegated to Linux CI.
+
 Synthetic only: 93 unit, 6 public browser, 3 private bench and 1 mock disconnect passed. No live acceptance.
 
 # GAME-03 local bench (WIP)

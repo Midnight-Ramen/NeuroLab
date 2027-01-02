@@ -1,3 +1,6 @@
+Show practice thresholds in percent; retain fractional mapper and live
+ownership. Synthetic presets reuse the slider. SEC-01 via PR 20 (652b346).
+
 Use threshold jumps by default in NeuroJump, with separate synthetic EMG
 defaults. Preserve Devices thresholds for live signals. No private assets in CI.
 
