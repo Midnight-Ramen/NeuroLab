@@ -1,3 +1,9 @@
+Classroom reassessment supersedes EMG-02D priority. Defer authorization
+infrastructure and fixed pairing; no change to acceptance gates. See
+CLASSROOM_PRIVACY.md. Blockly 12 pins jsdom 26 and affected parse5;
+use Blockly 13.5.1 with supported jsdom 31.3.0 and parse5 8.1.1 instead
+of forcing a parser override or reducing the audit threshold.
+
 EMG-02D: evaluate RFC 9203 first, not a custom protocol. No design approval.
 Require trusted per-session checkout; a board press alone cannot select a peer.
 Board fit and supported browser transport remain open. Preserve game gates.

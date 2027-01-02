@@ -1,3 +1,7 @@
+Codex released feat/classroom-privacy-deps. Local audit remediation and
+classroom review complete. Pending: Linux CI, independent review, coordinate
+dependency adoption, school answers in CLASSROOM_PRIVACY.md. Simulation first.
+
 Codex released feat/emg-02d-feasibility research. Review EMG02D_FEASIBILITY.md
 before any prototype. Independent security validation required before physiology.
 

@@ -1,3 +1,11 @@
+Codex released feat/classroom-privacy-deps from 13bbbd0. See ROADMAP.md
+and CLASSROOM_PRIVACY.md before earlier research. No new live permission.
+Manifest, lockfile, Blockly notices, docs/code01 and browser assertion
+updated; see ACCEPTANCE.md for results. Node 24: npm ci then npm run dev
+for simulation. Next: check branch CI and independent review, coordinate
+dependency adoption without modifying other owners' branches. Ask school
+about permitted use and radio privacy before considering any student pilot.
+
 EMG-02D | feat/emg-02d-feasibility from e4ace3c | Codex released research.
 EMG02D_FEASIBILITY.md and four coordination docs only. Next: owner and school
 security review trust model; no counter implementation or EMG approval.
