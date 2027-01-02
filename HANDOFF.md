@@ -1,3 +1,9 @@
+# EXP-01 | Guided Neuroscience Experiments Ready for Review | 2027-01-02
+
+- **Branch:** `feat/exp-01-guided-experiments` (from verified RC2 `e2c4136af3c1d7b70561e24193dea9743b5044fe`). Ownership on `src/features/experiments/` ready for independent/Codex integration; Codex retains ownership of shared app styling and layout.
+- **Implemented (Simulated + Live Source-Ready):** (1) `Exploring Alpha Waves` (`O1`/`O2`, timed stages, relative `%` + absolute `µV²`, repeated-trial SVG comparison chart, `Inconclusive` quality gate, zero attention/intelligence/relaxation claims), (2) `Blinks and Electrical Artifacts` (`Fp1`/`Fp2` vs `O1` `3.0 s` traces, Stillness/Blinking/Movement+Noise, contact quality & `60 Hz` notch toggle), (3) `Brain vs. Muscle` (side-by-side EEG/EMG contrast, synthetic practice + gated read-only instructor Spiker:bit mode, safe Virtual LED/Servo hold challenge with `STOP` halt). Every experiment ends with an ungraded local reflection check and stores measurements temporarily in memory only.
+- **Checks Passed:** `type-check` (`0`), `lint` (`0`), Vitest `19/19` files (`109/109`, including 5 new tests in `experiments-guided.test.ts`), Phase 2 audit unit `36/36` (`D01–D04`), `vite build` (`1719` modules), `npm audit` = `0` vulnerabilities, Playwright `36/36` across `1366/1600/1920` on isolated port `5193` + verified screenshots under `docs/exp01/`. Preserved gates: SDK redistribution, no hardware persistence, no physical output arming, no merge/deploy. See [EXP01_VERIFICATION.md](EXP01_VERIFICATION.md).
+
 RC2 | feat/rc2-unified from bd5d9ca plus #21 and #22 via #23. See
 RC2_INTEGRATION.md for local instructions, checks and limitations. Codex
 releases implementation to Antigravity for independent review only once

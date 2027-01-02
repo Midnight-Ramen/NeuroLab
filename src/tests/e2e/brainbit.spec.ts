@@ -80,18 +80,16 @@ test.describe('EEG-02 BrainBit Headband Pro Devices & Signal Lab Integration', (
     )
     expect(hasHorizontalOverflow).toBe(false)
 
-    // Experiments shows Eyes Open vs Eyes Closed planned card cleanly deferred until physical EEG-03 validation
+    // Experiments shows the unlocked EXP-01 Exploring Alpha Waves (Eyes Open vs Eyes Closed) activity
     await page.goto('/experiments')
     const eyesOpenCard = page.getByRole('button', {
-      name: /Eyes Open vs Eyes Closed \(Occipital Alpha\)/i,
+      name: /Exploring Alpha Waves \(Eyes Open vs Eyes Closed\)/i,
     })
     await expect(eyesOpenCard).toBeVisible()
     await eyesOpenCard.click()
     await expect(
-      page.getByRole('heading', { name: /Eyes Open vs Eyes Closed \(Occipital Alpha\)/i }),
+      page.getByRole('heading', { name: /Exploring Alpha Waves \(Eyes Open vs Eyes Closed\)/i }),
     ).toBeVisible()
-    await expect(
-      page.getByText(/Deferred until live BrainBit EEG signal processing passes physical EEG-03 validation/i),
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: /Launch Guided Experiment/i })).toBeVisible()
   })
 })
