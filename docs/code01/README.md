@@ -25,10 +25,9 @@ No EEG is supplied in live mode. The instructor-only firmware gate is unchanged.
 
 ## Implementation
 
-- [Blockly](https://www.npmjs.com/package/blockly/v/12.5.1) is pinned to 12.5.1
-  (Apache-2.0; license in public). This version uses the existing jsdom 26.1.0.
-  No forced peer upgrades. The editor is route-loaded; Vite warns about its
-  approximately 659 kB minified chunk (178 kB gzip). Tested on desktop Chrome;
+- [Blockly](https://www.npmjs.com/package/blockly/v/13.5.1) is pinned to 13.5.1
+  (Apache-2.0; license in public) with jsdom 31.3.0 on Node 24.
+  The editor is route-loaded. Target browser: desktop Chrome;
   Safari, Firefox, mobile and full keyboard block assembly are not verified.
 - The [Blockly block serializer](https://developers.google.com/blockly/guides/configure/web/serialization)
   stores version 1 JSON in the legacy programXml field. Only known shapes, inputs,

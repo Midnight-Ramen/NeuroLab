@@ -1,3 +1,13 @@
+Classroom review | feat/classroom-privacy-deps | Student live use blocked.
+Local npm audit 7 -> 0 after clean npm ci. Type-check, build and lint
+passed (lint rerun after install finished). 93 unit + 36 audit unit passed.
+Chrome initial 70 passed, 2 deliberate skips, 3 failures selecting Blockly's
+hidden first workspace after reload. Assert visible workspace region and
+restored servo block instead; 12/12 Code Studio rerun and 18/18 browser
+audit passed at 1366/1600/1920. Prior-build synthetic LED export imported
+and ran in upgraded preview. No physical testing or student data. CI and
+independent review outstanding; classroom decision checklist in CLASSROOM_PRIVACY.md.
+
 EMG-02D: literature, public implementation and read-only HEX budget review only.
 45 baseline unit tests passed. Local audit reports 7 dependency findings.
 No security build, counters, measured battery life or hardware approval.

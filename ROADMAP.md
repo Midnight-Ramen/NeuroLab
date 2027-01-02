@@ -1,5 +1,28 @@
 # NeuroLab Development Roadmap
 
+## Current classroom priorities (supersedes earlier sequencing below)
+
+Introductory K-12 robotics, not clinical assessment. Target: **Power on >
+Connect > Select device > Calibrate > Explore**. No new accounts, fixed PC,
+PIN, flags, desktop helper or school infrastructure in the student path.
+
+1. Restore dependency audit and regression checks. Coordinate adoption of
+   the tested manifest/lockfile with the other branches; no automatic merges.
+2. Keep simulation available without hardware. Continue labeled synthetic
+   NeuroJump jump/release and Code Studio dual-output, save/open and STOP
+   tests ([game](https://github.com/Midnight-Ramen/NeuroLab/pull/18),
+   [code](https://github.com/Midnight-Ramen/NeuroLab/pull/17)).
+   Authorized private instructor checks only within existing permissions.
+3. Resolve [classroom privacy questions](CLASSROOM_PRIVACY.md). Use simulation
+   for students until explicit review and independent acceptance. No live
+   game expansion, firmware experiments or new data path authorized.
+
+Defer ACE-OSCORE, custom authorization services, account integration,
+allocation infrastructure and fixed-station provisioning. EMG-02D remains
+research history, not a prerequisite. Phase gates still apply.
+
+## Historical phase plan
+
 | Phase | Branch | Deliverable | Status |
 |---|---|---|---|
 | 0 | `feat/phase-01-foundation` | Architecture audit and repository foundation | ✅ Complete |
