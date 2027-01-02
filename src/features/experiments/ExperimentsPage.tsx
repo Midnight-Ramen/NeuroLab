@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react'
+import { signalRuntime } from '@/services/signals/SignalRuntime'
+import { ReturnToSimulation } from '@/common/components/ReturnToSimulation'
+import { instructorEmgEnabled } from '@/services/signals/SpikerBitProtocol'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   FlaskConical,
@@ -12,6 +15,9 @@ import {
   Filter,
 } from 'lucide-react'
 import { Badge } from '@/common/components/Badge'
+import { AlphaWavesExperiment } from './components/AlphaWavesExperiment'
+import { BlinksArtifactsExperiment } from './components/BlinksArtifactsExperiment'
+import { BrainVsMuscleExperiment } from './components/BrainVsMuscleExperiment'
 import styles from './ExperimentsPage.module.css'
 
 type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced'
@@ -34,6 +40,60 @@ interface Experiment {
 
 const EXPERIMENTS: Experiment[] = [
   {
+    id: 'exp-eyes-open-closed',
+    title: 'Exploring Alpha Waves (Eyes Open vs Eyes Closed)',
+    description:
+      'Compare 8–12 Hz occipital (O1/O2) alpha power with eyes open versus eyes closed across repeated trials, with inconclusive detection when signal quality drops.',
+    objectives: [
+      'Select and verify a valid O1 or O2 posterior EEG channel',
+      'Compare relative (%) and absolute (µV²) alpha-band power across timed trials',
+      'Recognize inconclusive results when contact quality or 60 Hz hum is high',
+    ],
+    difficulty: 'Beginner',
+    duration: '15 min',
+    signalType: 'eeg',
+    requiredInput: ['Synthetic EEG or BrainBit Pro (O1/O2)'],
+    requiredOutput: ['None (Local Chart Only)'],
+    simulationAvailable: true,
+    available: true,
+  },
+  {
+    id: 'exp-blinks-artifacts',
+    title: 'Blinks and Electrical Artifacts',
+    description:
+      'Observe Fp1 and Fp2 forehead signals during stillness, blinking, and movement to separate biological/electrical artifacts from underlying brain waves.',
+    objectives: [
+      'Compare Fp1/Fp2 forehead spikes against O1 during intentional blinks',
+      'Test electrode contact indicators and 60 Hz notch filtering',
+      'Explain how eye and motion artifacts differ from cortical EEG',
+    ],
+    difficulty: 'Beginner',
+    duration: '15 min',
+    signalType: 'eeg',
+    requiredInput: ['Synthetic EEG or BrainBit Pro (Fp1/Fp2/O1)'],
+    requiredOutput: ['None'],
+    simulationAvailable: true,
+    available: true,
+  },
+  {
+    id: 'exp-brain-vs-muscle',
+    title: 'Brain vs. Muscle',
+    description:
+      'Explore visual differences between EEG brain rhythms and EMG muscle bursts, and complete a safe virtual muscle-controlled LED and servo challenge.',
+    objectives: [
+      'Contrast slow microvolt EEG oscillations with fast EMG muscle contractions',
+      'Practice with synthetic EMG or authorized instructor-only Spiker:bit telemetry',
+      'Complete a virtual LED and servo threshold hold challenge safely',
+    ],
+    difficulty: 'Beginner',
+    duration: '20 min',
+    signalType: 'both',
+    requiredInput: ['Synthetic EEG + EMG (Optional Instructor Spiker:bit)'],
+    requiredOutput: ['Virtual LED & Servo Challenge'],
+    simulationAvailable: true,
+    available: true,
+  },
+  {
     id: 'exp-brain-signals',
     title: 'Understanding Brain Signals',
     description: 'Explore how electroencephalography (EEG) captures electrical activity across frequency bands.',
@@ -50,24 +110,6 @@ const EXPERIMENTS: Experiment[] = [
     simulationAvailable: true,
     available: true,
     launchRoute: '/signal-lab?mode=eeg',
-  },
-  {
-    id: 'exp-eyes-open-closed',
-    title: 'Eyes Open vs Eyes Closed (Occipital Alpha)',
-    description:
-      'Planned guided comparison of posterior O1/O2 alpha power (8–12 Hz) with eyes open vs eyes closed. This activity is not yet available.',
-    objectives: [
-      'Prepare dry occipital O1/O2 electrode contact before acquisition',
-      'Compare O1/O2 PSD and 8–12 Hz band power across eyes-open and eyes-closed blocks',
-      'Observe how jaw clenches, blinks, and 60 Hz hum affect spectral interpretation',
-    ],
-    difficulty: 'Beginner',
-    duration: '25 min',
-    signalType: 'eeg',
-    requiredInput: ['BrainBit Pro O1/O2'],
-    requiredOutput: ['None'],
-    simulationAvailable: false,
-    available: false,
   },
   {
     id: 'exp-muscle-signals',
@@ -198,6 +240,7 @@ export default function ExperimentsPage() {
   const navigate = useNavigate()
   const requestedId = searchParams.get('id')
   const [filter, setFilter] = useState<FilterKey>('all')
+  const [activeGuidedId, setActiveGuidedId] = useState<string | null>(null)
   const [selected, setSelected] = useState<Experiment | null>(
     () => EXPERIMENTS.find(e => e.id === requestedId) ?? EXPERIMENTS[0] ?? null,
   )
@@ -251,10 +294,49 @@ export default function ExperimentsPage() {
     )
   }
 
+  const brain = useSyncExternalStore(signalRuntime.brainBit.subscribeDiagnostics, signalRuntime.brainBit.getDiagnostics)
+  const muscle = useSyncExternalStore(signalRuntime.spikerBit.subscribeDiagnostics, signalRuntime.spikerBit.getDiagnostics)
+  const [, refreshSource] = useState(0)
+  const needsMuscle = activeGuidedId === 'exp-brain-vs-muscle'
+  const incompatible = signalRuntime.playback || !signalRuntime.streaming ||
+    (signalRuntime.getEegSource() === 'brainbit' && (needsMuscle || brain.connectionState !== 'connected' || !signalRuntime.brainBit.isRunning())) ||
+    (signalRuntime.getEmgSource() === 'spikerbit' && (!needsMuscle || !instructorEmgEnabled() ||
+      muscle.connectionState !== 'connected' || !muscle.streaming || !signalRuntime.spikerBit.getCalibration()))
+
+  if (activeGuidedId && signalRuntime.recorder.isRecording()) {
+    return <section className={styles.page}>
+      <h1 className={styles.pageTitle}>{selected?.title}</h1>
+      <p>Finish your synthetic recording in Signal Lab before starting this activity.</p>
+      <button className={styles.filterBtn} onClick={() => navigate('/signal-lab')}>Signal Lab</button>
+      <button className={styles.filterBtn} onClick={() => setActiveGuidedId(null)}>Experiments</button>
+    </section>
+  }
+
+  if (activeGuidedId && incompatible) {
+    return <section className={styles.page}>
+      <h1 className={styles.pageTitle}>{selected?.title}</h1>
+      <p>This activity needs a compatible stream. Start and calibrate in Devices, or use simulation.</p>
+      <div className={styles.filterGroup}>
+        <button className={styles.filterBtn} onClick={() => setActiveGuidedId(null)}>Experiments</button>
+        <ReturnToSimulation selected onSwitch={() => refreshSource(n => n + 1)} />
+      </div>
+    </section>
+  }
+
+  if (activeGuidedId === 'exp-eyes-open-closed') {
+    return <AlphaWavesExperiment onBack={() => setActiveGuidedId(null)} />
+  }
+  if (activeGuidedId === 'exp-blinks-artifacts') {
+    return <BlinksArtifactsExperiment onBack={() => setActiveGuidedId(null)} />
+  }
+  if (activeGuidedId === 'exp-brain-vs-muscle') {
+    return <BrainVsMuscleExperiment onBack={() => setActiveGuidedId(null)} />
+  }
+
   const filtered = EXPERIMENTS.filter(e => {
     if (filter === 'available') return e.available
-    if (filter === 'eeg') return e.signalType === 'eeg'
-    if (filter === 'emg') return e.signalType === 'emg'
+    if (filter === 'eeg') return e.signalType !== 'emg'
+    if (filter === 'emg') return e.signalType !== 'eeg'
     if (filter === 'both') return e.signalType === 'both'
     return true
   })
@@ -277,7 +359,7 @@ export default function ExperimentsPage() {
               className={[styles.filterBtn, filter === f ? styles.filterActive : ''].join(' ')}
               onClick={() => {
                 setFilter(f)
-                setSelected(EXPERIMENTS.find(e => e.available && (f === 'all' || f === 'available' || e.signalType === f)) ?? null)
+                setSelected(EXPERIMENTS.find(e => e.available && (f === 'all' || f === 'available' || e.signalType === f || e.signalType === 'both')) ?? null)
               }}
               aria-pressed={filter === f}
             >
@@ -307,7 +389,17 @@ export default function ExperimentsPage() {
           {selected ? (
             <ActivityDetail
               experiment={selected}
-              onStart={() => navigate(selected.launchRoute ?? '/signal-lab')}
+              onStart={() => {
+                if (
+                  selected.id === 'exp-eyes-open-closed' ||
+                  selected.id === 'exp-blinks-artifacts' ||
+                  selected.id === 'exp-brain-vs-muscle'
+                ) {
+                  setActiveGuidedId(selected.id)
+                } else {
+                  navigate(selected.launchRoute ?? '/signal-lab')
+                }
+              }}
             />
           ) : (
             <div className={styles.detailEmpty}>
@@ -406,7 +498,7 @@ function ActivityDetail({
         {exp.available ? (
           <button type="button" className={styles.startBtn} onClick={onStart}>
             <FlaskConical size={16} />
-            Start Experiment in Signal Lab
+            {exp.launchRoute ? 'Start Experiment in Signal Lab' : 'Launch Guided Experiment'}
           </button>
         ) : (
           <div className={styles.plannedNote}>

@@ -15,9 +15,10 @@ export function ReturnToSimulation({ onSwitch, selected = false }: { onSwitch: (
     if (safety.isStopped || safety.isArmed || spikerBitOutputAdapter.getState().physicalPermitted
       || signalRuntime.spikerBit.getDiagnostics().fwArmed) return
     onSwitch()
-    if (signalRuntime.playback) signalRuntime.exitPlayback()
+    // Exit playback only after both live sources have been deselected.
     signalRuntime.setEegSource('synthetic')
     signalRuntime.setEmgSource('synthetic')
+    if (signalRuntime.playback) signalRuntime.exitPlayback()
     setActiveSignalSource('synthetic-emg')
     signalRuntime.setMode('combined')
     signalRuntime.setStreaming(true)

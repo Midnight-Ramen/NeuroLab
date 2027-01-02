@@ -1,4 +1,10 @@
+RC3 | feat/rc3-student-learning from RC2 e2c4136, UI-03 f29ef9b, EXP-01 35a04e2. Codex releases integration for independent review, not deployment. See docs/rc3 for changed workspaces, preview commands and limits. Local type/lint/build, 109 unit, 36 audit, 9 initial guided and 12 game checks passed, npm audit clean. Verify final Linux push check on draft including sustained browser and mock instructor coverage. Monday Spiker:bit physical regression pending.
+
+
 UI-03 | Local type-check, lint, build, 104 unit and 36 audit cases passed. Chrome at 1366x768, 1600x900 and 1920x1080: 42 Code/Game/Simulator/navigation cases including private simulated NeuroJump plus 21 Signal Lab, montage and student workflows passed. Linux CI tracked on draft. See docs/ui03; integrated Spiker:bit physical check pending.
+# EXP-01 Verification Summary (`feat/exp-01-guided-experiments`) | 2027-01-02
+
+- **Checks (`e2c4136` + EXP-01):** `type-check` (`0`), `lint` (`0`), Vitest `109/109` (`experiments-guided.test.ts` `5/5` validating known `10 Hz` vs `20 Hz` relative `%` & absolute `µV²`, blink frontal prominence, `Inconclusive` gate), Phase 2 audit unit `36/36` (`D01–D04`), `vite build` (`1719` modules), `npm audit` = `0` vulnerabilities, Playwright `36/36` (`experiments-guided`, `brainbit`, `student`, `navigation`, `signal-lab`, `project-persistence` across `1366`/`1600`/`1920`), and 4 visual screenshots in `docs/exp01/` (`EXP01_VERIFICATION.md`).
 
 RC2 runtime follow-up: 104 unit and 36 audit tests, type-check and lint
 passed. Initial isolated instructor mock: 15 passed. See head CI and draft

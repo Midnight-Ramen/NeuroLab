@@ -1,5 +1,11 @@
+RC3 | feat/rc3-student-learning from RC2 e2c4136, UI-03 f29ef9b, EXP-01 35a04e2. Codex releases integration for independent review, not deployment. See docs/rc3 for changed workspaces, preview commands and limits. Local type/lint/build, 109 unit, 36 audit, 9 initial guided and 12 game checks passed, npm audit clean. Verify final Linux push check on draft including sustained browser and mock instructor coverage. Monday Spiker:bit physical regression pending.
+
+
 UI-03 | Codex implementation complete on feat/ui-03-student-experience; released for independent review. Check Linux CI and Monday Spiker:bit acceptance. Experiments layout only; curriculum remains with Antigravity.
 
+# EXP-01 | Guided Neuroscience Experiments (`feat/exp-01-guided-experiments`) | 2027-01-02
+
+- **`EXP-01` (`Antigravity`, Status: `Complete / Software GREEN`, Released for PR/Coordination):** Implemented the 3 self-contained guided K–12 experiments (`AlphaWavesExperiment`, `BlinksArtifactsExperiment`, `BrainVsMuscleExperiment`) inside `src/features/experiments/` without touching shared shell/layout files owned by Codex (`EXP01_VERIFICATION.md`). Next: open Draft PR targeting `feat/rc2-unified` (or `main` coordination gate after RC2).
 
 RC2 | Antigravity independent review next after combined checks. See
 RC2_INTEGRATION.md. No live student, main or deployment permission.
