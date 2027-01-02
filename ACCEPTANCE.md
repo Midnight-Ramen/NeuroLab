@@ -1,3 +1,8 @@
+SEC-01 | 74238a4 isolated candidate: clean npm ci audit 6 to 0. Type-check,
+lint, 89 unit tests, build and audit unit suite passed. SDK lock entry deep
+equality passed. Browser suites delegated to Linux CI. No physical retest,
+production acceptance, merge or deployment. PR 20 Linux run 53242953991 green.
+
 # EEG-01A | 2026-12-14
 
 Hardware owner reports three eight-channel units received. No physical tests attempted. Windows type-check and 82/82 baseline unit tests passed; four registry artifacts verified against SHA-512 and inspected statically. Documentation only. Full tests delegated to branch CI. [Compatibility and open gates](EEG01A_COMPATIBILITY.md)

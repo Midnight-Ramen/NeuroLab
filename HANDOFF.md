@@ -1,3 +1,10 @@
+SEC-01 | Codex released isolated feat/sec-01-eeg-review from 74238a4.
+Antigravity: review after physical testing, in a disposable checkout only.
+Do not replace the EEG manifest with PR 20. Only package.json, lockfile and
+coordination docs changed. Node 24: npm ci, npm audit, npm test, npm run build.
+See ACCEPTANCE.md. Wait for Linux CI and explicit coordination before adoption.
+No changes to the port 5190 preview or SDK distribution restrictions.
+
 # EEG-03 Signal Integrity Remediation Ready for Physical Acceptance | 2027-01-01
 
 Remediated all Priority 1–4 software/DSP findings on `feat/eeg-02-brainbit-integration` (see [EEG03_SIGNAL_INTEGRITY_REPORT.md](EEG03_SIGNAL_INTEGRITY_REPORT.md) and [EEG03_PHYSICAL_ACCEPTANCE_PROTOCOL.md](EEG03_PHYSICAL_ACCEPTANCE_PROTOCOL.md)). Verified: `type-check` (`0` errors), `lint` (`0` warnings), `npm test` (`14` files, `89/89` passed), `npm run test:audit:unit` (`36/36` passed with D01–D04 `SignalProcessing.ts` intact), `npm run build` (`1696` modules), `npm run test:e2e` (`64` passed / `2` pre-existing skipped across `1366`/`1600`/`1920`), `npm run test:audit:e2e` (`18/18` passed), and `npm audit --omit=dev --audit-level=moderate` (`0` production vulnerabilities; `6` pre-existing `devDependencies` advisories left for coordinated remediation with Codex). Added zero-transient `1.0 Hz` high-pass conditioning, true Gain6 `±380 mV` ADC vs display scale separation, `RATE_WINDOW_MS = 2000` sample-rate smoothing (eliminating `418.9 Hz` burst spikes), honest `Band Channel` suppression with zero silent channel substitution, `resistAgeSec` + `Live (re-check)` tracking, global `Header` + `SignalQualityPanel` freshness/quality clarity, and deferred `Eyes Open vs Eyes Closed` card in `ExperimentsPage`. **Instructor local preview uses `http://localhost:5190/devices?device=brainbit` (`127.0.0.1:5190`, NOT `:5173` which hosts an older Codex UI process). SDK redistribution gate remains active; no merge or deployment.**
